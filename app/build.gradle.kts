@@ -1,3 +1,6 @@
+import com.android.build.api.variant.BuildConfigField
+import java.security.MessageDigest
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -5,6 +8,17 @@ plugins {
 }
 
 val openClProbeEnabled = providers.gradleProperty("assistantOpenClProbe").orNull == "true"
+
+// UI-only APK updates can reuse a device's driver check. Changes to the shipped engine invalidate it.
+val gpuRuntimeRevision = MessageDigest.getInstance("SHA-256").run {
+    update(libs.versions.llamatik.get().toByteArray())
+    val sources = fileTree("src/main") {
+        include("cpp/CMakeLists.txt", "cpp/automatic_llama_jni.cpp", "cpp/gpu/**",
+            "cpp/third_party/llama_api/*.h", "opencl/AndroidManifest.xml")
+    }
+    sources.files.sortedBy { it.invariantSeparatorsPath }.forEach { update(it.readBytes()) }
+    digest().joinToString("") { "%02x".format(it) }
+}
 
 android {
     namespace = "com.example.aiassistent1"
@@ -45,6 +59,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
     buildFeatures {
+        buildConfig = true
         compose = true
         aidl = true
     }
@@ -61,7 +76,10 @@ android {
 val hideOpenClDriverInDebug = providers.gradleProperty("assistantOpenClProbeHideDriver").orNull == "true"
 androidComponents.onVariants { variant ->
     val debug = variant.buildType == "debug"
-    if (!(debug && hideOpenClDriverInDebug)) variant.sources.manifests.addStaticManifestFile("src/main/opencl/AndroidManifest.xml")
+    val declaresOpenCl = !(debug && hideOpenClDriverInDebug)
+    val revision = "${gpuRuntimeRevision}|${android.ndkVersion}|${variant.buildType}|$declaresOpenCl|${debug && openClProbeEnabled}"
+    checkNotNull(variant.buildConfigFields).put("GPU_RUNTIME_REVISION", BuildConfigField("String", "\"$revision\"", null))
+    if (declaresOpenCl) variant.sources.manifests.addStaticManifestFile("src/main/opencl/AndroidManifest.xml")
     if (debug && openClProbeEnabled) {
         variant.sources.manifests.addStaticManifestFile("src/openclProbe/AndroidManifest.xml")
         variant.sources.kotlin?.addStaticSourceDirectory("src/openclProbe/kotlin")

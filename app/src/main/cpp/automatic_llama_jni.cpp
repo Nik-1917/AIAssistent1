@@ -14,6 +14,7 @@
 #include <set>
 #include <sys/stat.h>
 #include <android/log.h>
+#include "gpu/driver_info.h"
 #include "third_party/llama_api/llama.h"
 
 static std::atomic<int> actual_gpu_layers{0};
@@ -100,17 +101,24 @@ struct GpuPlugin {
     ggml_backend_dev_t device = nullptr;
     std::string identity, error;
     bool inspected = false;
+    bool incompatible = false;
 
     void inspect() {
         if (inspected) return;
-        handle = dlopen(library, RTLD_NOW | RTLD_LOCAL);
+        __android_log_print(ANDROID_LOG_INFO, "AssistantLlama", "Checking %s driver compatibility", registry);
+        if (!handle) handle = dlopen(library, RTLD_NOW | RTLD_LOCAL);
         if (handle) {
-            identity = Api::symbol<const char *(*)()>(handle, "assistant_gpu_driver_identity")();
-            error = Api::symbol<const char *(*)()>(handle, "assistant_gpu_support_error")();
+            const auto info = Api::symbol<decltype(&assistant_gpu_driver_info)>(handle, "assistant_gpu_driver_info")();
+            identity = info.identity;
+            error = info.error;
+            incompatible = info.incompatible;
         } else {
             error = std::string(registry) + " library unavailable: " + dlerror();
+            // Bionic identifies a missing library (including dependencies) by its quoted name.
+            incompatible = error.find("\" not found") != std::string::npos ||
+                error.find("\" is not accessible for the namespace") != std::string::npos;
         }
-        inspected = true;
+        inspected = error.empty() || incompatible;
     }
 
     ggml_backend_dev_t select() {
@@ -333,7 +341,7 @@ Java_com_example_aiassistent1_data_engine_AutomaticLlamaBridge_gpuDriverInfo(JNI
     try {
         auto & plugin = gpu_plugin(backend);
         plugin.inspect();
-        return strings(env, {plugin.identity, plugin.error});
+        return strings(env, {plugin.identity, plugin.error, plugin.incompatible ? "1" : "0"});
     } catch (const std::exception & e) { fail(env, e.what()); return nullptr; }
 }
 

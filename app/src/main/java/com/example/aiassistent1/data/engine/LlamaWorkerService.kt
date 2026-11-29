@@ -67,6 +67,7 @@ class LlamaWorkerService : Service() {
                 val info = AutomaticLlamaBridge.gpuDriverInfo(backend(args).nativeId)
                 reply.putString("identity", info[0])
                 reply.putString("unsupported", info[1])
+                reply.putBoolean("incompatible", info[2] == "1")
             }
             "gpu" -> {
                 val device = NativeLlamaRuntime.gpuDevice("", backend(args))

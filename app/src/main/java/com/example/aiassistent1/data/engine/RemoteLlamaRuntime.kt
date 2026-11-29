@@ -10,9 +10,11 @@ import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.os.Looper
+import android.os.Process
 import android.os.RemoteException
 import android.os.SharedMemory
 import android.system.OsConstants
+import com.example.aiassistent1.BuildConfig
 import com.example.aiassistent1.domain.model.ComputeMode
 import com.example.aiassistent1.domain.model.GenerationParams
 import com.example.aiassistent1.domain.model.GenerationResult
@@ -45,6 +47,8 @@ internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
     @Suppress("DEPRECATION")
     private val appRevision = this.context.packageManager.getPackageInfo(this.context.packageName, 0).lastUpdateTime
     private val preferences = this.context.getSharedPreferences("llm_gpu_compatibility", Context.MODE_PRIVATE)
+    private val driverCompatibility = GpuDriverCompatibility(preferences,
+        "${Build.FINGERPRINT}|${BuildConfig.GPU_RUNTIME_REVISION}|${Process.is64Bit()}|${this.context.applicationInfo.targetSdkVersion}")
     private val mutableExecution = MutableStateFlow(InferenceExecution())
     override val executionState = mutableExecution
     override val requestMutex = processMutex
@@ -83,12 +87,11 @@ internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
         this.path = path
         require(backend != InferenceBackend.CPU)
         val args = Bundle().apply { putString("inferenceBackend", backend.name) }
-        mutableExecution.value = mutableExecution.value.copy(checkingGpu = true)
         try {
-            val info = execute("gpuInfo", args)
-            driverIdentities[backend] = info.getString("identity").orEmpty()
-            // Missing libraries and known-incompatible drivers require no GGML registration.
-            info.getString("unsupported")?.takeIf(String::isNotBlank)?.let { throw GpuExecutionException(it) }
+            driverIdentities[backend] = driverCompatibility.driverIdentity(backend) {
+                mutableExecution.value = mutableExecution.value.copy(checkingGpu = true)
+                execute("gpuInfo", args)
+            }
             preferences.getString(compatibilityKey(path, backend), null)?.let { throw GpuExecutionException(it) }
             val reply = execute("gpu", args)
             val name = reply.getString("device") ?: return null
