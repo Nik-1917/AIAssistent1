@@ -10,6 +10,7 @@ import com.example.aiassistent1.domain.model.ComputeMode
 import com.example.aiassistent1.domain.model.GenerationParams
 import com.example.aiassistent1.domain.model.InferenceBackend
 import com.llamatik.library.platform.GenStream
+import java.io.File
 import kotlin.concurrent.thread
 
 /** Owns native state only. Preferences, Room and audio stay with their existing owners. */
@@ -97,7 +98,12 @@ class LlamaWorkerService : Service() {
                 val batch = args.getInt("batch")
                 NativeLlamaRuntime.updateParams(params, threads, batch)
                 when (operation) {
-                    "load" -> reply.putBoolean("loaded", NativeLlamaRuntime.load(requireNotNull(args.getString("path"))))
+                    "load" -> {
+                        val cache = if (params.inferenceBackend == InferenceBackend.OPENCL) {
+                            File(cacheDir, "llama-opencl")
+                        } else null
+                        reply.putBoolean("loaded", NativeLlamaRuntime.load(requireNotNull(args.getString("path")), cache))
+                    }
                     "resize" -> reply.putBoolean("loaded", NativeLlamaRuntime.resizeContext(params.contextSize, batch, threads))
                     else -> {
                         val callback = object : GenStream {

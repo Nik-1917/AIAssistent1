@@ -1,0 +1,196 @@
+{
+  "date": "2026-11-29",
+  "device": "Redmi Note 11E Pro",
+  "android": 13,
+  "app": {
+    "name": "AI GPT",
+    "package": "com.lamprof.ai",
+    "version": "2.7.340150",
+    "active_model": "Qwen3 0.6B",
+    "ui_backend": "Работает на GPU",
+    "process_log_markers": [
+      "liblitertlm_jni.so loaded",
+      "tflite: Loaded OpenCL library with dlopen."
+    ]
+  },
+  "timing_method": "Сравнение первых наблюдаемых состояний экрана. Время кадра оценено серединой интервала его получения по ADB. По одному измерению на условие. Разрешение порядка одной секунды.",
+  "startup_markers": [
+    "Готовим чат",
+    "Чат готов к вводу"
+  ],
+  "startup": [
+    {
+      "condition": "Уже открытое приложение, модель выгружена, кэш не очищался",
+      "pid": 5026,
+      "frame_numbers": [
+        56,
+        64
+      ],
+      "capture_windows_unix_s": [
+        [
+          1795943530.866,
+          1795943531.513
+        ],
+        [
+          1795943536.883,
+          1795943537.685
+        ]
+      ],
+      "elapsed_from_first_frame_s": [
+        0.0,
+        6.09
+      ]
+    },
+    {
+      "condition": "После am force-stop и открытия приложения, кэш не очищался",
+      "pid_before_force_stop": 15950,
+      "pid_after_stop": null,
+      "pid": 17849,
+      "activity_launch_ms": 717,
+      "frame_numbers": [
+        63,
+        70
+      ],
+      "capture_windows_unix_s": [
+        [
+          1795944369.261,
+          1795944370.483
+        ],
+        [
+          1795944376.472,
+          1795944377.293
+        ]
+      ],
+      "elapsed_from_first_frame_s": [
+        0.0,
+        7.01
+      ]
+    },
+    {
+      "condition": "После сворачивания и возврата, приложение показало кнопку запуска, прежний PID",
+      "pid": 17849,
+      "graphics_before_load_kib": 47264,
+      "graphics_after_load_kib": 1778212,
+      "frame_numbers": [
+        48,
+        53
+      ],
+      "capture_windows_unix_s": [
+        [
+          1795944648.1,
+          1795944648.906
+        ],
+        [
+          1795944652.725,
+          1795944653.646
+        ]
+      ],
+      "elapsed_from_first_frame_s": [
+        0.0,
+        4.68
+      ]
+    }
+  ],
+  "request_markers": [
+    "Отправлен запрос",
+    "Первые видимые слова в блоке Рассуждения",
+    "Виден полный итоговый ответ 2 + 2 = 4"
+  ],
+  "requests": [
+    {
+      "prompt": "2+2=?",
+      "pid": 5026,
+      "frame_numbers": [
+        111,
+        117,
+        171
+      ],
+      "capture_windows_unix_s": [
+        [
+          1795943572.806,
+          1795943573.564
+        ],
+        [
+          1795943577.702,
+          1795943578.579
+        ],
+        [
+          1795943623.229,
+          1795943623.966
+        ]
+      ],
+      "elapsed_from_first_frame_s": [
+        0.0,
+        4.96,
+        50.41
+      ]
+    },
+    {
+      "prompt": "2+2=",
+      "pid": 17849,
+      "frame_numbers": [
+        85,
+        90,
+        161
+      ],
+      "capture_windows_unix_s": [
+        [
+          1795944389.38,
+          1795944390.7
+        ],
+        [
+          1795944394.569,
+          1795944395.433
+        ],
+        [
+          1795944458.541,
+          1795944459.386
+        ]
+      ],
+      "elapsed_from_first_frame_s": [
+        0.0,
+        4.96,
+        68.92
+      ]
+    }
+  ],
+  "apk_cache_evidence": {
+    "setup": "AiApplication.onCreate",
+    "root": "<cacheDir>/litert-engine",
+    "model_subdirectory_inputs": [
+      "идентификатор модели",
+      "длина файла модели",
+      "время изменения файла модели"
+    ],
+    "engine_parameter": "EngineConfig.cacheDir",
+    "native_log_threshold": "ERROR",
+    "gpu_cache_filename_suffixes_in_installed_libraries": [
+      "_mldrift_program_cache.bin",
+      "_mldrift_weight_cache.bin"
+    ]
+  },
+  "limits": [
+    "Первый запуск с пустым дисковым кэшем не измерялся. 30 секунд сообщил пользователь.",
+    "Обращение к отдельным файлам кэша и доли времени, сэкономленные кэшем движка и файловым кэшем Android, в этих запусках не установлены.",
+    "Два тестовых запроса отличались знаком вопроса."
+  ],
+  "project_comparison": {
+    "source": "docs/LLM_OPENCL_ANDROID_PROBE.md",
+    "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+    "prior_native_init_seconds": {
+      "cpu": [
+        0.65,
+        0.68
+      ],
+      "opencl_29_layers": [
+        38.75,
+        39.38
+      ]
+    },
+    "note": "Исторический отдельный нативный тест. Его точки старта и окончания отличаются от наблюдения за интерфейсом AI GPT."
+  },
+  "upstream": [
+    "https://developers.google.com/edge/litert-lm/android",
+    "https://github.com/google-ai-edge/LiteRT-LM/blob/main/runtime/executor/litert_compiled_model_executor_utils.cc"
+  ]
+}

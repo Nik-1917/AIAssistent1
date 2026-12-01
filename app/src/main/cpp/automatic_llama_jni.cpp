@@ -298,11 +298,11 @@ static bool decode(const std::vector<llama_token> & tokens, int start_position) 
     return true;
 }
 
-static void verify_gpu_model() {
+static void verify_gpu_model(bool force = false) {
     if (!loaded_plugin) return;
     if (actual_gpu_layers.load() == 0) throw std::runtime_error("No model layers were offloaded to GPU");
     const auto key = model_stamp + "|" + loaded_plugin->wire_name + "|" + loaded_plugin->identity + "|" + std::to_string(loaded_gpu_layers);
-    if (verified_gpu_models.count(key)) return;
+    if (!force && verified_gpu_models.count(key)) return;
     auto tokens = tokenize("Hello");
     if (tokens.empty() || !decode(tokens, 0)) throw std::runtime_error("GPU prefill verification failed");
     using SamplerPtr = std::unique_ptr<llama_sampler, decltype(&llama_sampler_free)>;
@@ -417,20 +417,64 @@ Java_com_example_aiassistent1_data_engine_AutomaticLlamaBridge_count(JNIEnv * en
     catch (const std::exception & e) { fail(env, e.what()); return -1; }
 }
 
+// Optional OpenCL extension. Keep cache I/O and OpenCL symbols out of the CPU/Vulkan bridge.
+struct OpenClLoadCache {
+    using Begin = void (*)(const char *, const char *, const char *, bool (*)());
+    unsigned (*state)() = nullptr;
+    void (*finish)(bool, bool) = nullptr;
+
+    void open(GpuPlugin & plugin, const std::string & dir, const std::string & path, const std::string & revision) {
+        plugin.inspect();
+        if (!plugin.handle || !plugin.error.empty()) return;
+        auto begin = reinterpret_cast<Begin>(dlsym(plugin.handle, "assistant_opencl_cache_begin"));
+        state = reinterpret_cast<decltype(state)>(dlsym(plugin.handle, "assistant_opencl_cache_state"));
+        auto end = reinterpret_cast<decltype(finish)>(dlsym(plugin.handle, "assistant_opencl_cache_end"));
+        if (begin && state && end) {
+            finish = end;
+            begin(dir.c_str(), path.c_str(), revision.c_str(), [] { return cancelled.load(); });
+        }
+    }
+    unsigned flags() const { return finish ? state() : 0; }
+    void close(bool success, bool invalidate = false) {
+        if (finish) finish(success, invalidate);
+        finish = nullptr;
+    }
+    ~OpenClLoadCache() { close(false); }
+};
+
 extern "C" JNIEXPORT jint JNICALL
-Java_com_example_aiassistent1_data_engine_AutomaticLlamaBridge_load(JNIEnv * env, jobject, jbyteArray path, jint size, jint batch, jint threads, jint gpu, jint backend) {
+Java_com_example_aiassistent1_data_engine_AutomaticLlamaBridge_load(JNIEnv * env, jobject, jbyteArray path, jint size,
+        jint batch, jint threads, jint gpu, jint backend, jbyteArray cache_directory, jbyteArray cache_revision) {
     std::lock_guard<std::mutex> lock(operation_mutex);
     try {
         const auto started = InferenceClock::now();
         { std::lock_guard<std::mutex> diagnostics(diagnostics_mutex); native_errors.clear(); }
         if ((gpu == 0) != (backend == 0)) throw std::invalid_argument("GPU layer count and backend disagree");
-        prepare(bytes(env, path), false, gpu, gpu ? &gpu_plugin(backend) : nullptr);
-        free_sampler(); history.clear(); needs_replay = false;
-        if (!allocate_context(size, batch, threads)) {
-            if (gpu != 0) throw std::runtime_error(native_failure("GPU context allocation failed"));
-            return 0;
+        const auto file = bytes(env, path);
+        auto plugin = gpu ? &gpu_plugin(backend) : nullptr;
+        OpenClLoadCache cache;
+        if (backend == 2 && cache_directory && cache_revision)
+            cache.open(*plugin, bytes(env, cache_directory), file, bytes(env, cache_revision));
+        auto initialize = [&](bool retry) {
+            prepare(file, false, gpu, plugin);
+            free_sampler(); history.clear(); needs_replay = false;
+            if (!allocate_context(size, batch, threads)) {
+                if (gpu != 0) throw std::runtime_error(native_failure("GPU context allocation failed"));
+                return false;
+            }
+            verify_gpu_model(retry || cache.flags() != 0);
+            return true;
+        };
+        try {
+            if (!initialize(false)) return 0;
+        } catch (const std::exception &) {
+            if (!(cache.flags() & 1) || cancelled.load()) throw;
+            cache.close(false, true);
+            reset();
+            __android_log_write(ANDROID_LOG_WARN, "AssistantOpenCLCache", "Retrying native OpenCL load without disk cache");
+            if (!initialize(true)) return 0;
         }
-        verify_gpu_model();
+        cache.close(!cancelled.load());
         initialization_millis = elapsed_nanos(started) / 1000000;
         return static_cast<jint>(api().llama_n_ctx(context));
     } catch (const std::exception & e) { fail(env, e.what()); return 0; }

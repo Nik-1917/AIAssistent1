@@ -1,0 +1,466 @@
+{
+  "date": "2026-11-30",
+  "report_date": "2026-12-01",
+  "device": "Redmi Note 11E Pro",
+  "fingerprint": "Redmi/veux/veux:13/TKQ1.221114.001/V14.0.6.0.TKCMIXM:user/release-keys",
+  "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+  "gguf_sha256": "88be4f9bf9aef9eef7c4eb785c388997affcd5f65388161869a70addb1eaf0be",
+  "installed_debug_arm64": {
+    "apk_sha256": "7c2ef51fd1eb4330a1177816056554a32ac1fbd43607159782d6cb558faba891",
+    "installed_sha256": "7c2ef51fd1eb4330a1177816056554a32ac1fbd43607159782d6cb558faba891",
+    "libraries": {
+      "libassistant_llama.so": "8d41a7b34aa1097bce7d3987e16043be3e98badaaa22f23a491a38ad31e1a378",
+      "libggml-opencl.so": "42f2a802dfa45c6361fab3472c8a7dc8dbb069eadb37e40abc2f5272f02266cc"
+    }
+  },
+  "universal_builds": {
+    "debug": {
+      "sha256": "77d9d36a9233e67bbac520a3b3b905522c98630b5dfdbcea4612190b507184e5",
+      "abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+      ]
+    },
+    "release_unsigned": {
+      "sha256": "5da54db210686440d4868aacc4892700ec810a12e0fa935d8316d80f8ef4e202",
+      "abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+      ]
+    }
+  },
+  "native_test": {
+    "context": 512,
+    "batch": 64,
+    "threads": 4,
+    "gpu_layers": 29,
+    "prompt": "2+2=?",
+    "greedy": true,
+    "startup_boundary": "AutomaticLlamaBridge.load, including cache validation, model setup and native GPU verification",
+    "filesystem": "New app process for each case. No OS file-cache eviction was requested.",
+    "fixture": "Damage, cancellation, unavailable directory and revision changes used a separate instrumentation-owned cache.",
+    "warm_labels": [
+      "restore",
+      "restore2",
+      "restore_after_damage"
+    ],
+    "warm_median_ms": 2709,
+    "regular_opencl_without_disk_cache_ms": 42859,
+    "cases": {
+      "create": {
+        "cache_log": {
+          "verified": 1,
+          "programs_restored": 0,
+          "weights_restored": 0,
+          "programs_staged": 179,
+          "weights_staged": 197,
+          "rejected": 0
+        },
+        "pid": 22463,
+        "nativeMs": 57416,
+        "wallMs": 57417,
+        "answer": "2 + 2 = 4",
+        "backend": "OPENCL",
+        "layers": 29,
+        "weightFiles": 197,
+        "programFiles": 178
+      },
+      "restore": {
+        "cache_log": {
+          "verified": 1,
+          "programs_restored": 179,
+          "weights_restored": 197,
+          "programs_staged": 0,
+          "weights_staged": 0,
+          "rejected": 0
+        },
+        "pid": 23292,
+        "nativeMs": 2709,
+        "wallMs": 2709,
+        "answer": "2 + 2 = 4",
+        "backend": "OPENCL",
+        "layers": 29,
+        "weightFiles": 197,
+        "programFiles": 178
+      },
+      "restore2": {
+        "cache_log": {
+          "verified": 1,
+          "programs_restored": 179,
+          "weights_restored": 197,
+          "programs_staged": 0,
+          "weights_staged": 0,
+          "rejected": 0
+        },
+        "pid": 23399,
+        "nativeMs": 2710,
+        "wallMs": 2711,
+        "answer": "2 + 2 = 4",
+        "backend": "OPENCL",
+        "layers": 29,
+        "weightFiles": 197,
+        "programFiles": 178
+      },
+      "damage": {
+        "cache_log": {
+          "verified": 1,
+          "programs_restored": 178,
+          "weights_restored": 196,
+          "programs_staged": 1,
+          "weights_staged": 1,
+          "rejected": 2
+        },
+        "pid": 23513,
+        "nativeMs": 4222,
+        "wallMs": 4222,
+        "answer": "2 + 2 = 4",
+        "backend": "OPENCL",
+        "layers": 29,
+        "weightFiles": 197,
+        "programFiles": 178
+      },
+      "restore_after_damage": {
+        "cache_log": {
+          "verified": 1,
+          "programs_restored": 179,
+          "weights_restored": 197,
+          "programs_staged": 0,
+          "weights_staged": 0,
+          "rejected": 0
+        },
+        "pid": 23635,
+        "nativeMs": 2708,
+        "wallMs": 2708,
+        "answer": "2 + 2 = 4",
+        "backend": "OPENCL",
+        "layers": 29,
+        "weightFiles": 197,
+        "programFiles": 178
+      },
+      "unavailable": {
+        "cache_log": {},
+        "pid": 23762,
+        "nativeMs": 42859,
+        "wallMs": 42860,
+        "answer": "2 + 2 = 4",
+        "backend": "OPENCL",
+        "layers": 29,
+        "weightFiles": 0,
+        "programFiles": 0
+      },
+      "cancel": {
+        "cache_log": {
+          "verified": 0,
+          "programs_restored": 0,
+          "weights_restored": 0,
+          "programs_staged": 1,
+          "weights_staged": 0,
+          "rejected": 0
+        },
+        "publication": "Instrumentation asserted empty published and staging directories after cancellation."
+      },
+      "revision": {
+        "cache_log": {
+          "verified": 1,
+          "programs_restored": 0,
+          "weights_restored": 0,
+          "programs_staged": 179,
+          "weights_staged": 197,
+          "rejected": 375
+        },
+        "pid": 25620,
+        "nativeMs": 60435,
+        "wallMs": 60435,
+        "answer": "2 + 2 = 4",
+        "backend": "OPENCL",
+        "layers": 29,
+        "weightFiles": 197,
+        "programFiles": 178
+      }
+    }
+  },
+  "profile_test": "Foreground generation session with LlamatikEngine, RemoteLlamaRuntime and the production parser. Calendar result is parsed without creating a user event. Prestart is enabled; per-request initialization may reflect context changes.",
+  "production_profiles": [
+    {
+      "test_run": "profiles",
+      "cache_log": [
+        "         1796047512.211 26533 26542 I AssistantOpenCLCache: verified=1 programs_restored=0 weights_restored=0 programs_staged=179 weights_staged=197 rejected=375",
+        "         1796047512.727 26533 26542 I AssistantOpenCLCache: verified=1 programs_restored=0 weights_restored=0 programs_staged=0 weights_staged=0 rejected=0",
+        "         1796047531.369 26533 26544 I AssistantOpenCLCache: verified=1 programs_restored=0 weights_restored=0 programs_staged=0 weights_staged=0 rejected=0"
+      ],
+      "responses": [
+        {
+          "requested": "AUTO",
+          "task": "CALENDAR",
+          "backend": "OPENCL",
+          "device": "QUALCOMM Adreno(TM)",
+          "layers": 29,
+          "totalLayers": 29,
+          "workerKilledAfterDelta": false,
+          "restarts": 0,
+          "readyCallbacks": 1,
+          "output": "{\"intent\":\"calendar_add\",\"reply\":\"Создай событие с названием Встреча.\",\"params\":{\"title\":\"Встреча\"}}\n",
+          "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+          "fallback": "Vulkan: Драйвер предоставляет Vulkan 1.1.128, требуется Vulkan 1.2",
+          "initializationMillis": 69,
+          "ttftMillis": 9033,
+          "prefillTokensPerSecond": 32.81132900468199,
+          "decodeTokensPerSecond": 3.338030337389189,
+          "generatedTokens": 30
+        },
+        {
+          "requested": "AUTO",
+          "task": "CHAT",
+          "backend": "OPENCL",
+          "device": "QUALCOMM Adreno(TM)",
+          "layers": 29,
+          "totalLayers": 29,
+          "workerKilledAfterDelta": false,
+          "restarts": 0,
+          "readyCallbacks": 1,
+          "output": "{\"response\":\"Привет! Спасибо за поддерживаемое внимание.\",\"emoticon\":\"😊\"}\n",
+          "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+          "fallback": "Vulkan: Драйвер предоставляет Vulkan 1.1.128, требуется Vulkan 1.2",
+          "initializationMillis": 148,
+          "ttftMillis": 2099,
+          "prefillTokensPerSecond": 31.854778548854423,
+          "decodeTokensPerSecond": 4.062386991553852,
+          "generatedTokens": 25
+        },
+        {
+          "requested": "AUTO",
+          "task": "SUMMARY",
+          "backend": "OPENCL",
+          "device": "QUALCOMM Adreno(TM)",
+          "layers": 29,
+          "totalLayers": 29,
+          "workerKilledAfterDelta": false,
+          "restarts": 0,
+          "readyCallbacks": 1,
+          "output": "{\"text\":\"Решено провести встречу в пятницу в рамках совещания.\",\"response_type\":\"text\"}\n",
+          "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+          "fallback": "Vulkan: Драйвер предоставляет Vulkan 1.1.128, требуется Vulkan 1.2",
+          "initializationMillis": 148,
+          "ttftMillis": 1892,
+          "prefillTokensPerSecond": 25.965518512117374,
+          "decodeTokensPerSecond": 4.073211600301739,
+          "generatedTokens": 25
+        },
+        {
+          "requested": "CPU",
+          "task": "CALENDAR",
+          "backend": "CPU",
+          "device": "CPU",
+          "layers": 0,
+          "totalLayers": 29,
+          "workerKilledAfterDelta": false,
+          "restarts": 0,
+          "readyCallbacks": 1,
+          "output": "{\"intent\":\"calendar_add\",\"reply\":\"Создай событие с названием Встреча.\",\"params\":{\"title\":\"Встреча\"}}\n",
+          "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+          "initializationMillis": 70,
+          "ttftMillis": 7227,
+          "prefillTokensPerSecond": 40.123084027814905,
+          "decodeTokensPerSecond": 9.449204859710688,
+          "generatedTokens": 30
+        },
+        {
+          "requested": "CPU",
+          "task": "CHAT",
+          "backend": "CPU",
+          "device": "CPU",
+          "layers": 0,
+          "totalLayers": 29,
+          "workerKilledAfterDelta": false,
+          "restarts": 0,
+          "readyCallbacks": 1,
+          "output": "{\"response\": \"Привет! Спасибо за поддерживаемое внимание. Я готов помочь с решением или заданием. Пожалуйста, не перегружай моделью и не держивай слишком long текст.\", \"emoticon\": \"😊\"}\n",
+          "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+          "initializationMillis": 102,
+          "ttftMillis": 1452,
+          "prefillTokensPerSecond": 41.95846024543769,
+          "decodeTokensPerSecond": 16.155861586510753,
+          "generatedTokens": 64
+        },
+        {
+          "requested": "CPU",
+          "task": "SUMMARY",
+          "backend": "CPU",
+          "device": "CPU",
+          "layers": 0,
+          "totalLayers": 29,
+          "workerKilledAfterDelta": false,
+          "restarts": 0,
+          "readyCallbacks": 1,
+          "output": "{\"text\":\"Решено провести встречу в пятницу в рамках совещания.\",\"response_type\":\"text\"}\n",
+          "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+          "initializationMillis": 102,
+          "ttftMillis": 1061,
+          "prefillTokensPerSecond": 42.36236028986567,
+          "decodeTokensPerSecond": 16.61136467617315,
+          "generatedTokens": 25
+        }
+      ]
+    },
+    {
+      "test_run": "profiles_again",
+      "cache_log": [
+        "         1796047578.775 27714 27725 I AssistantOpenCLCache: verified=1 programs_restored=179 weights_restored=197 programs_staged=0 weights_staged=0 rejected=0",
+        "         1796047579.349 27714 27725 I AssistantOpenCLCache: verified=1 programs_restored=0 weights_restored=0 programs_staged=0 weights_staged=0 rejected=0",
+        "         1796047598.142 27714 27724 I AssistantOpenCLCache: verified=1 programs_restored=0 weights_restored=0 programs_staged=0 weights_staged=0 rejected=0"
+      ],
+      "responses": [
+        {
+          "requested": "AUTO",
+          "task": "CALENDAR",
+          "backend": "OPENCL",
+          "device": "QUALCOMM Adreno(TM)",
+          "layers": 29,
+          "totalLayers": 29,
+          "workerKilledAfterDelta": false,
+          "restarts": 0,
+          "readyCallbacks": 1,
+          "output": "{\"intent\":\"calendar_add\",\"reply\":\"Создай событие с названием Встреча.\",\"params\":{\"title\":\"Встреча\"}}\n",
+          "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+          "fallback": "Vulkan: Драйвер предоставляет Vulkan 1.1.128, требуется Vulkan 1.2",
+          "initializationMillis": 96,
+          "ttftMillis": 9103,
+          "prefillTokensPerSecond": 32.543244972041336,
+          "decodeTokensPerSecond": 3.3045810504290554,
+          "generatedTokens": 30
+        },
+        {
+          "requested": "AUTO",
+          "task": "CHAT",
+          "backend": "OPENCL",
+          "device": "QUALCOMM Adreno(TM)",
+          "layers": 29,
+          "totalLayers": 29,
+          "workerKilledAfterDelta": false,
+          "restarts": 0,
+          "readyCallbacks": 1,
+          "output": "{\"response\":\"Привет! Спасибо за поддерживаемое внимание.\",\"emoticon\":\"😊\"}\n",
+          "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+          "fallback": "Vulkan: Драйвер предоставляет Vulkan 1.1.128, требуется Vulkan 1.2",
+          "initializationMillis": 102,
+          "ttftMillis": 2103,
+          "prefillTokensPerSecond": 31.836157380897912,
+          "decodeTokensPerSecond": 4.030041442271857,
+          "generatedTokens": 25
+        },
+        {
+          "requested": "AUTO",
+          "task": "SUMMARY",
+          "backend": "OPENCL",
+          "device": "QUALCOMM Adreno(TM)",
+          "layers": 29,
+          "totalLayers": 29,
+          "workerKilledAfterDelta": false,
+          "restarts": 0,
+          "readyCallbacks": 1,
+          "output": "{\"text\":\"Решено провести встречу в пятницу в рамках совещания.\",\"response_type\":\"text\"}\n",
+          "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+          "fallback": "Vulkan: Драйвер предоставляет Vulkan 1.1.128, требуется Vulkan 1.2",
+          "initializationMillis": 102,
+          "ttftMillis": 1871,
+          "prefillTokensPerSecond": 26.104377326391866,
+          "decodeTokensPerSecond": 4.0586016788430195,
+          "generatedTokens": 25
+        },
+        {
+          "requested": "CPU",
+          "task": "CALENDAR",
+          "backend": "CPU",
+          "device": "CPU",
+          "layers": 0,
+          "totalLayers": 29,
+          "workerKilledAfterDelta": false,
+          "restarts": 0,
+          "readyCallbacks": 1,
+          "output": "{\"intent\":\"calendar_add\",\"reply\":\"Создай событие с названием Встреча.\",\"params\":{\"title\":\"Встреча\"}}\n",
+          "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+          "initializationMillis": 42,
+          "ttftMillis": 7249,
+          "prefillTokensPerSecond": 39.78297747584216,
+          "decodeTokensPerSecond": 13.875021254798185,
+          "generatedTokens": 30
+        },
+        {
+          "requested": "CPU",
+          "task": "CHAT",
+          "backend": "CPU",
+          "device": "CPU",
+          "layers": 0,
+          "totalLayers": 29,
+          "workerKilledAfterDelta": false,
+          "restarts": 0,
+          "readyCallbacks": 1,
+          "output": "{\"response\": \"Привет! Спасибо за поддерживаемое внимание. Я готов помочь с решением или заданием. Пожалуйста, не перегружай моделью и не держивай слишком long текст.\", \"emoticon\": \"😊\"}\n",
+          "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+          "initializationMillis": 116,
+          "ttftMillis": 1439,
+          "prefillTokensPerSecond": 42.32220520298677,
+          "decodeTokensPerSecond": 16.681759388556674,
+          "generatedTokens": 64
+        },
+        {
+          "requested": "CPU",
+          "task": "SUMMARY",
+          "backend": "CPU",
+          "device": "CPU",
+          "layers": 0,
+          "totalLayers": 29,
+          "workerKilledAfterDelta": false,
+          "restarts": 0,
+          "readyCallbacks": 1,
+          "output": "{\"text\":\"Решено провести встречу в пятницу в рамках совещания.\",\"response_type\":\"text\"}\n",
+          "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+          "initializationMillis": 116,
+          "ttftMillis": 1059,
+          "prefillTokensPerSecond": 42.37442099784934,
+          "decodeTokensPerSecond": 17.328025688828582,
+          "generatedTokens": 25
+        }
+      ]
+    }
+  ],
+  "production_cache": {
+    "source": "Production worker logged 179 program requests and 197 tensors restored after process restart. Instrumentation counted 178 program files and 197 weight files.",
+    "recheck_apk_sha256": "7c2ef51fd1eb4330a1177816056554a32ac1fbd43607159782d6cb558faba891",
+    "program_files": 178,
+    "program_bytes": 3639932,
+    "weight_files": 197,
+    "weight_bytes": 633242864
+  },
+  "jvm_tests": {
+    "app": {
+      "tests": 873,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1
+    },
+    "calendar-core": {
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "calendar-storage-android": {
+      "tests": 20,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "device_recheck": {
+    "date": "2026-12-01",
+    "installed_apk_and_gguf_verified": true,
+    "temporary_test_directories_removed": 2,
+    "test_directory_allocation_before_removal_kib": 1246622,
+    "production_cache_file_inventory_unchanged": true
+  }
+}

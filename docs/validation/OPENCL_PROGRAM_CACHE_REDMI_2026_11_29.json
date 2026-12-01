@@ -1,0 +1,2256 @@
+{
+  "date": "2026-11-29",
+  "project_revision": "79832deaf2607f6590ded4103ff4ee8092d9e4e0",
+  "device": "Redmi Note 11E Pro",
+  "build_fingerprint": "Redmi/veux/veux:13/TKQ1.221114.001/V14.0.6.0.TKCMIXM:user/release-keys",
+  "model": {
+    "filename": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+    "bytes": 639442784,
+    "sha256": "88be4f9bf9aef9eef7c4eb785c388997affcd5f65388161869a70addb1eaf0be"
+  },
+  "ggml_revision": "961e9a3e46ca4cf7e6e86cfceb5b5e32084bf5f0",
+  "configuration": {
+    "n_gpu_layers": 29,
+    "n_ctx": 512,
+    "n_batch": 64,
+    "n_ubatch": 64,
+    "cpu_threads": 4,
+    "use_mmap": true,
+    "use_mlock": false,
+    "probe": "same native GPU verification as automatic_llama_jni.cpp, followed by an untimed greedy reply to 2+2=?",
+    "readiness_clock": "CLOCK_MONOTONIC time from OpenCL inspection to completion of verify_gpu_model; excludes Android UI, app process startup and the control reply",
+    "cache_read_policy": "strict for hit; a missing or rejected binary fails the run",
+    "os_file_cache": "shared and warmed by SHA-256 verification, no drop_caches",
+    "aggregation": "wall time union of intervals for each kind; nested metrics are not additive",
+    "comparison_groups": "stock once; cache off three; two independently empty cache directories; three hot runs; two additional hot diagnostic runs not pooled with the primary hot group"
+  },
+  "build": {
+    "stockBuildId": "b96550ad4f68662cf5a773f633aaa22e079a1125",
+    "nativeVariant": "3q5e5d1v",
+    "source": "build\\llama-gpu\\src-assistant_ggml-e30caabc\\ggml\\src\\ggml-opencl\\ggml-opencl.cpp",
+    "sourceSHA256": "0426d598fa127806b07c7732229b92f79692357c5e47bb1bcf32347bd881fa02",
+    "librariesSHA256": {
+      "libc++_shared.so": "cd61762848882a16c8244c964a6f396c0caa0b440588a210ce9cc4ab0e6d9f0c",
+      "libggml-base.so": "c4a8c3fc7e571122e907b9d8304e16c6760f2fcc97c5d1ba4bf884842093bb1d",
+      "libggml-cpu.so": "c6413b5a0834186c5b870fe9e6d30c38c0f192da14a42beb8b3142313cf47aaa",
+      "libggml-opencl.so": "2f92a079dae0e657a14f93884f33fa2485312143d31154b57e95c178a10aa59c",
+      "libggml.so": "5169226bb28ad94b1107dfdf625666a326736c56286b969067a7b80281bf32ac",
+      "libllama.so": "a87727b2f44d3a2c23b9790bd9246573cb8420e001a717a3bd8185a8a4ae7bc1",
+      "libmeasure-opencl.so": "0405213416e9fc537cde7d31a4370a2b589f05b1429e7da2b83f5c0d26b64981",
+      "libomp.so": "f30aa5c388ff0cc9d6c06962981d024dc52797fadb26e6ef4cd84f5e4bdc4643",
+      "libstartup_measure.so": "dff9331ff33a49955a890c26e4b1f78c8f2dced9ebb286da1de744418beb1259"
+    },
+    "apkSHA256": "25cd4b2690dad916735169dfe17852148a7338d9e5ee1736f540f22eac4ba97f"
+  },
+  "detail_build": {
+    "plugin": "76ea3b99a42478e956530579a4a7b30d87eb15a91453b19cd4d2f0a8351a532d",
+    "apk": "bfd425cd6dec20ba29991d61b2b6f43e9286aaab5b263b369f381381a60180c1"
+  },
+  "median_saving_ms": 19410.026,
+  "median_saving_percent": 46.77,
+  "summary_ms": {
+    "source": {
+      "init_ms": {
+        "median": 41501.316,
+        "min": 40220.184,
+        "max": 41503.077
+      },
+      "select_backend_ms": {
+        "median": 28.722,
+        "min": 25.724,
+        "max": 33.791
+      },
+      "model_load_ms": {
+        "median": 32820.562,
+        "min": 31552.108,
+        "max": 32846.377
+      },
+      "context_ms": {
+        "median": 7318.227,
+        "min": 7296.87,
+        "max": 7319.589
+      },
+      "verify_gpu_ms": {
+        "median": 1326.038,
+        "min": 1319.764,
+        "max": 1336.803
+      },
+      "source_build_ms": {
+        "median": 18899.47,
+        "min": 18848.69,
+        "max": 19239.229
+      },
+      "program_path_ms": {
+        "median": 18905.583,
+        "min": 18854.827,
+        "max": 19245.302
+      },
+      "binary_build_ms": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "binary_create_ms": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "cache_export_write_ms": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "cache_read_ms": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "weights_tensor_upload_ms": {
+        "median": 20066.667,
+        "min": 19191.035,
+        "max": 20400.801
+      },
+      "weights_blocking_write_ms": {
+        "median": 114.206,
+        "min": 112.27,
+        "max": 115.247
+      }
+    },
+    "fill_empty": {
+      "init_ms": {
+        "median": 40497.796,
+        "min": 40156.929,
+        "max": 40838.664
+      },
+      "select_backend_ms": {
+        "median": 30.849,
+        "min": 29.443,
+        "max": 32.255
+      },
+      "model_load_ms": {
+        "median": 31787.153,
+        "min": 31465.291,
+        "max": 32109.015
+      },
+      "context_ms": {
+        "median": 7356.938,
+        "min": 7341.7,
+        "max": 7372.176
+      },
+      "verify_gpu_ms": {
+        "median": 1322.856,
+        "min": 1317.683,
+        "max": 1328.03
+      },
+      "source_build_ms": {
+        "median": 18829.557,
+        "min": 18814.592,
+        "max": 18844.522
+      },
+      "program_path_ms": {
+        "median": 18978.247,
+        "min": 18963.541,
+        "max": 18992.952
+      },
+      "binary_build_ms": {
+        "median": 0.074,
+        "min": 0.07,
+        "max": 0.077
+      },
+      "binary_create_ms": {
+        "median": 0.074,
+        "min": 0.073,
+        "max": 0.075
+      },
+      "cache_export_write_ms": {
+        "median": 119.137,
+        "min": 118.944,
+        "max": 119.33
+      },
+      "cache_read_ms": {
+        "median": 4.834,
+        "min": 4.81,
+        "max": 4.858
+      },
+      "weights_tensor_upload_ms": {
+        "median": 19341.282,
+        "min": 19031.877,
+        "max": 19650.686
+      },
+      "weights_blocking_write_ms": {
+        "median": 114.112,
+        "min": 112.244,
+        "max": 115.98
+      }
+    },
+    "hit": {
+      "init_ms": {
+        "median": 22091.29,
+        "min": 21655.466,
+        "max": 22151.43
+      },
+      "select_backend_ms": {
+        "median": 29.425,
+        "min": 28.564,
+        "max": 32.409
+      },
+      "model_load_ms": {
+        "median": 20663.8,
+        "min": 20239.152,
+        "max": 20729.762
+      },
+      "context_ms": {
+        "median": 80.111,
+        "min": 77.722,
+        "max": 83.204
+      },
+      "verify_gpu_ms": {
+        "median": 1309.901,
+        "min": 1306.779,
+        "max": 1317.359
+      },
+      "source_build_ms": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "program_path_ms": {
+        "median": 123.847,
+        "min": 123.093,
+        "max": 123.891
+      },
+      "binary_build_ms": {
+        "median": 10.429,
+        "min": 10.354,
+        "max": 10.7
+      },
+      "binary_create_ms": {
+        "median": 21.484,
+        "min": 21.316,
+        "max": 22.356
+      },
+      "cache_export_write_ms": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "cache_read_ms": {
+        "median": 45.352,
+        "min": 45.196,
+        "max": 46.644
+      },
+      "weights_tensor_upload_ms": {
+        "median": 19806.103,
+        "min": 19360.298,
+        "max": 19875.788
+      },
+      "weights_blocking_write_ms": {
+        "median": 113.619,
+        "min": 112.459,
+        "max": 113.872
+      }
+    },
+    "detailed_hit": {
+      "init_ms": {
+        "median": 23216.397,
+        "min": 23135.166,
+        "max": 23297.628
+      },
+      "select_backend_ms": {
+        "median": 27.333,
+        "min": 17.92,
+        "max": 36.746
+      },
+      "model_load_ms": {
+        "median": 21790.648,
+        "min": 21689.413,
+        "max": 21891.884
+      },
+      "context_ms": {
+        "median": 83.051,
+        "min": 76.633,
+        "max": 89.469
+      },
+      "verify_gpu_ms": {
+        "median": 1315.364,
+        "min": 1311.191,
+        "max": 1319.537
+      },
+      "source_build_ms": {
+        "median": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "program_path_ms": {
+        "median": 129.899,
+        "min": 124.608,
+        "max": 135.189
+      },
+      "binary_build_ms": {
+        "median": 13.034,
+        "min": 11.051,
+        "max": 15.017
+      },
+      "binary_create_ms": {
+        "median": 23.567,
+        "min": 21.834,
+        "max": 25.3
+      },
+      "cache_export_write_ms": {
+        "median": 0.0,
+        "min": 0,
+        "max": 0
+      },
+      "cache_read_ms": {
+        "median": 47.91,
+        "min": 46.647,
+        "max": 49.174
+      },
+      "weights_tensor_upload_ms": {
+        "median": 20748.505,
+        "min": 20689.133,
+        "max": 20807.878
+      },
+      "weights_blocking_write_ms": {
+        "median": 119.96,
+        "min": 113.665,
+        "max": 126.254
+      },
+      "weights_q8_tensor_ms": {
+        "median": 20746.484,
+        "min": 20687.212,
+        "max": 20805.756
+      },
+      "weights_q8_temp_allocation_ms": {
+        "median": 325.648,
+        "min": 272.4,
+        "max": 378.896
+      },
+      "weights_q8_split_values_scales_ms": {
+        "median": 18975.964,
+        "min": 18865.881,
+        "max": 19086.047
+      },
+      "weights_q8_split_wait_ms": {
+        "median": 2190.862,
+        "min": 2156.075,
+        "max": 2225.649
+      },
+      "weights_q8_transpose_values_ms": {
+        "median": 946.461,
+        "min": 944.168,
+        "max": 948.753
+      },
+      "weights_q8_transpose_scales_ms": {
+        "median": 259.986,
+        "min": 258.283,
+        "max": 261.689
+      },
+      "weights_q8_subbuffer_ms": {
+        "median": 3.688,
+        "min": 3.413,
+        "max": 3.964
+      },
+      "weights_q8_release_input_ms": {
+        "median": 110.733,
+        "min": 97.663,
+        "max": 123.803
+      }
+    }
+  },
+  "runs": [
+    {
+      "pid": 23772,
+      "gpu": "QUALCOMM Adreno(TM)",
+      "driver": "QUALCOMM Adreno(TM)/OpenCL 2.0 Adreno(TM) 619/OpenCL 2.0 QUALCOMM build: commit #3e33337ce3 changeid #I07ee46fc66 Date: 10/08/21 Fri Local Branch:  Remote Branch:  Compiler E031.38.01.08|",
+      "layers": 29,
+      "totalLayers": 29,
+      "boundaries_ns": [
+        793162977134825,
+        793163111292742,
+        793195877573771,
+        793203181758091,
+        793204486664809
+      ],
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "mode": "stock",
+      "run": "stock_1",
+      "bank": "reference",
+      "beforeCacheFiles": 0,
+      "afterCacheFiles": 0,
+      "cacheBytes": 0,
+      "utc": "2026-11-29T14:31:02.964887+00:00",
+      "sensors_before": {
+        "battery_temp_deciC": 269,
+        "battery_pct": 59,
+        "thermal_status": 0,
+        "available_ram_kib": 4212372
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 272,
+        "battery_pct": 59,
+        "thermal_status": 0,
+        "available_ram_kib": 4593468
+      },
+      "stages_ms": {
+        "select_backend": 134.158,
+        "model_load": 32766.281,
+        "context": 7304.184,
+        "verify_gpu": 1304.907
+      },
+      "init_ms": 41509.53
+    },
+    {
+      "pid": 24372,
+      "gpu": "QUALCOMM Adreno(TM)",
+      "driver": "QUALCOMM Adreno(TM)/OpenCL 2.0 Adreno(TM) 619/OpenCL 2.0 QUALCOMM build: commit #3e33337ce3 changeid #I07ee46fc66 Date: 10/08/21 Fri Local Branch:  Remote Branch:  Compiler E031.38.01.08|",
+      "layers": 29,
+      "totalLayers": 29,
+      "boundaries_ns": [
+        793210634411473,
+        793210668202880,
+        793243514579898,
+        793250811450052,
+        793252137488176
+      ],
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "mode": "off",
+      "run": "source_1",
+      "bank": "reference",
+      "beforeCacheFiles": 0,
+      "afterCacheFiles": 0,
+      "cacheBytes": 0,
+      "utc": "2026-11-29T14:31:50.481700+00:00",
+      "sensors_before": {
+        "battery_temp_deciC": 272,
+        "battery_pct": 59,
+        "thermal_status": 0,
+        "available_ram_kib": 4655012
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 275,
+        "battery_pct": 59,
+        "thermal_status": 0,
+        "available_ram_kib": 4644476
+      },
+      "stages_ms": {
+        "select_backend": 33.791,
+        "model_load": 32846.377,
+        "context": 7296.87,
+        "verify_gpu": 1326.038
+      },
+      "init_ms": 41503.077,
+      "events": {
+        "init": {
+          "blocking_write": {
+            "calls": 310,
+            "wall_ms": 115.247,
+            "sum_ms": 115.247,
+            "bytes": 633495552
+          },
+          "program_path": {
+            "calls": 179,
+            "wall_ms": 18905.583,
+            "sum_ms": 18905.583,
+            "bytes": 0
+          },
+          "source_build": {
+            "calls": 179,
+            "wall_ms": 18899.47,
+            "sum_ms": 18899.47,
+            "bytes": 0
+          },
+          "tensor_upload": {
+            "calls": 340,
+            "wall_ms": 20401.177,
+            "sum_ms": 20401.177,
+            "bytes": 633518712
+          }
+        },
+        "weights_phase": {
+          "blocking_write": {
+            "calls": 310,
+            "wall_ms": 115.247,
+            "sum_ms": 115.247,
+            "bytes": 633495552
+          },
+          "program_path": {
+            "calls": 152,
+            "wall_ms": 11640.13,
+            "sum_ms": 11640.13,
+            "bytes": 0
+          },
+          "source_build": {
+            "calls": 152,
+            "wall_ms": 11635.427,
+            "sum_ms": 11635.427,
+            "bytes": 0
+          },
+          "tensor_upload": {
+            "calls": 310,
+            "wall_ms": 20400.801,
+            "sum_ms": 20400.801,
+            "bytes": 633495552
+          }
+        },
+        "weights_other_excluding_program_and_upload_ms": 805.446,
+        "kernels_compiled_after_ready": 0
+      },
+      "by_phase": {
+        "backend": {},
+        "model_load": {
+          "source_build": {
+            "calls": 152,
+            "wall_ms": 11635.427
+          },
+          "program_path": {
+            "calls": 152,
+            "wall_ms": 11640.13
+          },
+          "tensor_upload": {
+            "calls": 310,
+            "wall_ms": 20400.801
+          }
+        },
+        "context": {
+          "source_build": {
+            "calls": 27,
+            "wall_ms": 7264.043
+          },
+          "program_path": {
+            "calls": 27,
+            "wall_ms": 7265.452
+          }
+        },
+        "verify": {
+          "tensor_upload": {
+            "calls": 30,
+            "wall_ms": 0.376
+          }
+        }
+      }
+    },
+    {
+      "pid": 24480,
+      "gpu": "QUALCOMM Adreno(TM)",
+      "driver": "QUALCOMM Adreno(TM)/OpenCL 2.0 Adreno(TM) 619/OpenCL 2.0 QUALCOMM build: commit #3e33337ce3 changeid #I07ee46fc66 Date: 10/08/21 Fri Local Branch:  Remote Branch:  Compiler E031.38.01.08|",
+      "layers": 29,
+      "totalLayers": 29,
+      "boundaries_ns": [
+        793258357263434,
+        793258386706247,
+        793290495720870,
+        793297867897013,
+        793299195927065
+      ],
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "mode": "fill",
+      "run": "fill_a",
+      "bank": "bank_a",
+      "beforeCacheFiles": 0,
+      "afterCacheFiles": 178,
+      "cacheBytes": 5113493,
+      "utc": "2026-11-29T14:32:38.305447+00:00",
+      "sensors_before": {
+        "battery_temp_deciC": 276,
+        "battery_pct": 59,
+        "thermal_status": 0,
+        "available_ram_kib": 4644880
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 278,
+        "battery_pct": 59,
+        "thermal_status": 0,
+        "available_ram_kib": 4641292
+      },
+      "stages_ms": {
+        "select_backend": 29.443,
+        "model_load": 32109.015,
+        "context": 7372.176,
+        "verify_gpu": 1328.03
+      },
+      "init_ms": 40838.664,
+      "events": {
+        "init": {
+          "binary_build": {
+            "calls": 1,
+            "wall_ms": 0.077,
+            "sum_ms": 0.077,
+            "bytes": 0
+          },
+          "binary_create": {
+            "calls": 1,
+            "wall_ms": 0.075,
+            "sum_ms": 0.075,
+            "bytes": 9740
+          },
+          "blocking_write": {
+            "calls": 310,
+            "wall_ms": 112.244,
+            "sum_ms": 112.244,
+            "bytes": 633495552
+          },
+          "cache_export_write": {
+            "calls": 178,
+            "wall_ms": 118.944,
+            "sum_ms": 118.944,
+            "bytes": 3631388
+          },
+          "cache_read": {
+            "calls": 179,
+            "wall_ms": 4.81,
+            "sum_ms": 4.81,
+            "bytes": 9740
+          },
+          "program_path": {
+            "calls": 179,
+            "wall_ms": 18992.952,
+            "sum_ms": 18992.952,
+            "bytes": 0
+          },
+          "source_build": {
+            "calls": 178,
+            "wall_ms": 18844.522,
+            "sum_ms": 18844.522,
+            "bytes": 0
+          },
+          "tensor_upload": {
+            "calls": 340,
+            "wall_ms": 19651.199,
+            "sum_ms": 19651.199,
+            "bytes": 633518712
+          }
+        },
+        "weights_phase": {
+          "binary_build": {
+            "calls": 1,
+            "wall_ms": 0.077,
+            "sum_ms": 0.077,
+            "bytes": 0
+          },
+          "binary_create": {
+            "calls": 1,
+            "wall_ms": 0.075,
+            "sum_ms": 0.075,
+            "bytes": 9740
+          },
+          "blocking_write": {
+            "calls": 310,
+            "wall_ms": 112.244,
+            "sum_ms": 112.244,
+            "bytes": 633495552
+          },
+          "cache_export_write": {
+            "calls": 151,
+            "wall_ms": 82.86,
+            "sum_ms": 82.86,
+            "bytes": 2142568
+          },
+          "cache_read": {
+            "calls": 152,
+            "wall_ms": 3.857,
+            "sum_ms": 3.857,
+            "bytes": 9740
+          },
+          "program_path": {
+            "calls": 152,
+            "wall_ms": 11654.268,
+            "sum_ms": 11654.268,
+            "bytes": 0
+          },
+          "source_build": {
+            "calls": 151,
+            "wall_ms": 11548.752,
+            "sum_ms": 11548.752,
+            "bytes": 0
+          },
+          "tensor_upload": {
+            "calls": 310,
+            "wall_ms": 19650.686,
+            "sum_ms": 19650.686,
+            "bytes": 633495552
+          }
+        },
+        "weights_other_excluding_program_and_upload_ms": 804.061,
+        "kernels_compiled_after_ready": 0
+      },
+      "by_phase": {
+        "backend": {},
+        "model_load": {
+          "source_build": {
+            "calls": 151,
+            "wall_ms": 11548.752
+          },
+          "binary_create": {
+            "calls": 1,
+            "wall_ms": 0.075
+          },
+          "binary_build": {
+            "calls": 1,
+            "wall_ms": 0.077
+          },
+          "program_path": {
+            "calls": 152,
+            "wall_ms": 11654.268
+          },
+          "tensor_upload": {
+            "calls": 310,
+            "wall_ms": 19650.686
+          }
+        },
+        "context": {
+          "source_build": {
+            "calls": 27,
+            "wall_ms": 7295.771
+          },
+          "program_path": {
+            "calls": 27,
+            "wall_ms": 7338.684
+          }
+        },
+        "verify": {
+          "tensor_upload": {
+            "calls": 30,
+            "wall_ms": 0.513
+          }
+        }
+      }
+    },
+    {
+      "pid": 24653,
+      "gpu": "QUALCOMM Adreno(TM)",
+      "driver": "QUALCOMM Adreno(TM)/OpenCL 2.0 Adreno(TM) 619/OpenCL 2.0 QUALCOMM build: commit #3e33337ce3 changeid #I07ee46fc66 Date: 10/08/21 Fri Local Branch:  Remote Branch:  Compiler E031.38.01.08|",
+      "layers": 29,
+      "totalLayers": 29,
+      "boundaries_ns": [
+        793305420702635,
+        793305449266541,
+        793326179028356,
+        793326262231950,
+        793327572132679
+      ],
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "mode": "hit",
+      "run": "hit_a1",
+      "bank": "bank_a",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "cacheBytes": 5113493,
+      "utc": "2026-11-29T14:33:25.370403+00:00",
+      "sensors_before": {
+        "battery_temp_deciC": 278,
+        "battery_pct": 59,
+        "thermal_status": 0,
+        "available_ram_kib": 4641612
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 280,
+        "battery_pct": 59,
+        "thermal_status": 0,
+        "available_ram_kib": 4632584
+      },
+      "stages_ms": {
+        "select_backend": 28.564,
+        "model_load": 20729.762,
+        "context": 83.204,
+        "verify_gpu": 1309.901
+      },
+      "init_ms": 22151.43,
+      "events": {
+        "init": {
+          "binary_build": {
+            "calls": 179,
+            "wall_ms": 10.429,
+            "sum_ms": 10.429,
+            "bytes": 0
+          },
+          "binary_create": {
+            "calls": 179,
+            "wall_ms": 22.356,
+            "sum_ms": 22.356,
+            "bytes": 3641128
+          },
+          "blocking_write": {
+            "calls": 310,
+            "wall_ms": 113.872,
+            "sum_ms": 113.872,
+            "bytes": 633495552
+          },
+          "cache_read": {
+            "calls": 179,
+            "wall_ms": 45.352,
+            "sum_ms": 45.352,
+            "bytes": 3641128
+          },
+          "program_path": {
+            "calls": 179,
+            "wall_ms": 123.891,
+            "sum_ms": 123.891,
+            "bytes": 0
+          },
+          "tensor_upload": {
+            "calls": 340,
+            "wall_ms": 19876.158,
+            "sum_ms": 19876.158,
+            "bytes": 633518712
+          }
+        },
+        "weights_phase": {
+          "binary_build": {
+            "calls": 152,
+            "wall_ms": 5.345,
+            "sum_ms": 5.345,
+            "bytes": 0
+          },
+          "binary_create": {
+            "calls": 152,
+            "wall_ms": 13.42,
+            "sum_ms": 13.42,
+            "bytes": 2152308
+          },
+          "blocking_write": {
+            "calls": 310,
+            "wall_ms": 113.872,
+            "sum_ms": 113.872,
+            "bytes": 633495552
+          },
+          "cache_read": {
+            "calls": 152,
+            "wall_ms": 28.33,
+            "sum_ms": 28.33,
+            "bytes": 2152308
+          },
+          "program_path": {
+            "calls": 152,
+            "wall_ms": 76.076,
+            "sum_ms": 76.076,
+            "bytes": 0
+          },
+          "tensor_upload": {
+            "calls": 310,
+            "wall_ms": 19875.788,
+            "sum_ms": 19875.788,
+            "bytes": 633495552
+          }
+        },
+        "weights_other_excluding_program_and_upload_ms": 777.897,
+        "kernels_compiled_after_ready": 0
+      },
+      "by_phase": {
+        "backend": {},
+        "model_load": {
+          "binary_create": {
+            "calls": 152,
+            "wall_ms": 13.42
+          },
+          "binary_build": {
+            "calls": 152,
+            "wall_ms": 5.345
+          },
+          "program_path": {
+            "calls": 152,
+            "wall_ms": 76.076
+          },
+          "tensor_upload": {
+            "calls": 310,
+            "wall_ms": 19875.788
+          }
+        },
+        "context": {
+          "binary_create": {
+            "calls": 27,
+            "wall_ms": 8.936
+          },
+          "binary_build": {
+            "calls": 27,
+            "wall_ms": 5.084
+          },
+          "program_path": {
+            "calls": 27,
+            "wall_ms": 47.815
+          }
+        },
+        "verify": {
+          "tensor_upload": {
+            "calls": 30,
+            "wall_ms": 0.37
+          }
+        }
+      }
+    },
+    {
+      "pid": 24747,
+      "gpu": "QUALCOMM Adreno(TM)",
+      "driver": "QUALCOMM Adreno(TM)/OpenCL 2.0 Adreno(TM) 619/OpenCL 2.0 QUALCOMM build: commit #3e33337ce3 changeid #I07ee46fc66 Date: 10/08/21 Fri Local Branch:  Remote Branch:  Compiler E031.38.01.08|",
+      "layers": 29,
+      "totalLayers": 29,
+      "boundaries_ns": [
+        793333801140958,
+        793333830565853,
+        793354069717408,
+        793354149828450,
+        793355456607199
+      ],
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "mode": "hit",
+      "run": "hit_a2",
+      "bank": "bank_a",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "cacheBytes": 5113493,
+      "utc": "2026-11-29T14:33:53.796533+00:00",
+      "sensors_before": {
+        "battery_temp_deciC": 280,
+        "battery_pct": 59,
+        "thermal_status": 0,
+        "available_ram_kib": 4633260
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 280,
+        "battery_pct": 59,
+        "thermal_status": 0,
+        "available_ram_kib": 4609748
+      },
+      "stages_ms": {
+        "select_backend": 29.425,
+        "model_load": 20239.152,
+        "context": 80.111,
+        "verify_gpu": 1306.779
+      },
+      "init_ms": 21655.466,
+      "events": {
+        "init": {
+          "binary_build": {
+            "calls": 179,
+            "wall_ms": 10.354,
+            "sum_ms": 10.354,
+            "bytes": 0
+          },
+          "binary_create": {
+            "calls": 179,
+            "wall_ms": 21.484,
+            "sum_ms": 21.484,
+            "bytes": 3641128
+          },
+          "blocking_write": {
+            "calls": 310,
+            "wall_ms": 113.619,
+            "sum_ms": 113.619,
+            "bytes": 633495552
+          },
+          "cache_read": {
+            "calls": 179,
+            "wall_ms": 46.644,
+            "sum_ms": 46.644,
+            "bytes": 3641128
+          },
+          "program_path": {
+            "calls": 179,
+            "wall_ms": 123.847,
+            "sum_ms": 123.847,
+            "bytes": 0
+          },
+          "tensor_upload": {
+            "calls": 340,
+            "wall_ms": 19360.659,
+            "sum_ms": 19360.659,
+            "bytes": 633518712
+          }
+        },
+        "weights_phase": {
+          "binary_build": {
+            "calls": 152,
+            "wall_ms": 5.944,
+            "sum_ms": 5.944,
+            "bytes": 0
+          },
+          "binary_create": {
+            "calls": 152,
+            "wall_ms": 13.51,
+            "sum_ms": 13.51,
+            "bytes": 2152308
+          },
+          "blocking_write": {
+            "calls": 310,
+            "wall_ms": 113.619,
+            "sum_ms": 113.619,
+            "bytes": 633495552
+          },
+          "cache_read": {
+            "calls": 152,
+            "wall_ms": 29.896,
+            "sum_ms": 29.896,
+            "bytes": 2152308
+          },
+          "program_path": {
+            "calls": 152,
+            "wall_ms": 78.204,
+            "sum_ms": 78.204,
+            "bytes": 0
+          },
+          "tensor_upload": {
+            "calls": 310,
+            "wall_ms": 19360.298,
+            "sum_ms": 19360.298,
+            "bytes": 633495552
+          }
+        },
+        "weights_other_excluding_program_and_upload_ms": 800.65,
+        "kernels_compiled_after_ready": 0
+      },
+      "by_phase": {
+        "backend": {},
+        "model_load": {
+          "binary_create": {
+            "calls": 152,
+            "wall_ms": 13.51
+          },
+          "binary_build": {
+            "calls": 152,
+            "wall_ms": 5.944
+          },
+          "program_path": {
+            "calls": 152,
+            "wall_ms": 78.204
+          },
+          "tensor_upload": {
+            "calls": 310,
+            "wall_ms": 19360.298
+          }
+        },
+        "context": {
+          "binary_create": {
+            "calls": 27,
+            "wall_ms": 7.975
+          },
+          "binary_build": {
+            "calls": 27,
+            "wall_ms": 4.409
+          },
+          "program_path": {
+            "calls": 27,
+            "wall_ms": 45.643
+          }
+        },
+        "verify": {
+          "tensor_upload": {
+            "calls": 30,
+            "wall_ms": 0.361
+          }
+        }
+      }
+    },
+    {
+      "pid": 24849,
+      "gpu": "QUALCOMM Adreno(TM)",
+      "driver": "QUALCOMM Adreno(TM)/OpenCL 2.0 Adreno(TM) 619/OpenCL 2.0 QUALCOMM build: commit #3e33337ce3 changeid #I07ee46fc66 Date: 10/08/21 Fri Local Branch:  Remote Branch:  Compiler E031.38.01.08|",
+      "layers": 29,
+      "totalLayers": 29,
+      "boundaries_ns": [
+        793361557133030,
+        793361585855010,
+        793393137963018,
+        793400457552286,
+        793401777316609
+      ],
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "mode": "off",
+      "run": "source_2",
+      "bank": "reference",
+      "beforeCacheFiles": 0,
+      "afterCacheFiles": 0,
+      "cacheBytes": 0,
+      "utc": "2026-11-29T14:34:21.543924+00:00",
+      "sensors_before": {
+        "battery_temp_deciC": 281,
+        "battery_pct": 59,
+        "thermal_status": 0,
+        "available_ram_kib": 4609196
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 283,
+        "battery_pct": 59,
+        "thermal_status": 0,
+        "available_ram_kib": 4618060
+      },
+      "stages_ms": {
+        "select_backend": 28.722,
+        "model_load": 31552.108,
+        "context": 7319.589,
+        "verify_gpu": 1319.764
+      },
+      "init_ms": 40220.184,
+      "events": {
+        "init": {
+          "blocking_write": {
+            "calls": 310,
+            "wall_ms": 114.206,
+            "sum_ms": 114.206,
+            "bytes": 633495552
+          },
+          "program_path": {
+            "calls": 179,
+            "wall_ms": 18854.827,
+            "sum_ms": 18854.827,
+            "bytes": 0
+          },
+          "source_build": {
+            "calls": 179,
+            "wall_ms": 18848.69,
+            "sum_ms": 18848.69,
+            "bytes": 0
+          },
+          "tensor_upload": {
+            "calls": 340,
+            "wall_ms": 19191.407,
+            "sum_ms": 19191.407,
+            "bytes": 633518712
+          }
+        },
+        "weights_phase": {
+          "blocking_write": {
+            "calls": 310,
+            "wall_ms": 114.206,
+            "sum_ms": 114.206,
+            "bytes": 633495552
+          },
+          "program_path": {
+            "calls": 152,
+            "wall_ms": 11576.861,
+            "sum_ms": 11576.861,
+            "bytes": 0
+          },
+          "source_build": {
+            "calls": 152,
+            "wall_ms": 11572.142,
+            "sum_ms": 11572.142,
+            "bytes": 0
+          },
+          "tensor_upload": {
+            "calls": 310,
+            "wall_ms": 19191.035,
+            "sum_ms": 19191.035,
+            "bytes": 633495552
+          }
+        },
+        "weights_other_excluding_program_and_upload_ms": 784.212,
+        "kernels_compiled_after_ready": 0
+      },
+      "by_phase": {
+        "backend": {},
+        "model_load": {
+          "source_build": {
+            "calls": 152,
+            "wall_ms": 11572.142
+          },
+          "program_path": {
+            "calls": 152,
+            "wall_ms": 11576.861
+          },
+          "tensor_upload": {
+            "calls": 310,
+            "wall_ms": 19191.035
+          }
+        },
+        "context": {
+          "source_build": {
+            "calls": 27,
+            "wall_ms": 7276.548
+          },
+          "program_path": {
+            "calls": 27,
+            "wall_ms": 7277.966
+          }
+        },
+        "verify": {
+          "tensor_upload": {
+            "calls": 30,
+            "wall_ms": 0.372
+          }
+        }
+      }
+    },
+    {
+      "pid": 24954,
+      "gpu": "QUALCOMM Adreno(TM)",
+      "driver": "QUALCOMM Adreno(TM)/OpenCL 2.0 Adreno(TM) 619/OpenCL 2.0 QUALCOMM build: commit #3e33337ce3 changeid #I07ee46fc66 Date: 10/08/21 Fri Local Branch:  Remote Branch:  Compiler E031.38.01.08|",
+      "layers": 29,
+      "totalLayers": 29,
+      "boundaries_ns": [
+        793407956738534,
+        793407988994002,
+        793439454284615,
+        793446795984508,
+        793448113667789
+      ],
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "mode": "fill",
+      "run": "fill_b",
+      "bank": "bank_b",
+      "beforeCacheFiles": 0,
+      "afterCacheFiles": 178,
+      "cacheBytes": 5113493,
+      "utc": "2026-11-29T14:35:07.966713+00:00",
+      "sensors_before": {
+        "battery_temp_deciC": 283,
+        "battery_pct": 59,
+        "thermal_status": 0,
+        "available_ram_kib": 4616368
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 285,
+        "battery_pct": 59,
+        "thermal_status": 0,
+        "available_ram_kib": 4610788
+      },
+      "stages_ms": {
+        "select_backend": 32.255,
+        "model_load": 31465.291,
+        "context": 7341.7,
+        "verify_gpu": 1317.683
+      },
+      "init_ms": 40156.929,
+      "events": {
+        "init": {
+          "binary_build": {
+            "calls": 1,
+            "wall_ms": 0.07,
+            "sum_ms": 0.07,
+            "bytes": 0
+          },
+          "binary_create": {
+            "calls": 1,
+            "wall_ms": 0.073,
+            "sum_ms": 0.073,
+            "bytes": 9740
+          },
+          "blocking_write": {
+            "calls": 310,
+            "wall_ms": 115.98,
+            "sum_ms": 115.98,
+            "bytes": 633495552
+          },
+          "cache_export_write": {
+            "calls": 178,
+            "wall_ms": 119.33,
+            "sum_ms": 119.33,
+            "bytes": 3631388
+          },
+          "cache_read": {
+            "calls": 179,
+            "wall_ms": 4.858,
+            "sum_ms": 4.858,
+            "bytes": 9740
+          },
+          "program_path": {
+            "calls": 179,
+            "wall_ms": 18963.541,
+            "sum_ms": 18963.541,
+            "bytes": 0
+          },
+          "source_build": {
+            "calls": 178,
+            "wall_ms": 18814.592,
+            "sum_ms": 18814.592,
+            "bytes": 0
+          },
+          "tensor_upload": {
+            "calls": 340,
+            "wall_ms": 19032.252,
+            "sum_ms": 19032.252,
+            "bytes": 633518712
+          }
+        },
+        "weights_phase": {
+          "binary_build": {
+            "calls": 1,
+            "wall_ms": 0.07,
+            "sum_ms": 0.07,
+            "bytes": 0
+          },
+          "binary_create": {
+            "calls": 1,
+            "wall_ms": 0.073,
+            "sum_ms": 0.073,
+            "bytes": 9740
+          },
+          "blocking_write": {
+            "calls": 310,
+            "wall_ms": 115.98,
+            "sum_ms": 115.98,
+            "bytes": 633495552
+          },
+          "cache_export_write": {
+            "calls": 151,
+            "wall_ms": 83.287,
+            "sum_ms": 83.287,
+            "bytes": 2142568
+          },
+          "cache_read": {
+            "calls": 152,
+            "wall_ms": 4.083,
+            "sum_ms": 4.083,
+            "bytes": 9740
+          },
+          "program_path": {
+            "calls": 152,
+            "wall_ms": 11654.641,
+            "sum_ms": 11654.641,
+            "bytes": 0
+          },
+          "source_build": {
+            "calls": 151,
+            "wall_ms": 11548.338,
+            "sum_ms": 11548.338,
+            "bytes": 0
+          },
+          "tensor_upload": {
+            "calls": 310,
+            "wall_ms": 19031.877,
+            "sum_ms": 19031.877,
+            "bytes": 633495552
+          }
+        },
+        "weights_other_excluding_program_and_upload_ms": 778.773,
+        "kernels_compiled_after_ready": 0
+      },
+      "by_phase": {
+        "backend": {},
+        "model_load": {
+          "source_build": {
+            "calls": 151,
+            "wall_ms": 11548.338
+          },
+          "binary_create": {
+            "calls": 1,
+            "wall_ms": 0.073
+          },
+          "binary_build": {
+            "calls": 1,
+            "wall_ms": 0.07
+          },
+          "program_path": {
+            "calls": 152,
+            "wall_ms": 11654.641
+          },
+          "tensor_upload": {
+            "calls": 310,
+            "wall_ms": 19031.877
+          }
+        },
+        "context": {
+          "source_build": {
+            "calls": 27,
+            "wall_ms": 7266.253
+          },
+          "program_path": {
+            "calls": 27,
+            "wall_ms": 7308.9
+          }
+        },
+        "verify": {
+          "tensor_upload": {
+            "calls": 30,
+            "wall_ms": 0.375
+          }
+        }
+      }
+    },
+    {
+      "pid": 25213,
+      "gpu": "QUALCOMM Adreno(TM)",
+      "driver": "QUALCOMM Adreno(TM)/OpenCL 2.0 Adreno(TM) 619/OpenCL 2.0 QUALCOMM build: commit #3e33337ce3 changeid #I07ee46fc66 Date: 10/08/21 Fri Local Branch:  Remote Branch:  Compiler E031.38.01.08|",
+      "layers": 29,
+      "totalLayers": 29,
+      "boundaries_ns": [
+        793454065776433,
+        793454091500183,
+        793486912062358,
+        793494230288865,
+        793495567091938
+      ],
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "mode": "off",
+      "run": "source_3",
+      "bank": "reference",
+      "beforeCacheFiles": 0,
+      "afterCacheFiles": 0,
+      "cacheBytes": 0,
+      "utc": "2026-11-29T14:35:54.105094+00:00",
+      "sensors_before": {
+        "battery_temp_deciC": 285,
+        "battery_pct": 59,
+        "thermal_status": 0,
+        "available_ram_kib": 4565216
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 288,
+        "battery_pct": 59,
+        "thermal_status": 0,
+        "available_ram_kib": 4486360
+      },
+      "stages_ms": {
+        "select_backend": 25.724,
+        "model_load": 32820.562,
+        "context": 7318.227,
+        "verify_gpu": 1336.803
+      },
+      "init_ms": 41501.316,
+      "events": {
+        "init": {
+          "blocking_write": {
+            "calls": 310,
+            "wall_ms": 112.27,
+            "sum_ms": 112.27,
+            "bytes": 633495552
+          },
+          "program_path": {
+            "calls": 179,
+            "wall_ms": 19245.302,
+            "sum_ms": 19245.302,
+            "bytes": 0
+          },
+          "source_build": {
+            "calls": 179,
+            "wall_ms": 19239.229,
+            "sum_ms": 19239.229,
+            "bytes": 0
+          },
+          "tensor_upload": {
+            "calls": 340,
+            "wall_ms": 20067.052,
+            "sum_ms": 20067.052,
+            "bytes": 633518712
+          }
+        },
+        "weights_phase": {
+          "blocking_write": {
+            "calls": 310,
+            "wall_ms": 112.27,
+            "sum_ms": 112.27,
+            "bytes": 633495552
+          },
+          "program_path": {
+            "calls": 152,
+            "wall_ms": 11958.223,
+            "sum_ms": 11958.223,
+            "bytes": 0
+          },
+          "source_build": {
+            "calls": 152,
+            "wall_ms": 11953.584,
+            "sum_ms": 11953.584,
+            "bytes": 0
+          },
+          "tensor_upload": {
+            "calls": 310,
+            "wall_ms": 20066.667,
+            "sum_ms": 20066.667,
+            "bytes": 633495552
+          }
+        },
+        "weights_other_excluding_program_and_upload_ms": 795.672,
+        "kernels_compiled_after_ready": 0
+      },
+      "by_phase": {
+        "backend": {},
+        "model_load": {
+          "source_build": {
+            "calls": 152,
+            "wall_ms": 11953.584
+          },
+          "program_path": {
+            "calls": 152,
+            "wall_ms": 11958.223
+          },
+          "tensor_upload": {
+            "calls": 310,
+            "wall_ms": 20066.667
+          }
+        },
+        "context": {
+          "source_build": {
+            "calls": 27,
+            "wall_ms": 7285.645
+          },
+          "program_path": {
+            "calls": 27,
+            "wall_ms": 7287.079
+          }
+        },
+        "verify": {
+          "tensor_upload": {
+            "calls": 30,
+            "wall_ms": 0.385
+          }
+        }
+      }
+    },
+    {
+      "pid": 25659,
+      "gpu": "QUALCOMM Adreno(TM)",
+      "driver": "QUALCOMM Adreno(TM)/OpenCL 2.0 Adreno(TM) 619/OpenCL 2.0 QUALCOMM build: commit #3e33337ce3 changeid #I07ee46fc66 Date: 10/08/21 Fri Local Branch:  Remote Branch:  Compiler E031.38.01.08|",
+      "layers": 29,
+      "totalLayers": 29,
+      "boundaries_ns": [
+        793501737256779,
+        793501769665477,
+        793522433465938,
+        793522511187604,
+        793523828546406
+      ],
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "mode": "hit",
+      "run": "hit_b1",
+      "bank": "bank_b",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "cacheBytes": 5113493,
+      "utc": "2026-11-29T14:36:41.748575+00:00",
+      "sensors_before": {
+        "battery_temp_deciC": 288,
+        "battery_pct": 59,
+        "thermal_status": 0,
+        "available_ram_kib": 4487592
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 289,
+        "battery_pct": 59,
+        "thermal_status": 0,
+        "available_ram_kib": 4476448
+      },
+      "stages_ms": {
+        "select_backend": 32.409,
+        "model_load": 20663.8,
+        "context": 77.722,
+        "verify_gpu": 1317.359
+      },
+      "init_ms": 22091.29,
+      "events": {
+        "init": {
+          "binary_build": {
+            "calls": 179,
+            "wall_ms": 10.7,
+            "sum_ms": 10.7,
+            "bytes": 0
+          },
+          "binary_create": {
+            "calls": 179,
+            "wall_ms": 21.316,
+            "sum_ms": 21.316,
+            "bytes": 3641128
+          },
+          "blocking_write": {
+            "calls": 310,
+            "wall_ms": 112.459,
+            "sum_ms": 112.459,
+            "bytes": 633495552
+          },
+          "cache_read": {
+            "calls": 179,
+            "wall_ms": 45.196,
+            "sum_ms": 45.196,
+            "bytes": 3641128
+          },
+          "program_path": {
+            "calls": 179,
+            "wall_ms": 123.093,
+            "sum_ms": 123.093,
+            "bytes": 0
+          },
+          "tensor_upload": {
+            "calls": 340,
+            "wall_ms": 19806.483,
+            "sum_ms": 19806.483,
+            "bytes": 633518712
+          }
+        },
+        "weights_phase": {
+          "binary_build": {
+            "calls": 152,
+            "wall_ms": 5.618,
+            "sum_ms": 5.618,
+            "bytes": 0
+          },
+          "binary_create": {
+            "calls": 152,
+            "wall_ms": 13.17,
+            "sum_ms": 13.17,
+            "bytes": 2152308
+          },
+          "blocking_write": {
+            "calls": 310,
+            "wall_ms": 112.459,
+            "sum_ms": 112.459,
+            "bytes": 633495552
+          },
+          "cache_read": {
+            "calls": 152,
+            "wall_ms": 28.405,
+            "sum_ms": 28.405,
+            "bytes": 2152308
+          },
+          "program_path": {
+            "calls": 152,
+            "wall_ms": 76.543,
+            "sum_ms": 76.543,
+            "bytes": 0
+          },
+          "tensor_upload": {
+            "calls": 310,
+            "wall_ms": 19806.103,
+            "sum_ms": 19806.103,
+            "bytes": 633495552
+          }
+        },
+        "weights_other_excluding_program_and_upload_ms": 781.154,
+        "kernels_compiled_after_ready": 0
+      },
+      "by_phase": {
+        "backend": {},
+        "model_load": {
+          "binary_create": {
+            "calls": 152,
+            "wall_ms": 13.17
+          },
+          "binary_build": {
+            "calls": 152,
+            "wall_ms": 5.618
+          },
+          "program_path": {
+            "calls": 152,
+            "wall_ms": 76.543
+          },
+          "tensor_upload": {
+            "calls": 310,
+            "wall_ms": 19806.103
+          }
+        },
+        "context": {
+          "binary_create": {
+            "calls": 27,
+            "wall_ms": 8.146
+          },
+          "binary_build": {
+            "calls": 27,
+            "wall_ms": 5.082
+          },
+          "program_path": {
+            "calls": 27,
+            "wall_ms": 46.55
+          }
+        },
+        "verify": {
+          "tensor_upload": {
+            "calls": 30,
+            "wall_ms": 0.38
+          }
+        }
+      }
+    },
+    {
+      "pid": 26604,
+      "gpu": "QUALCOMM Adreno(TM)",
+      "driver": "QUALCOMM Adreno(TM)/OpenCL 2.0 Adreno(TM) 619/OpenCL 2.0 QUALCOMM build: commit #3e33337ce3 changeid #I07ee46fc66 Date: 10/08/21 Fri Local Branch:  Remote Branch:  Compiler E031.38.01.08|",
+      "layers": 29,
+      "totalLayers": 29,
+      "boundaries_ns": [
+        793556247414571,
+        793556265334206,
+        793578157218156,
+        793578233851542,
+        793579545042635
+      ],
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "mode": "hit",
+      "run": "detail_a",
+      "bank": "bank_a",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "cacheBytes": 5113493,
+      "utc": "2026-11-29T14:37:36.108477+00:00",
+      "sensors_before": {
+        "battery_temp_deciC": 290,
+        "battery_pct": 60,
+        "thermal_status": 0,
+        "available_ram_kib": 4294840
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 290,
+        "battery_pct": 59,
+        "thermal_status": 0,
+        "available_ram_kib": 4488416
+      },
+      "stages_ms": {
+        "select_backend": 17.92,
+        "model_load": 21891.884,
+        "context": 76.633,
+        "verify_gpu": 1311.191
+      },
+      "init_ms": 23297.628,
+      "events": {
+        "init": {
+          "binary_build": {
+            "calls": 179,
+            "wall_ms": 15.017,
+            "sum_ms": 15.017,
+            "bytes": 0
+          },
+          "binary_create": {
+            "calls": 179,
+            "wall_ms": 25.3,
+            "sum_ms": 25.3,
+            "bytes": 3641128
+          },
+          "blocking_write": {
+            "calls": 310,
+            "wall_ms": 126.254,
+            "sum_ms": 126.254,
+            "bytes": 633495552
+          },
+          "cache_read": {
+            "calls": 179,
+            "wall_ms": 49.174,
+            "sum_ms": 49.174,
+            "bytes": 3641128
+          },
+          "program_path": {
+            "calls": 179,
+            "wall_ms": 135.189,
+            "sum_ms": 135.189,
+            "bytes": 0
+          },
+          "q8_release_input": {
+            "calls": 197,
+            "wall_ms": 97.663,
+            "sum_ms": 97.663,
+            "bytes": 0
+          },
+          "q8_split_values_scales": {
+            "calls": 197,
+            "wall_ms": 18865.881,
+            "sum_ms": 18865.881,
+            "bytes": 633233408
+          },
+          "q8_split_wait": {
+            "calls": 197,
+            "wall_ms": 2225.649,
+            "sum_ms": 2225.649,
+            "bytes": 0
+          },
+          "q8_subbuffer": {
+            "calls": 394,
+            "wall_ms": 3.964,
+            "sum_ms": 3.964,
+            "bytes": 0
+          },
+          "q8_temp_allocation": {
+            "calls": 197,
+            "wall_ms": 378.896,
+            "sum_ms": 378.896,
+            "bytes": 0
+          },
+          "q8_tensor": {
+            "calls": 197,
+            "wall_ms": 20687.212,
+            "sum_ms": 20687.212,
+            "bytes": 633233408
+          },
+          "q8_transpose_scales": {
+            "calls": 196,
+            "wall_ms": 261.689,
+            "sum_ms": 261.689,
+            "bytes": 0
+          },
+          "q8_transpose_values": {
+            "calls": 196,
+            "wall_ms": 948.753,
+            "sum_ms": 948.753,
+            "bytes": 0
+          },
+          "tensor_upload": {
+            "calls": 340,
+            "wall_ms": 20689.51,
+            "sum_ms": 20689.51,
+            "bytes": 633518712
+          }
+        },
+        "weights_phase": {
+          "binary_build": {
+            "calls": 152,
+            "wall_ms": 10.176,
+            "sum_ms": 10.176,
+            "bytes": 0
+          },
+          "binary_create": {
+            "calls": 152,
+            "wall_ms": 17.167,
+            "sum_ms": 17.167,
+            "bytes": 2152308
+          },
+          "blocking_write": {
+            "calls": 310,
+            "wall_ms": 126.254,
+            "sum_ms": 126.254,
+            "bytes": 633495552
+          },
+          "cache_read": {
+            "calls": 152,
+            "wall_ms": 32.003,
+            "sum_ms": 32.003,
+            "bytes": 2152308
+          },
+          "program_path": {
+            "calls": 152,
+            "wall_ms": 88.607,
+            "sum_ms": 88.607,
+            "bytes": 0
+          },
+          "q8_release_input": {
+            "calls": 197,
+            "wall_ms": 97.663,
+            "sum_ms": 97.663,
+            "bytes": 0
+          },
+          "q8_split_values_scales": {
+            "calls": 197,
+            "wall_ms": 18865.881,
+            "sum_ms": 18865.881,
+            "bytes": 633233408
+          },
+          "q8_split_wait": {
+            "calls": 197,
+            "wall_ms": 2225.649,
+            "sum_ms": 2225.649,
+            "bytes": 0
+          },
+          "q8_subbuffer": {
+            "calls": 394,
+            "wall_ms": 3.964,
+            "sum_ms": 3.964,
+            "bytes": 0
+          },
+          "q8_temp_allocation": {
+            "calls": 197,
+            "wall_ms": 378.896,
+            "sum_ms": 378.896,
+            "bytes": 0
+          },
+          "q8_tensor": {
+            "calls": 197,
+            "wall_ms": 20687.212,
+            "sum_ms": 20687.212,
+            "bytes": 633233408
+          },
+          "q8_transpose_scales": {
+            "calls": 196,
+            "wall_ms": 261.689,
+            "sum_ms": 261.689,
+            "bytes": 0
+          },
+          "q8_transpose_values": {
+            "calls": 196,
+            "wall_ms": 948.753,
+            "sum_ms": 948.753,
+            "bytes": 0
+          },
+          "tensor_upload": {
+            "calls": 310,
+            "wall_ms": 20689.133,
+            "sum_ms": 20689.133,
+            "bytes": 633495552
+          }
+        },
+        "weights_other_excluding_program_and_upload_ms": 1114.144,
+        "kernels_compiled_after_ready": 0
+      },
+      "by_phase": {
+        "backend": {},
+        "model_load": {
+          "binary_create": {
+            "calls": 152,
+            "wall_ms": 17.167
+          },
+          "binary_build": {
+            "calls": 152,
+            "wall_ms": 10.176
+          },
+          "program_path": {
+            "calls": 152,
+            "wall_ms": 88.607
+          },
+          "tensor_upload": {
+            "calls": 310,
+            "wall_ms": 20689.133
+          }
+        },
+        "context": {
+          "binary_create": {
+            "calls": 27,
+            "wall_ms": 8.134
+          },
+          "binary_build": {
+            "calls": 27,
+            "wall_ms": 4.841
+          },
+          "program_path": {
+            "calls": 27,
+            "wall_ms": 46.582
+          }
+        },
+        "verify": {
+          "tensor_upload": {
+            "calls": 30,
+            "wall_ms": 0.377
+          }
+        }
+      }
+    },
+    {
+      "pid": 26916,
+      "gpu": "QUALCOMM Adreno(TM)",
+      "driver": "QUALCOMM Adreno(TM)/OpenCL 2.0 Adreno(TM) 619/OpenCL 2.0 QUALCOMM build: commit #3e33337ce3 changeid #I07ee46fc66 Date: 10/08/21 Fri Local Branch:  Remote Branch:  Compiler E031.38.01.08|",
+      "layers": 29,
+      "totalLayers": 29,
+      "boundaries_ns": [
+        793585829117841,
+        793585865863987,
+        793607555277312,
+        793607644746062,
+        793608964283353
+      ],
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "mode": "hit",
+      "run": "detail_b",
+      "bank": "bank_b",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "cacheBytes": 5113493,
+      "utc": "2026-11-29T14:38:05.777059+00:00",
+      "sensors_before": {
+        "battery_temp_deciC": 290,
+        "battery_pct": 59,
+        "thermal_status": 0,
+        "available_ram_kib": 4489400
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 290,
+        "battery_pct": 60,
+        "thermal_status": 0,
+        "available_ram_kib": 4533180
+      },
+      "stages_ms": {
+        "select_backend": 36.746,
+        "model_load": 21689.413,
+        "context": 89.469,
+        "verify_gpu": 1319.537
+      },
+      "init_ms": 23135.166,
+      "events": {
+        "init": {
+          "binary_build": {
+            "calls": 179,
+            "wall_ms": 11.051,
+            "sum_ms": 11.051,
+            "bytes": 0
+          },
+          "binary_create": {
+            "calls": 179,
+            "wall_ms": 21.834,
+            "sum_ms": 21.834,
+            "bytes": 3641128
+          },
+          "blocking_write": {
+            "calls": 310,
+            "wall_ms": 113.665,
+            "sum_ms": 113.665,
+            "bytes": 633495552
+          },
+          "cache_read": {
+            "calls": 179,
+            "wall_ms": 46.647,
+            "sum_ms": 46.647,
+            "bytes": 3641128
+          },
+          "program_path": {
+            "calls": 179,
+            "wall_ms": 124.608,
+            "sum_ms": 124.608,
+            "bytes": 0
+          },
+          "q8_release_input": {
+            "calls": 197,
+            "wall_ms": 123.803,
+            "sum_ms": 123.803,
+            "bytes": 0
+          },
+          "q8_split_values_scales": {
+            "calls": 197,
+            "wall_ms": 19086.047,
+            "sum_ms": 19086.047,
+            "bytes": 633233408
+          },
+          "q8_split_wait": {
+            "calls": 197,
+            "wall_ms": 2156.075,
+            "sum_ms": 2156.075,
+            "bytes": 0
+          },
+          "q8_subbuffer": {
+            "calls": 394,
+            "wall_ms": 3.413,
+            "sum_ms": 3.413,
+            "bytes": 0
+          },
+          "q8_temp_allocation": {
+            "calls": 197,
+            "wall_ms": 272.4,
+            "sum_ms": 272.4,
+            "bytes": 0
+          },
+          "q8_tensor": {
+            "calls": 197,
+            "wall_ms": 20805.756,
+            "sum_ms": 20805.756,
+            "bytes": 633233408
+          },
+          "q8_transpose_scales": {
+            "calls": 196,
+            "wall_ms": 258.283,
+            "sum_ms": 258.283,
+            "bytes": 0
+          },
+          "q8_transpose_values": {
+            "calls": 196,
+            "wall_ms": 944.168,
+            "sum_ms": 944.168,
+            "bytes": 0
+          },
+          "tensor_upload": {
+            "calls": 340,
+            "wall_ms": 20808.271,
+            "sum_ms": 20808.271,
+            "bytes": 633518712
+          }
+        },
+        "weights_phase": {
+          "binary_build": {
+            "calls": 152,
+            "wall_ms": 5.79,
+            "sum_ms": 5.79,
+            "bytes": 0
+          },
+          "binary_create": {
+            "calls": 152,
+            "wall_ms": 13.46,
+            "sum_ms": 13.46,
+            "bytes": 2152308
+          },
+          "blocking_write": {
+            "calls": 310,
+            "wall_ms": 113.665,
+            "sum_ms": 113.665,
+            "bytes": 633495552
+          },
+          "cache_read": {
+            "calls": 152,
+            "wall_ms": 28.694,
+            "sum_ms": 28.694,
+            "bytes": 2152308
+          },
+          "program_path": {
+            "calls": 152,
+            "wall_ms": 76.023,
+            "sum_ms": 76.023,
+            "bytes": 0
+          },
+          "q8_release_input": {
+            "calls": 197,
+            "wall_ms": 123.803,
+            "sum_ms": 123.803,
+            "bytes": 0
+          },
+          "q8_split_values_scales": {
+            "calls": 197,
+            "wall_ms": 19086.047,
+            "sum_ms": 19086.047,
+            "bytes": 633233408
+          },
+          "q8_split_wait": {
+            "calls": 197,
+            "wall_ms": 2156.075,
+            "sum_ms": 2156.075,
+            "bytes": 0
+          },
+          "q8_subbuffer": {
+            "calls": 394,
+            "wall_ms": 3.413,
+            "sum_ms": 3.413,
+            "bytes": 0
+          },
+          "q8_temp_allocation": {
+            "calls": 197,
+            "wall_ms": 272.4,
+            "sum_ms": 272.4,
+            "bytes": 0
+          },
+          "q8_tensor": {
+            "calls": 197,
+            "wall_ms": 20805.756,
+            "sum_ms": 20805.756,
+            "bytes": 633233408
+          },
+          "q8_transpose_scales": {
+            "calls": 196,
+            "wall_ms": 258.283,
+            "sum_ms": 258.283,
+            "bytes": 0
+          },
+          "q8_transpose_values": {
+            "calls": 196,
+            "wall_ms": 944.168,
+            "sum_ms": 944.168,
+            "bytes": 0
+          },
+          "tensor_upload": {
+            "calls": 310,
+            "wall_ms": 20807.878,
+            "sum_ms": 20807.878,
+            "bytes": 633495552
+          }
+        },
+        "weights_other_excluding_program_and_upload_ms": 805.512,
+        "kernels_compiled_after_ready": 0
+      },
+      "by_phase": {
+        "backend": {},
+        "model_load": {
+          "binary_create": {
+            "calls": 152,
+            "wall_ms": 13.46
+          },
+          "binary_build": {
+            "calls": 152,
+            "wall_ms": 5.79
+          },
+          "program_path": {
+            "calls": 152,
+            "wall_ms": 76.023
+          },
+          "tensor_upload": {
+            "calls": 310,
+            "wall_ms": 20807.878
+          }
+        },
+        "context": {
+          "binary_create": {
+            "calls": 27,
+            "wall_ms": 8.374
+          },
+          "binary_build": {
+            "calls": 27,
+            "wall_ms": 5.261
+          },
+          "program_path": {
+            "calls": 27,
+            "wall_ms": 48.586
+          }
+        },
+        "verify": {
+          "tensor_upload": {
+            "calls": 30,
+            "wall_ms": 0.393
+          }
+        }
+      }
+    }
+  ]
+}

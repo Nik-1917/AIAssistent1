@@ -1,5 +1,7 @@
 package com.example.aiassistent1.data.engine
 
+import android.os.Build
+import com.example.aiassistent1.BuildConfig
 import com.example.aiassistent1.domain.model.GenerationParams
 import com.example.aiassistent1.domain.model.GenerationResult
 import com.example.aiassistent1.domain.model.GenerationStopReason
@@ -10,6 +12,7 @@ import com.example.aiassistent1.domain.model.InferenceBackend
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
+import java.io.File
 
 /** Native boundary; lifecycle tests use a fake runtime and a real executor. */
 internal interface LlamaRuntime {
@@ -50,11 +53,16 @@ internal object NativeLlamaRuntime : LlamaRuntime {
     override fun beginRequest() { AutomaticLlamaBridge.begin() }
     override fun prepareTokenizer(path: String) { AutomaticLlamaBridge.prepare(path.toByteArray(Charsets.UTF_8)) }
     override fun countTokens(prompt: String): Int = AutomaticLlamaBridge.count(prompt.toByteArray(Charsets.UTF_8))
-    override fun load(path: String): Boolean {
+    override fun load(path: String): Boolean = load(path, null)
+
+    fun load(path: String, openClCache: File?): Boolean {
         lastTimings = null
         return nativeInference {
             AutomaticLlamaBridge.load(path.toByteArray(Charsets.UTF_8), params.contextSize, batch, threads,
-                params.gpuLayers, params.inferenceBackend.nativeId) >= params.contextSize
+                params.gpuLayers, params.inferenceBackend.nativeId,
+                openClCache?.absolutePath?.toByteArray(Charsets.UTF_8),
+                openClCache?.let { "${BuildConfig.GPU_RUNTIME_REVISION}|${Build.FINGERPRINT}".toByteArray(Charsets.UTF_8) }
+            ) >= params.contextSize
         }
     }
     override fun gpuDevice(path: String, backend: InferenceBackend): GpuDevice? {

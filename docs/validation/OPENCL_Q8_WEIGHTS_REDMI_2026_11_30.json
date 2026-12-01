@@ -1,0 +1,3801 @@
+{
+  "report_date_local": "2026-11-30",
+  "timezone": "Europe/Samara",
+  "run_clock": "individual capture times are UTC",
+  "device": "Redmi Note 11E Pro",
+  "build_fingerprint": "Redmi/veux/veux:13/TKQ1.221114.001/V14.0.6.0.TKCMIXM:user/release-keys",
+  "driver": "QUALCOMM Adreno(TM)/OpenCL 2.0 Adreno(TM) 619/OpenCL 2.0 QUALCOMM build: commit #3e33337ce3 changeid #I07ee46fc66 Date: 10/08/21 Fri Local Branch:  Remote Branch:  Compiler E031.38.01.08|",
+  "app_revision": "79832deaf2607f6590ded4103ff4ee8092d9e4e0",
+  "ggml_revision": "961e9a3e46ca4cf7e6e86cfceb5b5e32084bf5f0",
+  "gguf": {
+    "filename": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+    "bytes": 639442784,
+    "sha256": "88be4f9bf9aef9eef7c4eb785c388997affcd5f65388161869a70addb1eaf0be"
+  },
+  "measurement": {
+    "context": 512,
+    "batch": 64,
+    "ubatch": 64,
+    "cpu_threads": 4,
+    "gpu_layers": 29,
+    "ready": "CLOCK_MONOTONIC from OpenCL inspection through the production GPU verification, excluding Android process creation, UI and control reply",
+    "cache": "single file with device/driver, GGUF digest, backend revision, tensor layouts and index; scales then quantized values after native transformation",
+    "save": "blocking GPU readback into 4 MiB chunks, pwrite, final header/index, fdatasync and rename with directory fsync within readiness",
+    "restore": "read validated index, pread chunks and blocking OpenCL writes to the ordinary ggml q/d subbuffers; other tensors use their ordinary loader",
+    "weight_restore_span": "union of 197 transfer callbacks from lookup/open through disk reads and writes to completed GPU buffers; regular subbuffer allocation is timed in full readiness",
+    "page_condition": "preconditioning outside readiness; sequential read for warm, POSIX_FADV_DONTNEED for eviction, verified file-by-file with mincore immediately before native start; Android and driver caches otherwise untouched",
+    "correctness": "independent ordinary preparation compared on GPU against every file payload byte in a separate process, plus separate bytewise readback after restoration, and greedy 2+2=? output in every run",
+    "variant": "supplementary APK only changes the pre-timer page conditioning in the harness; OpenCL and inference libraries are byte-identical",
+    "aggregation": "medians of independent processes by condition, with minimum and maximum; overlapping events are never added together"
+  },
+  "weight_file": {
+    "file": "Qwen3-0.6B-Q8_0-Adreno619.q8cache",
+    "format_version": 1,
+    "bytes": 633259672,
+    "payload_bytes": 633233408,
+    "index_bytes": 26264,
+    "transposed": 196,
+    "sha256": "95983179266878e92311e9ca719ed65aec06e6a55252a1042e762fc1d2ee9f70",
+    "phone_sha256": "95983179266878e92311e9ca719ed65aec06e6a55252a1042e762fc1d2ee9f70"
+  },
+  "tensor_count": 197,
+  "independent_file_hashes": {
+    "first_capture_sha256": "95983179266878e92311e9ca719ed65aec06e6a55252a1042e762fc1d2ee9f70",
+    "independent_capture_sha256": "95983179266878e92311e9ca719ed65aec06e6a55252a1042e762fc1d2ee9f70"
+  },
+  "unique_processes": 28,
+  "build_sha256": {
+    "libmeasure-opencl.so": "b6a04f900bea116c71d8cc787b17c5c5002f6cc361adea4467ea43550e90fbc0",
+    "libstartup_measure.so": "175797cd93ac3ad74051b6777dc13b468f36b0c5a6fd0b318c92566672ddc764",
+    "weight-bench.apk": "fb6a9aa4054b6356700c0fca3f4ec396a4f9bba14501c5b242731af9be404188",
+    "weight_store.hpp": "12a71dde0e146cf6739490cdeb916ee88d267fabb9d19d4cd695907be8734070",
+    "residency.hpp": "cf0d62a96372a9d278adccf552e6a66be90a5b1cc07a33543c55ce91658e5593"
+  },
+  "supplementary_build_sha256": {
+    "libstartup_measure.so": "f7f7d6af2932053a82ca625f46caf90974ae8aea6ca3f0c170bb51fd512ae2ae",
+    "weight-bench.apk": "e2a999358edf37c172c659703e852a0ae568da391b971d0414fcc921b1712401"
+  },
+  "group_ms": {
+    "prepare_gguf_warm": {
+      "ready_ms": {
+        "median": 22033.67,
+        "min": 20152.177,
+        "max": 22232.967
+      },
+      "q8_convert_ms": {
+        "median": 19125.514,
+        "min": 17548.523,
+        "max": 19351.506
+      },
+      "program_path_ms": {
+        "median": 127.777,
+        "min": 121.629,
+        "max": 182.856
+      },
+      "n": 3,
+      "labels": [
+        "base_1",
+        "base_2",
+        "base_3"
+      ]
+    },
+    "restore_weights_warm_gguf_warm": {
+      "ready_ms": {
+        "median": 2670.072,
+        "min": 2650.57,
+        "max": 2689.419
+      },
+      "q8_restore_ms": {
+        "median": 415.458,
+        "min": 390.349,
+        "max": 418.564
+      },
+      "q8_file_read_ms": {
+        "median": 271.153,
+        "min": 246.155,
+        "max": 274.657
+      },
+      "q8_restore_gpu_write_ms": {
+        "median": 95.953,
+        "min": 95.726,
+        "max": 98.006
+      },
+      "program_path_ms": {
+        "median": 120.865,
+        "min": 120.401,
+        "max": 122.913
+      },
+      "weight_store_finish_ms": {
+        "median": 0.01,
+        "min": 0.008,
+        "max": 0.011
+      },
+      "n": 5,
+      "labels": [
+        "warm_1",
+        "warm_2",
+        "warm_3",
+        "warm_4",
+        "warm_5"
+      ]
+    },
+    "restore_weights_evicted_gguf_warm": {
+      "ready_ms": {
+        "median": 3569.626,
+        "min": 3528.043,
+        "max": 3741.528
+      },
+      "q8_restore_ms": {
+        "median": 1303.327,
+        "min": 1298.926,
+        "max": 1476.16
+      },
+      "q8_file_read_ms": {
+        "median": 1145.017,
+        "min": 1143.665,
+        "max": 1320.554
+      },
+      "q8_restore_gpu_write_ms": {
+        "median": 103.583,
+        "min": 101.657,
+        "max": 105.634
+      },
+      "program_path_ms": {
+        "median": 123.4,
+        "min": 121.042,
+        "max": 128.143
+      },
+      "weight_store_finish_ms": {
+        "median": 0.01,
+        "min": 0.01,
+        "max": 0.01
+      },
+      "n": 5,
+      "labels": [
+        "disk_1",
+        "disk_2",
+        "disk_3",
+        "disk_4",
+        "disk_5"
+      ]
+    },
+    "prepare_gguf_evicted": {
+      "ready_ms": {
+        "median": 21378.529,
+        "min": 19532.099,
+        "max": 24002.228
+      },
+      "q8_convert_ms": {
+        "median": 17507.785,
+        "min": 15685.165,
+        "max": 20080.089
+      },
+      "program_path_ms": {
+        "median": 122.82,
+        "min": 122.681,
+        "max": 128.182
+      },
+      "n": 3,
+      "labels": [
+        "cold_base_1",
+        "cold_base_2",
+        "cold_base_3"
+      ]
+    },
+    "restore_both_files_evicted": {
+      "ready_ms": {
+        "median": 4766.174,
+        "min": 4710.25,
+        "max": 4843.789
+      },
+      "q8_restore_ms": {
+        "median": 1312.378,
+        "min": 1262.572,
+        "max": 1322.489
+      },
+      "q8_file_read_ms": {
+        "median": 1153.272,
+        "min": 1100.946,
+        "max": 1156.507
+      },
+      "q8_restore_gpu_write_ms": {
+        "median": 106.07,
+        "min": 104.822,
+        "max": 107.98
+      },
+      "program_path_ms": {
+        "median": 129.09,
+        "min": 128.238,
+        "max": 134.244
+      },
+      "weight_store_finish_ms": {
+        "median": 0.01,
+        "min": 0.009,
+        "max": 0.01
+      },
+      "n": 5,
+      "labels": [
+        "both_cold_1",
+        "both_cold_2",
+        "both_cold_3",
+        "both_cold_4",
+        "both_cold_5"
+      ]
+    },
+    "create_weights_programs_present": {
+      "ready_ms": {
+        "median": 37914.77,
+        "min": 37914.77,
+        "max": 37914.77
+      },
+      "q8_convert_ms": {
+        "median": 18663.054,
+        "min": 18663.054,
+        "max": 18663.054
+      },
+      "program_path_ms": {
+        "median": 163.95,
+        "min": 163.95,
+        "max": 163.95
+      },
+      "q8_save_ms": {
+        "median": 16053.06,
+        "min": 16053.06,
+        "max": 16053.06
+      },
+      "q8_save_gpu_read_ms": {
+        "median": 15624.965,
+        "min": 15624.965,
+        "max": 15624.965
+      },
+      "q8_save_file_write_ms": {
+        "median": 369.209,
+        "min": 369.209,
+        "max": 369.209
+      },
+      "weight_store_finish_ms": {
+        "median": 527.315,
+        "min": 527.315,
+        "max": 527.315
+      },
+      "n": 1,
+      "labels": [
+        "capture"
+      ]
+    },
+    "create_weights_and_programs": {
+      "ready_ms": {
+        "median": 52388.669,
+        "min": 52388.669,
+        "max": 52388.669
+      },
+      "q8_convert_ms": {
+        "median": 15285.293,
+        "min": 15285.293,
+        "max": 15285.293
+      },
+      "program_path_ms": {
+        "median": 19367.457,
+        "min": 19367.457,
+        "max": 19367.457
+      },
+      "q8_save_ms": {
+        "median": 13166.493,
+        "min": 13166.493,
+        "max": 13166.493
+      },
+      "q8_save_gpu_read_ms": {
+        "median": 12802.19,
+        "min": 12802.19,
+        "max": 12802.19
+      },
+      "q8_save_file_write_ms": {
+        "median": 304.56,
+        "min": 304.56,
+        "max": 304.56
+      },
+      "weight_store_finish_ms": {
+        "median": 686.984,
+        "min": 686.984,
+        "max": 686.984
+      },
+      "n": 1,
+      "labels": [
+        "empty_both"
+      ]
+    },
+    "create_programs_prepare_without_saving": {
+      "ready_ms": {
+        "median": 38199.035,
+        "min": 38199.035,
+        "max": 38199.035
+      },
+      "q8_convert_ms": {
+        "median": 15281.952,
+        "min": 15281.952,
+        "max": 15281.952
+      },
+      "program_path_ms": {
+        "median": 19184.214,
+        "min": 19184.214,
+        "max": 19184.214
+      },
+      "n": 1,
+      "labels": [
+        "empty_programs_ordinary"
+      ]
+    }
+  },
+  "comparison": {
+    "restore_weights_warm_gguf_warm": {
+      "baseline": "prepare_gguf_warm",
+      "saved_ms": 19363.598,
+      "reduction_percent": 87.88,
+      "ratio": 8.252
+    },
+    "restore_weights_evicted_gguf_warm": {
+      "baseline": "prepare_gguf_warm",
+      "saved_ms": 18464.044,
+      "reduction_percent": 83.8,
+      "ratio": 6.173
+    },
+    "restore_both_files_evicted": {
+      "baseline": "prepare_gguf_evicted",
+      "saved_ms": 16612.355,
+      "reduction_percent": 77.71,
+      "ratio": 4.485
+    }
+  },
+  "runs": [
+    {
+      "run": "program_prime",
+      "pid": 4415,
+      "utc": "2026-11-29T14:54:45.858787+00:00",
+      "mode": "fill",
+      "bank": "program_q8weights",
+      "beforeCacheFiles": 0,
+      "afterCacheFiles": 178,
+      "boundaries_ns": [
+        794585877737980,
+        794585926163032,
+        794619316280624,
+        794626760119423,
+        794628124437443
+      ],
+      "stages_ms": {
+        "select_backend": 48.425,
+        "model_load": 33390.118,
+        "context": 7443.839,
+        "verify_gpu": 1364.318
+      },
+      "init_ms": 42246.699,
+      "layers": 29,
+      "totalLayers": 29,
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "sensors_before": {
+        "battery_temp_deciC": 291,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4699100
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 296,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4711008
+      },
+      "weight_mode": "none",
+      "file_cache_condition": "skip",
+      "events": {
+        "binary_build": {
+          "calls": 1,
+          "wall_ms": 0.078,
+          "sum_ms": 0.078,
+          "bytes": 0
+        },
+        "binary_create": {
+          "calls": 1,
+          "wall_ms": 0.098,
+          "sum_ms": 0.098,
+          "bytes": 9740
+        },
+        "blocking_write": {
+          "calls": 310,
+          "wall_ms": 119.551,
+          "sum_ms": 119.551,
+          "bytes": 633495552
+        },
+        "cache_export_write": {
+          "calls": 178,
+          "wall_ms": 132.228,
+          "sum_ms": 132.228,
+          "bytes": 3631388
+        },
+        "cache_read": {
+          "calls": 179,
+          "wall_ms": 5.182,
+          "sum_ms": 5.182,
+          "bytes": 9740
+        },
+        "program_path": {
+          "calls": 179,
+          "wall_ms": 19318.159,
+          "sum_ms": 19318.159,
+          "bytes": 0
+        },
+        "source_build": {
+          "calls": 178,
+          "wall_ms": 19155.418,
+          "sum_ms": 19155.418,
+          "bytes": 0
+        },
+        "tensor_upload": {
+          "calls": 340,
+          "wall_ms": 19952.113,
+          "sum_ms": 19952.113,
+          "bytes": 633518712
+        }
+      },
+      "raw_trace_sha256": "885d64f4598e18b5bc4ec09e9cc67ff84743bd486c518fcfb678b1ef9cc3bd64"
+    },
+    {
+      "run": "base_1",
+      "pid": 7713,
+      "utc": "2026-11-29T14:58:02.390658+00:00",
+      "mode": "hit",
+      "bank": "program_q8weights",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "boundaries_ns": [
+        794783046288217,
+        794783065616759,
+        794803889059616,
+        794803966847220,
+        794805279255136
+      ],
+      "stages_ms": {
+        "select_backend": 19.329,
+        "load_model": 20823.443,
+        "context": 77.788,
+        "verify_gpu": 1312.408
+      },
+      "init_ms": 22232.967,
+      "layers": 29,
+      "totalLayers": 29,
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "pages_weight": {
+        "resident": -1,
+        "total": 0,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "pages_gguf": {
+        "resident": 156114,
+        "total": 156114,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "sensors_before": {
+        "battery_temp_deciC": 296,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4358876
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 297,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4524504
+      },
+      "weight_mode": "none",
+      "file_cache_condition": "skip",
+      "events": {
+        "binary_build": {
+          "calls": 179,
+          "wall_ms": 20.028,
+          "sum_ms": 20.028,
+          "bytes": 0
+        },
+        "binary_create": {
+          "calls": 179,
+          "wall_ms": 32.694,
+          "sum_ms": 32.694,
+          "bytes": 3641128
+        },
+        "blocking_write": {
+          "calls": 310,
+          "wall_ms": 135.697,
+          "sum_ms": 135.697,
+          "bytes": 633495552
+        },
+        "cache_read": {
+          "calls": 179,
+          "wall_ms": 68.259,
+          "sum_ms": 68.259,
+          "bytes": 3641128
+        },
+        "program_path": {
+          "calls": 179,
+          "wall_ms": 182.856,
+          "sum_ms": 182.856,
+          "bytes": 0
+        },
+        "q8_convert": {
+          "calls": 197,
+          "wall_ms": 19125.514,
+          "sum_ms": 19125.514,
+          "bytes": 633233408
+        },
+        "tensor_upload": {
+          "calls": 340,
+          "wall_ms": 19518.055,
+          "sum_ms": 19518.055,
+          "bytes": 633518712
+        }
+      },
+      "raw_trace_sha256": "d1a36f3e5f70fc0d498cc6043e34760e1850abc6be87517ab38a14228206d0b9"
+    },
+    {
+      "run": "capture",
+      "pid": 7925,
+      "utc": "2026-11-29T14:58:29.398604+00:00",
+      "mode": "hit",
+      "bank": "program_q8weights",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "boundaries_ns": [
+        794809732726905,
+        794809754059874,
+        794846175385068,
+        794846330897985,
+        794847647497151
+      ],
+      "stages_ms": {
+        "select_backend": 21.333,
+        "load_model": 36421.325,
+        "context": 155.513,
+        "verify_gpu": 1316.599
+      },
+      "init_ms": 37914.77,
+      "layers": 29,
+      "totalLayers": 29,
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "pages_weight": {
+        "resident": -1,
+        "total": 0,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "pages_gguf": {
+        "resident": 156114,
+        "total": 156114,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "sensors_before": {
+        "battery_temp_deciC": 297,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4525216
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 298,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4503200
+      },
+      "weight_mode": "save",
+      "file_cache_condition": "skip",
+      "events": {
+        "binary_build": {
+          "calls": 179,
+          "wall_ms": 16.675,
+          "sum_ms": 16.675,
+          "bytes": 0
+        },
+        "binary_create": {
+          "calls": 179,
+          "wall_ms": 27.118,
+          "sum_ms": 27.118,
+          "bytes": 3641128
+        },
+        "blocking_write": {
+          "calls": 310,
+          "wall_ms": 89.273,
+          "sum_ms": 89.273,
+          "bytes": 633495552
+        },
+        "cache_read": {
+          "calls": 179,
+          "wall_ms": 60.403,
+          "sum_ms": 60.403,
+          "bytes": 3641128
+        },
+        "program_path": {
+          "calls": 179,
+          "wall_ms": 163.95,
+          "sum_ms": 163.95,
+          "bytes": 0
+        },
+        "q8_convert": {
+          "calls": 197,
+          "wall_ms": 18663.054,
+          "sum_ms": 18663.054,
+          "bytes": 633233408
+        },
+        "q8_save": {
+          "calls": 197,
+          "wall_ms": 16053.06,
+          "sum_ms": 16053.06,
+          "bytes": 633233408
+        },
+        "q8_save_file_write": {
+          "calls": 433,
+          "wall_ms": 369.209,
+          "sum_ms": 369.209,
+          "bytes": 633233408
+        },
+        "q8_save_gpu_read": {
+          "calls": 433,
+          "wall_ms": 15624.965,
+          "sum_ms": 15624.965,
+          "bytes": 633233408
+        },
+        "tensor_upload": {
+          "calls": 340,
+          "wall_ms": 35007.354,
+          "sum_ms": 35007.354,
+          "bytes": 633518712
+        },
+        "weight_index_open": {
+          "calls": 1,
+          "wall_ms": 52.482,
+          "sum_ms": 52.482,
+          "bytes": 0
+        },
+        "weight_store_finish": {
+          "calls": 1,
+          "wall_ms": 527.315,
+          "sum_ms": 527.315,
+          "bytes": 0
+        }
+      },
+      "raw_trace_sha256": "feab99abb17eff989a4c6289caba882209a3e3d39e51756265d7ffec4f1b2567"
+    },
+    {
+      "run": "warm_1",
+      "pid": 8144,
+      "utc": "2026-11-29T14:59:11.783895+00:00",
+      "mode": "hit",
+      "bank": "program_q8weights",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "boundaries_ns": [
+        794852400312670,
+        794852447402566,
+        794853722664336,
+        794853803332513,
+        794855089731888
+      ],
+      "stages_ms": {
+        "select_backend": 47.09,
+        "load_model": 1275.262,
+        "context": 80.668,
+        "verify_gpu": 1286.399
+      },
+      "init_ms": 2689.419,
+      "layers": 29,
+      "totalLayers": 29,
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "pages_weight": {
+        "resident": 154605,
+        "total": 154605,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "pages_gguf": {
+        "resident": 156114,
+        "total": 156114,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "sensors_before": {
+        "battery_temp_deciC": 298,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4502688
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 299,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4502920
+      },
+      "weight_mode": "restore",
+      "file_cache_condition": "warm",
+      "events": {
+        "binary_build": {
+          "calls": 179,
+          "wall_ms": 10.763,
+          "sum_ms": 10.763,
+          "bytes": 0
+        },
+        "binary_create": {
+          "calls": 179,
+          "wall_ms": 20.597,
+          "sum_ms": 20.597,
+          "bytes": 3641128
+        },
+        "blocking_write": {
+          "calls": 546,
+          "wall_ms": 96.251,
+          "sum_ms": 96.251,
+          "bytes": 633495552
+        },
+        "cache_read": {
+          "calls": 179,
+          "wall_ms": 44.225,
+          "sum_ms": 44.225,
+          "bytes": 3641128
+        },
+        "program_path": {
+          "calls": 179,
+          "wall_ms": 120.457,
+          "sum_ms": 120.457,
+          "bytes": 0
+        },
+        "q8_file_read": {
+          "calls": 433,
+          "wall_ms": 271.153,
+          "sum_ms": 271.153,
+          "bytes": 633233408
+        },
+        "q8_restore": {
+          "calls": 197,
+          "wall_ms": 415.458,
+          "sum_ms": 415.458,
+          "bytes": 633233408
+        },
+        "q8_restore_gpu_write": {
+          "calls": 433,
+          "wall_ms": 96.405,
+          "sum_ms": 96.405,
+          "bytes": 633233408
+        },
+        "tensor_upload": {
+          "calls": 340,
+          "wall_ms": 420.08,
+          "sum_ms": 420.08,
+          "bytes": 633518712
+        },
+        "weight_index_open": {
+          "calls": 1,
+          "wall_ms": 43.632,
+          "sum_ms": 43.632,
+          "bytes": 0
+        },
+        "weight_store_finish": {
+          "calls": 1,
+          "wall_ms": 0.011,
+          "sum_ms": 0.011,
+          "bytes": 0
+        }
+      },
+      "raw_trace_sha256": "2f0e9caf559acff485530c63f316ed2494dfd04d4c9e56248fc61240aee2e9ed"
+    },
+    {
+      "run": "disk_1",
+      "pid": 8204,
+      "utc": "2026-11-29T14:59:19.277585+00:00",
+      "mode": "hit",
+      "bank": "program_q8weights",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "boundaries_ns": [
+        794859673950896,
+        794859695469438,
+        794861858131729,
+        794861938197458,
+        794863247453655
+      ],
+      "stages_ms": {
+        "select_backend": 21.519,
+        "load_model": 2162.662,
+        "context": 80.066,
+        "verify_gpu": 1309.256
+      },
+      "init_ms": 3573.503,
+      "layers": 29,
+      "totalLayers": 29,
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "pages_weight": {
+        "resident": 0,
+        "total": 154605,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "pages_gguf": {
+        "resident": 156114,
+        "total": 156114,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "sensors_before": {
+        "battery_temp_deciC": 299,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4501392
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 300,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4505240
+      },
+      "weight_mode": "restore",
+      "file_cache_condition": "evict",
+      "events": {
+        "binary_build": {
+          "calls": 179,
+          "wall_ms": 10.812,
+          "sum_ms": 10.812,
+          "bytes": 0
+        },
+        "binary_create": {
+          "calls": 179,
+          "wall_ms": 21.306,
+          "sum_ms": 21.306,
+          "bytes": 3641128
+        },
+        "blocking_write": {
+          "calls": 546,
+          "wall_ms": 103.222,
+          "sum_ms": 103.222,
+          "bytes": 633495552
+        },
+        "cache_read": {
+          "calls": 179,
+          "wall_ms": 43.947,
+          "sum_ms": 43.947,
+          "bytes": 3641128
+        },
+        "program_path": {
+          "calls": 179,
+          "wall_ms": 121.224,
+          "sum_ms": 121.224,
+          "bytes": 0
+        },
+        "q8_file_read": {
+          "calls": 433,
+          "wall_ms": 1145.017,
+          "sum_ms": 1145.017,
+          "bytes": 633233408
+        },
+        "q8_restore": {
+          "calls": 197,
+          "wall_ms": 1299.665,
+          "sum_ms": 1299.665,
+          "bytes": 633233408
+        },
+        "q8_restore_gpu_write": {
+          "calls": 433,
+          "wall_ms": 103.583,
+          "sum_ms": 103.583,
+          "bytes": 633233408
+        },
+        "tensor_upload": {
+          "calls": 340,
+          "wall_ms": 1305.349,
+          "sum_ms": 1305.349,
+          "bytes": 633518712
+        },
+        "weight_index_open": {
+          "calls": 1,
+          "wall_ms": 45.711,
+          "sum_ms": 45.711,
+          "bytes": 0
+        },
+        "weight_store_finish": {
+          "calls": 1,
+          "wall_ms": 0.01,
+          "sum_ms": 0.01,
+          "bytes": 0
+        }
+      },
+      "raw_trace_sha256": "5571a40bf76a2e2ff0584db5c3ce17584a5b91d181b48a47a65d3643590b9802"
+    },
+    {
+      "run": "byte_reference",
+      "pid": 8321,
+      "utc": "2026-11-29T15:00:00.664836+00:00",
+      "mode": "hit",
+      "bank": "program_q8weights",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "boundaries_ns": [
+        794901259913016,
+        794901281034683,
+        794937169536492,
+        794937255895086,
+        794938565114460
+      ],
+      "stages_ms": {
+        "select_backend": 21.122,
+        "load_model": 35888.502,
+        "context": 86.359,
+        "verify_gpu": 1309.219
+      },
+      "init_ms": 37305.201,
+      "layers": 29,
+      "totalLayers": 29,
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "pages_weight": {
+        "resident": 154605,
+        "total": 154605,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "pages_gguf": {
+        "resident": 156114,
+        "total": 156114,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "sensors_before": {
+        "battery_temp_deciC": 300,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4498628
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 301,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4500688
+      },
+      "weight_mode": "reference",
+      "file_cache_condition": "warm",
+      "events": {
+        "binary_build": {
+          "calls": 179,
+          "wall_ms": 11.349,
+          "sum_ms": 11.349,
+          "bytes": 0
+        },
+        "binary_create": {
+          "calls": 179,
+          "wall_ms": 22.041,
+          "sum_ms": 22.041,
+          "bytes": 3641128
+        },
+        "blocking_write": {
+          "calls": 310,
+          "wall_ms": 88.164,
+          "sum_ms": 88.164,
+          "bytes": 633495552
+        },
+        "cache_read": {
+          "calls": 179,
+          "wall_ms": 47.262,
+          "sum_ms": 47.262,
+          "bytes": 3641128
+        },
+        "program_path": {
+          "calls": 179,
+          "wall_ms": 127.85,
+          "sum_ms": 127.85,
+          "bytes": 0
+        },
+        "q8_convert": {
+          "calls": 197,
+          "wall_ms": 18627.428,
+          "sum_ms": 18627.428,
+          "bytes": 633233408
+        },
+        "q8_file_read": {
+          "calls": 433,
+          "wall_ms": 245.344,
+          "sum_ms": 245.344,
+          "bytes": 633233408
+        },
+        "q8_readback_compare": {
+          "calls": 433,
+          "wall_ms": 15776.84,
+          "sum_ms": 15776.84,
+          "bytes": 633233408
+        },
+        "q8_reference": {
+          "calls": 197,
+          "wall_ms": 16126.52,
+          "sum_ms": 16126.52,
+          "bytes": 633233408
+        },
+        "tensor_upload": {
+          "calls": 340,
+          "wall_ms": 35045.577,
+          "sum_ms": 35045.577,
+          "bytes": 633518712
+        },
+        "weight_index_open": {
+          "calls": 1,
+          "wall_ms": 96.618,
+          "sum_ms": 96.618,
+          "bytes": 0
+        },
+        "weight_store_finish": {
+          "calls": 1,
+          "wall_ms": 0.011,
+          "sum_ms": 0.011,
+          "bytes": 0
+        }
+      },
+      "raw_trace_sha256": "15bacf72bb003272917fdc2fc6c7bc40182df784ae9bb5398309508d4c526682"
+    },
+    {
+      "run": "disk_2",
+      "pid": 8540,
+      "utc": "2026-11-29T15:00:44.042296+00:00",
+      "mode": "hit",
+      "bank": "program_q8weights",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "boundaries_ns": [
+        794944427364718,
+        794944448692947,
+        794946601622322,
+        794946689605394,
+        794947996991019
+      ],
+      "stages_ms": {
+        "select_backend": 21.328,
+        "load_model": 2152.929,
+        "context": 87.983,
+        "verify_gpu": 1307.386
+      },
+      "init_ms": 3569.626,
+      "layers": 29,
+      "totalLayers": 29,
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "pages_weight": {
+        "resident": 0,
+        "total": 154605,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "pages_gguf": {
+        "resident": 156114,
+        "total": 156114,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "sensors_before": {
+        "battery_temp_deciC": 301,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4500748
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 301,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4508972
+      },
+      "weight_mode": "restore",
+      "file_cache_condition": "evict",
+      "events": {
+        "binary_build": {
+          "calls": 179,
+          "wall_ms": 11.113,
+          "sum_ms": 11.113,
+          "bytes": 0
+        },
+        "binary_create": {
+          "calls": 179,
+          "wall_ms": 21.996,
+          "sum_ms": 21.996,
+          "bytes": 3641128
+        },
+        "blocking_write": {
+          "calls": 546,
+          "wall_ms": 102.505,
+          "sum_ms": 102.505,
+          "bytes": 633495552
+        },
+        "cache_read": {
+          "calls": 179,
+          "wall_ms": 47.254,
+          "sum_ms": 47.254,
+          "bytes": 3641128
+        },
+        "program_path": {
+          "calls": 179,
+          "wall_ms": 128.143,
+          "sum_ms": 128.143,
+          "bytes": 0
+        },
+        "q8_file_read": {
+          "calls": 433,
+          "wall_ms": 1145.172,
+          "sum_ms": 1145.172,
+          "bytes": 633233408
+        },
+        "q8_restore": {
+          "calls": 197,
+          "wall_ms": 1303.84,
+          "sum_ms": 1303.84,
+          "bytes": 633233408
+        },
+        "q8_restore_gpu_write": {
+          "calls": 433,
+          "wall_ms": 102.92,
+          "sum_ms": 102.92,
+          "bytes": 633233408
+        },
+        "tensor_upload": {
+          "calls": 340,
+          "wall_ms": 1309.701,
+          "sum_ms": 1309.701,
+          "bytes": 633518712
+        },
+        "weight_index_open": {
+          "calls": 1,
+          "wall_ms": 50.255,
+          "sum_ms": 50.255,
+          "bytes": 0
+        },
+        "weight_store_finish": {
+          "calls": 1,
+          "wall_ms": 0.01,
+          "sum_ms": 0.01,
+          "bytes": 0
+        }
+      },
+      "raw_trace_sha256": "53c6454826e636571ab8907244265f46367ae89b649e5f21748db528bcf1834c"
+    },
+    {
+      "run": "base_2",
+      "pid": 8614,
+      "utc": "2026-11-29T15:00:53.539008+00:00",
+      "mode": "hit",
+      "bank": "program_q8weights",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "boundaries_ns": [
+        794953833060756,
+        794953856173413,
+        794974475651790,
+        794974554975696,
+        794975866730331
+      ],
+      "stages_ms": {
+        "select_backend": 23.113,
+        "load_model": 20619.478,
+        "context": 79.324,
+        "verify_gpu": 1311.755
+      },
+      "init_ms": 22033.67,
+      "layers": 29,
+      "totalLayers": 29,
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "pages_weight": {
+        "resident": -1,
+        "total": 0,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "pages_gguf": {
+        "resident": 156114,
+        "total": 156114,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "sensors_before": {
+        "battery_temp_deciC": 301,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4508164
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 302,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4529940
+      },
+      "weight_mode": "none",
+      "file_cache_condition": "skip",
+      "events": {
+        "binary_build": {
+          "calls": 179,
+          "wall_ms": 10.902,
+          "sum_ms": 10.902,
+          "bytes": 0
+        },
+        "binary_create": {
+          "calls": 179,
+          "wall_ms": 21.009,
+          "sum_ms": 21.009,
+          "bytes": 3641128
+        },
+        "blocking_write": {
+          "calls": 310,
+          "wall_ms": 115.259,
+          "sum_ms": 115.259,
+          "bytes": 633495552
+        },
+        "cache_read": {
+          "calls": 179,
+          "wall_ms": 44.954,
+          "sum_ms": 44.954,
+          "bytes": 3641128
+        },
+        "program_path": {
+          "calls": 179,
+          "wall_ms": 121.629,
+          "sum_ms": 121.629,
+          "bytes": 0
+        },
+        "q8_convert": {
+          "calls": 197,
+          "wall_ms": 19351.506,
+          "sum_ms": 19351.506,
+          "bytes": 633233408
+        },
+        "tensor_upload": {
+          "calls": 340,
+          "wall_ms": 19771.4,
+          "sum_ms": 19771.4,
+          "bytes": 633518712
+        }
+      },
+      "raw_trace_sha256": "802ef8c3f20a31439a9afa743ea8f1f84dce2d8c0f8a68610ca87427578d8c43"
+    },
+    {
+      "run": "warm_2",
+      "pid": 8688,
+      "utc": "2026-11-29T15:01:21.377669+00:00",
+      "mode": "hit",
+      "bank": "program_q8weights",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "boundaries_ns": [
+        794981983141371,
+        794982002887464,
+        794983251327151,
+        794983334002828,
+        794984653212984
+      ],
+      "stages_ms": {
+        "select_backend": 19.746,
+        "load_model": 1248.44,
+        "context": 82.676,
+        "verify_gpu": 1319.21
+      },
+      "init_ms": 2670.072,
+      "layers": 29,
+      "totalLayers": 29,
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "pages_weight": {
+        "resident": 154605,
+        "total": 154605,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "pages_gguf": {
+        "resident": 156114,
+        "total": 156114,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "sensors_before": {
+        "battery_temp_deciC": 302,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4529868
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 302,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4534924
+      },
+      "weight_mode": "restore",
+      "file_cache_condition": "warm",
+      "events": {
+        "binary_build": {
+          "calls": 179,
+          "wall_ms": 10.559,
+          "sum_ms": 10.559,
+          "bytes": 0
+        },
+        "binary_create": {
+          "calls": 179,
+          "wall_ms": 21.66,
+          "sum_ms": 21.66,
+          "bytes": 3641128
+        },
+        "blocking_write": {
+          "calls": 546,
+          "wall_ms": 97.762,
+          "sum_ms": 97.762,
+          "bytes": 633495552
+        },
+        "cache_read": {
+          "calls": 179,
+          "wall_ms": 44.975,
+          "sum_ms": 44.975,
+          "bytes": 3641128
+        },
+        "program_path": {
+          "calls": 179,
+          "wall_ms": 122.913,
+          "sum_ms": 122.913,
+          "bytes": 0
+        },
+        "q8_file_read": {
+          "calls": 433,
+          "wall_ms": 253.894,
+          "sum_ms": 253.894,
+          "bytes": 633233408
+        },
+        "q8_restore": {
+          "calls": 197,
+          "wall_ms": 400.028,
+          "sum_ms": 400.028,
+          "bytes": 633233408
+        },
+        "q8_restore_gpu_write": {
+          "calls": 433,
+          "wall_ms": 98.006,
+          "sum_ms": 98.006,
+          "bytes": 633233408
+        },
+        "tensor_upload": {
+          "calls": 340,
+          "wall_ms": 405.129,
+          "sum_ms": 405.129,
+          "bytes": 633518712
+        },
+        "weight_index_open": {
+          "calls": 1,
+          "wall_ms": 43.711,
+          "sum_ms": 43.711,
+          "bytes": 0
+        },
+        "weight_store_finish": {
+          "calls": 1,
+          "wall_ms": 0.01,
+          "sum_ms": 0.01,
+          "bytes": 0
+        }
+      },
+      "raw_trace_sha256": "efd99047711d62f4ef34300b093c4d71c895d894bcf0e0e71c7e539b59792252"
+    },
+    {
+      "run": "byte_restored",
+      "pid": 8751,
+      "utc": "2026-11-29T15:01:30.142818+00:00",
+      "mode": "hit",
+      "bank": "program_q8weights",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "boundaries_ns": [
+        794990718786471,
+        794990737041940,
+        794992216252408,
+        794992296961419,
+        794993614020168
+      ],
+      "stages_ms": {
+        "select_backend": 18.255,
+        "load_model": 1479.21,
+        "context": 80.709,
+        "verify_gpu": 1317.059
+      },
+      "init_ms": 2895.234,
+      "layers": 29,
+      "totalLayers": 29,
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "pages_weight": {
+        "resident": 154605,
+        "total": 154605,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "pages_gguf": {
+        "resident": 156114,
+        "total": 156114,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "sensors_before": {
+        "battery_temp_deciC": 302,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4535744
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 302,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4535944
+      },
+      "weight_mode": "audit",
+      "file_cache_condition": "warm",
+      "events": {
+        "binary_build": {
+          "calls": 179,
+          "wall_ms": 10.466,
+          "sum_ms": 10.466,
+          "bytes": 0
+        },
+        "binary_create": {
+          "calls": 179,
+          "wall_ms": 20.827,
+          "sum_ms": 20.827,
+          "bytes": 3641128
+        },
+        "blocking_write": {
+          "calls": 546,
+          "wall_ms": 96.74,
+          "sum_ms": 96.74,
+          "bytes": 633495552
+        },
+        "cache_read": {
+          "calls": 179,
+          "wall_ms": 44.259,
+          "sum_ms": 44.259,
+          "bytes": 3641128
+        },
+        "program_path": {
+          "calls": 179,
+          "wall_ms": 120.135,
+          "sum_ms": 120.135,
+          "bytes": 0
+        },
+        "q8_file_read": {
+          "calls": 433,
+          "wall_ms": 269.167,
+          "sum_ms": 269.167,
+          "bytes": 633233408
+        },
+        "q8_readback_compare": {
+          "calls": 433,
+          "wall_ms": 181.147,
+          "sum_ms": 181.147,
+          "bytes": 633233408
+        },
+        "q8_restore": {
+          "calls": 197,
+          "wall_ms": 639.142,
+          "sum_ms": 639.142,
+          "bytes": 633233408
+        },
+        "q8_restore_gpu_write": {
+          "calls": 433,
+          "wall_ms": 97.087,
+          "sum_ms": 97.087,
+          "bytes": 633233408
+        },
+        "tensor_upload": {
+          "calls": 340,
+          "wall_ms": 643.676,
+          "sum_ms": 643.676,
+          "bytes": 633518712
+        },
+        "weight_index_open": {
+          "calls": 1,
+          "wall_ms": 87.096,
+          "sum_ms": 87.096,
+          "bytes": 0
+        },
+        "weight_store_finish": {
+          "calls": 1,
+          "wall_ms": 0.011,
+          "sum_ms": 0.011,
+          "bytes": 0
+        }
+      },
+      "raw_trace_sha256": "273525bfeb8600408051698041137d01ffe297861602697a2c727c0064336f63"
+    },
+    {
+      "run": "warm_3",
+      "pid": 8812,
+      "utc": "2026-11-29T15:01:39.136962+00:00",
+      "mode": "hit",
+      "bank": "program_q8weights",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "boundaries_ns": [
+        794999737960270,
+        794999756119593,
+        795001017396624,
+        795001099140478,
+        795002418270582
+      ],
+      "stages_ms": {
+        "select_backend": 18.159,
+        "load_model": 1261.277,
+        "context": 81.744,
+        "verify_gpu": 1319.13
+      },
+      "init_ms": 2680.31,
+      "layers": 29,
+      "totalLayers": 29,
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "pages_weight": {
+        "resident": 154605,
+        "total": 154605,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "pages_gguf": {
+        "resident": 156114,
+        "total": 156114,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "sensors_before": {
+        "battery_temp_deciC": 302,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4535568
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 302,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4535044
+      },
+      "weight_mode": "restore",
+      "file_cache_condition": "warm",
+      "events": {
+        "binary_build": {
+          "calls": 179,
+          "wall_ms": 10.443,
+          "sum_ms": 10.443,
+          "bytes": 0
+        },
+        "binary_create": {
+          "calls": 179,
+          "wall_ms": 21.137,
+          "sum_ms": 21.137,
+          "bytes": 3641128
+        },
+        "blocking_write": {
+          "calls": 546,
+          "wall_ms": 95.679,
+          "sum_ms": 95.679,
+          "bytes": 633495552
+        },
+        "cache_read": {
+          "calls": 179,
+          "wall_ms": 44.649,
+          "sum_ms": 44.649,
+          "bytes": 3641128
+        },
+        "program_path": {
+          "calls": 179,
+          "wall_ms": 120.926,
+          "sum_ms": 120.926,
+          "bytes": 0
+        },
+        "q8_file_read": {
+          "calls": 433,
+          "wall_ms": 274.657,
+          "sum_ms": 274.657,
+          "bytes": 633233408
+        },
+        "q8_restore": {
+          "calls": 197,
+          "wall_ms": 418.564,
+          "sum_ms": 418.564,
+          "bytes": 633233408
+        },
+        "q8_restore_gpu_write": {
+          "calls": 433,
+          "wall_ms": 95.888,
+          "sum_ms": 95.888,
+          "bytes": 633233408
+        },
+        "tensor_upload": {
+          "calls": 340,
+          "wall_ms": 423.148,
+          "sum_ms": 423.148,
+          "bytes": 633518712
+        },
+        "weight_index_open": {
+          "calls": 1,
+          "wall_ms": 43.795,
+          "sum_ms": 43.795,
+          "bytes": 0
+        },
+        "weight_store_finish": {
+          "calls": 1,
+          "wall_ms": 0.01,
+          "sum_ms": 0.01,
+          "bytes": 0
+        }
+      },
+      "raw_trace_sha256": "297442b02dc3f448a3c0cb5d1e1d223269611c267c82d11ef65e4b33d914bed2"
+    },
+    {
+      "run": "disk_3",
+      "pid": 8918,
+      "utc": "2026-11-29T15:01:47.843876+00:00",
+      "mode": "hit",
+      "bank": "program_q8weights",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "boundaries_ns": [
+        795008124491829,
+        795008141511517,
+        795010471112506,
+        795010555287558,
+        795011866019432
+      ],
+      "stages_ms": {
+        "select_backend": 17.02,
+        "load_model": 2329.601,
+        "context": 84.175,
+        "verify_gpu": 1310.732
+      },
+      "init_ms": 3741.528,
+      "layers": 29,
+      "totalLayers": 29,
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "pages_weight": {
+        "resident": 0,
+        "total": 154605,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "pages_gguf": {
+        "resident": 156114,
+        "total": 156114,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "sensors_before": {
+        "battery_temp_deciC": 302,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4512848
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 305,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4566636
+      },
+      "weight_mode": "restore",
+      "file_cache_condition": "evict",
+      "events": {
+        "binary_build": {
+          "calls": 179,
+          "wall_ms": 11.213,
+          "sum_ms": 11.213,
+          "bytes": 0
+        },
+        "binary_create": {
+          "calls": 179,
+          "wall_ms": 21.958,
+          "sum_ms": 21.958,
+          "bytes": 3641128
+        },
+        "blocking_write": {
+          "calls": 546,
+          "wall_ms": 105.279,
+          "sum_ms": 105.279,
+          "bytes": 633495552
+        },
+        "cache_read": {
+          "calls": 179,
+          "wall_ms": 45.559,
+          "sum_ms": 45.559,
+          "bytes": 3641128
+        },
+        "program_path": {
+          "calls": 179,
+          "wall_ms": 123.869,
+          "sum_ms": 123.869,
+          "bytes": 0
+        },
+        "q8_file_read": {
+          "calls": 433,
+          "wall_ms": 1320.554,
+          "sum_ms": 1320.554,
+          "bytes": 633233408
+        },
+        "q8_restore": {
+          "calls": 197,
+          "wall_ms": 1476.16,
+          "sum_ms": 1476.16,
+          "bytes": 633233408
+        },
+        "q8_restore_gpu_write": {
+          "calls": 433,
+          "wall_ms": 105.634,
+          "sum_ms": 105.634,
+          "bytes": 633233408
+        },
+        "tensor_upload": {
+          "calls": 340,
+          "wall_ms": 1482.236,
+          "sum_ms": 1482.236,
+          "bytes": 633518712
+        },
+        "weight_index_open": {
+          "calls": 1,
+          "wall_ms": 44.653,
+          "sum_ms": 44.653,
+          "bytes": 0
+        },
+        "weight_store_finish": {
+          "calls": 1,
+          "wall_ms": 0.01,
+          "sum_ms": 0.01,
+          "bytes": 0
+        }
+      },
+      "raw_trace_sha256": "3075fcbfef1a0c421fe4696366599cf62d64536e47041e009aaeeccd6bddfa16"
+    },
+    {
+      "run": "base_3",
+      "pid": 9070,
+      "utc": "2026-11-29T15:01:57.182051+00:00",
+      "mode": "hit",
+      "bank": "program_q8weights",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "boundaries_ns": [
+        795017432380420,
+        795017450426565,
+        795036199269631,
+        795036277061454,
+        795037584557651
+      ],
+      "stages_ms": {
+        "select_backend": 18.046,
+        "load_model": 18748.843,
+        "context": 77.792,
+        "verify_gpu": 1307.496
+      },
+      "init_ms": 20152.177,
+      "layers": 29,
+      "totalLayers": 29,
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "pages_weight": {
+        "resident": -1,
+        "total": 0,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "pages_gguf": {
+        "resident": 156114,
+        "total": 156114,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "sensors_before": {
+        "battery_temp_deciC": 305,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4568948
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 304,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4568944
+      },
+      "weight_mode": "none",
+      "file_cache_condition": "skip",
+      "events": {
+        "binary_build": {
+          "calls": 179,
+          "wall_ms": 12.352,
+          "sum_ms": 12.352,
+          "bytes": 0
+        },
+        "binary_create": {
+          "calls": 179,
+          "wall_ms": 23.34,
+          "sum_ms": 23.34,
+          "bytes": 3641128
+        },
+        "blocking_write": {
+          "calls": 310,
+          "wall_ms": 109.346,
+          "sum_ms": 109.346,
+          "bytes": 633495552
+        },
+        "cache_read": {
+          "calls": 179,
+          "wall_ms": 46.801,
+          "sum_ms": 46.801,
+          "bytes": 3641128
+        },
+        "program_path": {
+          "calls": 179,
+          "wall_ms": 127.777,
+          "sum_ms": 127.777,
+          "bytes": 0
+        },
+        "q8_convert": {
+          "calls": 197,
+          "wall_ms": 17548.523,
+          "sum_ms": 17548.523,
+          "bytes": 633233408
+        },
+        "tensor_upload": {
+          "calls": 340,
+          "wall_ms": 17906.55,
+          "sum_ms": 17906.55,
+          "bytes": 633518712
+        }
+      },
+      "raw_trace_sha256": "dde40338477fd7a9dfa48efd3f91bb4c61b52b5425d981bdcefa367edf32a1a7"
+    },
+    {
+      "run": "disk_4",
+      "pid": 9266,
+      "utc": "2026-11-29T15:02:23.038700+00:00",
+      "mode": "hit",
+      "bank": "program_q8weights",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "boundaries_ns": [
+        795043431080774,
+        795043451844628,
+        795045591073690,
+        795045672341555,
+        795046979686033
+      ],
+      "stages_ms": {
+        "select_backend": 20.764,
+        "load_model": 2139.229,
+        "context": 81.268,
+        "verify_gpu": 1307.344
+      },
+      "init_ms": 3548.605,
+      "layers": 29,
+      "totalLayers": 29,
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "pages_weight": {
+        "resident": 0,
+        "total": 154605,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "pages_gguf": {
+        "resident": 156114,
+        "total": 156114,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "sensors_before": {
+        "battery_temp_deciC": 304,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4568732
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 304,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4549640
+      },
+      "weight_mode": "restore",
+      "file_cache_condition": "evict",
+      "events": {
+        "binary_build": {
+          "calls": 179,
+          "wall_ms": 10.597,
+          "sum_ms": 10.597,
+          "bytes": 0
+        },
+        "binary_create": {
+          "calls": 179,
+          "wall_ms": 21.53,
+          "sum_ms": 21.53,
+          "bytes": 3641128
+        },
+        "blocking_write": {
+          "calls": 546,
+          "wall_ms": 103.696,
+          "sum_ms": 103.696,
+          "bytes": 633495552
+        },
+        "cache_read": {
+          "calls": 179,
+          "wall_ms": 45.602,
+          "sum_ms": 45.602,
+          "bytes": 3641128
+        },
+        "program_path": {
+          "calls": 179,
+          "wall_ms": 123.4,
+          "sum_ms": 123.4,
+          "bytes": 0
+        },
+        "q8_file_read": {
+          "calls": 433,
+          "wall_ms": 1144.913,
+          "sum_ms": 1144.913,
+          "bytes": 633233408
+        },
+        "q8_restore": {
+          "calls": 197,
+          "wall_ms": 1303.327,
+          "sum_ms": 1303.327,
+          "bytes": 633233408
+        },
+        "q8_restore_gpu_write": {
+          "calls": 433,
+          "wall_ms": 103.986,
+          "sum_ms": 103.986,
+          "bytes": 633233408
+        },
+        "tensor_upload": {
+          "calls": 340,
+          "wall_ms": 1309.324,
+          "sum_ms": 1309.324,
+          "bytes": 633518712
+        },
+        "weight_index_open": {
+          "calls": 1,
+          "wall_ms": 49.236,
+          "sum_ms": 49.236,
+          "bytes": 0
+        },
+        "weight_store_finish": {
+          "calls": 1,
+          "wall_ms": 0.01,
+          "sum_ms": 0.01,
+          "bytes": 0
+        }
+      },
+      "raw_trace_sha256": "9c884ee6cddb251b5394303a271a6cb45bb4d4ada93c6a4a0d85bb0466e1a23b"
+    },
+    {
+      "run": "warm_4",
+      "pid": 9334,
+      "utc": "2026-11-29T15:02:32.523188+00:00",
+      "mode": "hit",
+      "bank": "program_q8weights",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "boundaries_ns": [
+        795053117015093,
+        795053154205614,
+        795054376207020,
+        795054457483635,
+        795055767585197
+      ],
+      "stages_ms": {
+        "select_backend": 37.191,
+        "load_model": 1222.001,
+        "context": 81.277,
+        "verify_gpu": 1310.102
+      },
+      "init_ms": 2650.57,
+      "layers": 29,
+      "totalLayers": 29,
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "pages_weight": {
+        "resident": 154605,
+        "total": 154605,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "pages_gguf": {
+        "resident": 156114,
+        "total": 156114,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "sensors_before": {
+        "battery_temp_deciC": 304,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4563852
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 304,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4567260
+      },
+      "weight_mode": "restore",
+      "file_cache_condition": "warm",
+      "events": {
+        "binary_build": {
+          "calls": 179,
+          "wall_ms": 10.746,
+          "sum_ms": 10.746,
+          "bytes": 0
+        },
+        "binary_create": {
+          "calls": 179,
+          "wall_ms": 20.978,
+          "sum_ms": 20.978,
+          "bytes": 3641128
+        },
+        "blocking_write": {
+          "calls": 546,
+          "wall_ms": 95.548,
+          "sum_ms": 95.548,
+          "bytes": 633495552
+        },
+        "cache_read": {
+          "calls": 179,
+          "wall_ms": 44.466,
+          "sum_ms": 44.466,
+          "bytes": 3641128
+        },
+        "program_path": {
+          "calls": 179,
+          "wall_ms": 120.865,
+          "sum_ms": 120.865,
+          "bytes": 0
+        },
+        "q8_file_read": {
+          "calls": 433,
+          "wall_ms": 246.155,
+          "sum_ms": 246.155,
+          "bytes": 633233408
+        },
+        "q8_restore": {
+          "calls": 197,
+          "wall_ms": 390.349,
+          "sum_ms": 390.349,
+          "bytes": 633233408
+        },
+        "q8_restore_gpu_write": {
+          "calls": 433,
+          "wall_ms": 95.726,
+          "sum_ms": 95.726,
+          "bytes": 633233408
+        },
+        "tensor_upload": {
+          "calls": 340,
+          "wall_ms": 395.056,
+          "sum_ms": 395.056,
+          "bytes": 633518712
+        },
+        "weight_index_open": {
+          "calls": 1,
+          "wall_ms": 44.203,
+          "sum_ms": 44.203,
+          "bytes": 0
+        },
+        "weight_store_finish": {
+          "calls": 1,
+          "wall_ms": 0.011,
+          "sum_ms": 0.011,
+          "bytes": 0
+        }
+      },
+      "raw_trace_sha256": "44fac56da562413eea98600b13e7924905cc2304ee690bade70719c15dd2ce16"
+    },
+    {
+      "run": "warm_5",
+      "pid": 9405,
+      "utc": "2026-11-29T15:02:41.200802+00:00",
+      "mode": "hit",
+      "bank": "program_q8weights",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "boundaries_ns": [
+        795061773854621,
+        795061795609361,
+        795063037479777,
+        795063116923840,
+        795064425120297
+      ],
+      "stages_ms": {
+        "select_backend": 21.755,
+        "load_model": 1241.87,
+        "context": 79.444,
+        "verify_gpu": 1308.196
+      },
+      "init_ms": 2651.266,
+      "layers": 29,
+      "totalLayers": 29,
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "pages_weight": {
+        "resident": 154605,
+        "total": 154605,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "pages_gguf": {
+        "resident": 156114,
+        "total": 156114,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "sensors_before": {
+        "battery_temp_deciC": 305,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4581388
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 305,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4582432
+      },
+      "weight_mode": "restore",
+      "file_cache_condition": "warm",
+      "events": {
+        "binary_build": {
+          "calls": 179,
+          "wall_ms": 10.379,
+          "sum_ms": 10.379,
+          "bytes": 0
+        },
+        "binary_create": {
+          "calls": 179,
+          "wall_ms": 21.027,
+          "sum_ms": 21.027,
+          "bytes": 3641128
+        },
+        "blocking_write": {
+          "calls": 546,
+          "wall_ms": 95.747,
+          "sum_ms": 95.747,
+          "bytes": 633495552
+        },
+        "cache_read": {
+          "calls": 179,
+          "wall_ms": 44.192,
+          "sum_ms": 44.192,
+          "bytes": 3641128
+        },
+        "program_path": {
+          "calls": 179,
+          "wall_ms": 120.401,
+          "sum_ms": 120.401,
+          "bytes": 0
+        },
+        "q8_file_read": {
+          "calls": 433,
+          "wall_ms": 272.871,
+          "sum_ms": 272.871,
+          "bytes": 633233408
+        },
+        "q8_restore": {
+          "calls": 197,
+          "wall_ms": 416.411,
+          "sum_ms": 416.411,
+          "bytes": 633233408
+        },
+        "q8_restore_gpu_write": {
+          "calls": 433,
+          "wall_ms": 95.953,
+          "sum_ms": 95.953,
+          "bytes": 633233408
+        },
+        "tensor_upload": {
+          "calls": 340,
+          "wall_ms": 421.069,
+          "sum_ms": 421.069,
+          "bytes": 633518712
+        },
+        "weight_index_open": {
+          "calls": 1,
+          "wall_ms": 43.496,
+          "sum_ms": 43.496,
+          "bytes": 0
+        },
+        "weight_store_finish": {
+          "calls": 1,
+          "wall_ms": 0.008,
+          "sum_ms": 0.008,
+          "bytes": 0
+        }
+      },
+      "raw_trace_sha256": "a9a9bb7cdcc6e32468616fa9772f66161c5faaa892383b3c8b7aee658d249b75"
+    },
+    {
+      "run": "disk_5",
+      "pid": 9466,
+      "utc": "2026-11-29T15:02:49.960226+00:00",
+      "mode": "hit",
+      "bank": "program_q8weights",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "boundaries_ns": [
+        795070328659254,
+        795070348737795,
+        795072474148315,
+        795072554117846,
+        795073856702221
+      ],
+      "stages_ms": {
+        "select_backend": 20.079,
+        "load_model": 2125.411,
+        "context": 79.97,
+        "verify_gpu": 1302.584
+      },
+      "init_ms": 3528.043,
+      "layers": 29,
+      "totalLayers": 29,
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "pages_weight": {
+        "resident": 0,
+        "total": 154605,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "pages_gguf": {
+        "resident": 156114,
+        "total": 156114,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "sensors_before": {
+        "battery_temp_deciC": 305,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4582424
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 305,
+        "battery_pct": 62,
+        "thermal_status": 0,
+        "available_ram_kib": 4588272
+      },
+      "weight_mode": "restore",
+      "file_cache_condition": "evict",
+      "events": {
+        "binary_build": {
+          "calls": 179,
+          "wall_ms": 10.513,
+          "sum_ms": 10.513,
+          "bytes": 0
+        },
+        "binary_create": {
+          "calls": 179,
+          "wall_ms": 21.319,
+          "sum_ms": 21.319,
+          "bytes": 3641128
+        },
+        "blocking_write": {
+          "calls": 546,
+          "wall_ms": 101.357,
+          "sum_ms": 101.357,
+          "bytes": 633495552
+        },
+        "cache_read": {
+          "calls": 179,
+          "wall_ms": 44.105,
+          "sum_ms": 44.105,
+          "bytes": 3641128
+        },
+        "program_path": {
+          "calls": 179,
+          "wall_ms": 121.042,
+          "sum_ms": 121.042,
+          "bytes": 0
+        },
+        "q8_file_read": {
+          "calls": 433,
+          "wall_ms": 1143.665,
+          "sum_ms": 1143.665,
+          "bytes": 633233408
+        },
+        "q8_restore": {
+          "calls": 197,
+          "wall_ms": 1298.926,
+          "sum_ms": 1298.926,
+          "bytes": 633233408
+        },
+        "q8_restore_gpu_write": {
+          "calls": 433,
+          "wall_ms": 101.657,
+          "sum_ms": 101.657,
+          "bytes": 633233408
+        },
+        "tensor_upload": {
+          "calls": 340,
+          "wall_ms": 1304.64,
+          "sum_ms": 1304.64,
+          "bytes": 633518712
+        },
+        "weight_index_open": {
+          "calls": 1,
+          "wall_ms": 48.158,
+          "sum_ms": 48.158,
+          "bytes": 0
+        },
+        "weight_store_finish": {
+          "calls": 1,
+          "wall_ms": 0.01,
+          "sum_ms": 0.01,
+          "bytes": 0
+        }
+      },
+      "raw_trace_sha256": "e4614a1d83ee0cbdb91090d438b98ff151cd0fe3bea7e4b72cb3dc8cc647a34a"
+    },
+    {
+      "run": "program_prime_2",
+      "pid": 26617,
+      "utc": "2026-11-30T13:14:12.716519+00:00",
+      "mode": "fill",
+      "bank": "program_q8weights",
+      "beforeCacheFiles": 0,
+      "afterCacheFiles": 178,
+      "boundaries_ns": [
+        825199800805989,
+        825199887493489,
+        825234789807330,
+        825242350883161,
+        825243730778993
+      ],
+      "stages_ms": {
+        "select_backend": 86.688,
+        "load_model": 34902.314,
+        "context": 7561.076,
+        "verify_gpu": 1379.896
+      },
+      "init_ms": 43929.973,
+      "layers": 29,
+      "totalLayers": 29,
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "pages_weight": {
+        "resident": -1,
+        "total": 0,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "pages_gguf": {
+        "resident": 156114,
+        "total": 156114,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "sensors_before": {
+        "battery_temp_deciC": 299,
+        "battery_pct": 88,
+        "thermal_status": 0,
+        "available_ram_kib": 3640048
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 300,
+        "battery_pct": 88,
+        "thermal_status": 0,
+        "available_ram_kib": 4040456
+      },
+      "weight_mode": "none",
+      "file_cache_condition": "skip",
+      "events": {
+        "binary_build": {
+          "calls": 1,
+          "wall_ms": 0.113,
+          "sum_ms": 0.113,
+          "bytes": 0
+        },
+        "binary_create": {
+          "calls": 1,
+          "wall_ms": 5.19,
+          "sum_ms": 5.19,
+          "bytes": 9740
+        },
+        "blocking_write": {
+          "calls": 310,
+          "wall_ms": 116.888,
+          "sum_ms": 116.888,
+          "bytes": 633495552
+        },
+        "cache_export_write": {
+          "calls": 178,
+          "wall_ms": 134.432,
+          "sum_ms": 134.432,
+          "bytes": 3631388
+        },
+        "cache_read": {
+          "calls": 179,
+          "wall_ms": 4.905,
+          "sum_ms": 4.905,
+          "bytes": 9740
+        },
+        "program_path": {
+          "calls": 179,
+          "wall_ms": 19471.505,
+          "sum_ms": 19471.505,
+          "bytes": 0
+        },
+        "q8_convert": {
+          "calls": 197,
+          "wall_ms": 20362.876,
+          "sum_ms": 20362.876,
+          "bytes": 633233408
+        },
+        "source_build": {
+          "calls": 178,
+          "wall_ms": 19302.718,
+          "sum_ms": 19302.718,
+          "bytes": 0
+        },
+        "tensor_upload": {
+          "calls": 340,
+          "wall_ms": 21233.595,
+          "sum_ms": 21233.595,
+          "bytes": 633518712
+        }
+      },
+      "raw_trace_sha256": "dacb8578dfcaf219817979e27c97d143f37ee9d3865138a33b17ecb9065fdffc"
+    },
+    {
+      "run": "cold_base_1",
+      "pid": 27560,
+      "utc": "2026-11-30T13:15:02.421503+00:00",
+      "mode": "hit",
+      "bank": "program_q8weights",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "boundaries_ns": [
+        825248314243992,
+        825248340736127,
+        825270926937629,
+        825271004985910,
+        825272316471639
+      ],
+      "stages_ms": {
+        "select_backend": 26.492,
+        "load_model": 22586.202,
+        "context": 78.048,
+        "verify_gpu": 1311.486
+      },
+      "init_ms": 24002.228,
+      "layers": 29,
+      "totalLayers": 29,
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "pages_weight": {
+        "resident": -1,
+        "total": 0,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "pages_gguf": {
+        "resident": 0,
+        "total": 156114,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "sensors_before": {
+        "battery_temp_deciC": 300,
+        "battery_pct": 88,
+        "thermal_status": 0,
+        "available_ram_kib": 4040176
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 301,
+        "battery_pct": 88,
+        "thermal_status": 0,
+        "available_ram_kib": 4034760
+      },
+      "weight_mode": "none",
+      "file_cache_condition": "evict_model",
+      "events": {
+        "binary_build": {
+          "calls": 179,
+          "wall_ms": 11.184,
+          "sum_ms": 11.184,
+          "bytes": 0
+        },
+        "binary_create": {
+          "calls": 179,
+          "wall_ms": 21.774,
+          "sum_ms": 21.774,
+          "bytes": 3641128
+        },
+        "blocking_write": {
+          "calls": 310,
+          "wall_ms": 114.376,
+          "sum_ms": 114.376,
+          "bytes": 633495552
+        },
+        "cache_read": {
+          "calls": 179,
+          "wall_ms": 44.924,
+          "sum_ms": 44.924,
+          "bytes": 3641128
+        },
+        "program_path": {
+          "calls": 179,
+          "wall_ms": 122.82,
+          "sum_ms": 122.82,
+          "bytes": 0
+        },
+        "q8_convert": {
+          "calls": 197,
+          "wall_ms": 20080.089,
+          "sum_ms": 20080.089,
+          "bytes": 633233408
+        },
+        "tensor_upload": {
+          "calls": 340,
+          "wall_ms": 20470.702,
+          "sum_ms": 20470.702,
+          "bytes": 633518712
+        }
+      },
+      "raw_trace_sha256": "9f50072553234b6d16774da4ada7c14acb84d00acc8545ed4770475265944f57"
+    },
+    {
+      "run": "both_cold_1",
+      "pid": 27778,
+      "utc": "2026-11-30T13:15:31.613472+00:00",
+      "mode": "hit",
+      "bank": "program_q8weights",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "boundaries_ns": [
+        825277340709606,
+        825277362308460,
+        825280763026063,
+        825280850541583,
+        825282181345854
+      ],
+      "stages_ms": {
+        "select_backend": 21.599,
+        "load_model": 3400.718,
+        "context": 87.516,
+        "verify_gpu": 1330.804
+      },
+      "init_ms": 4840.636,
+      "layers": 29,
+      "totalLayers": 29,
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "pages_weight": {
+        "resident": 0,
+        "total": 154605,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "pages_gguf": {
+        "resident": 0,
+        "total": 156114,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "sensors_before": {
+        "battery_temp_deciC": 301,
+        "battery_pct": 88,
+        "thermal_status": 0,
+        "available_ram_kib": 4034080
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 301,
+        "battery_pct": 88,
+        "thermal_status": 0,
+        "available_ram_kib": 4058212
+      },
+      "weight_mode": "restore",
+      "file_cache_condition": "evict_all",
+      "events": {
+        "binary_build": {
+          "calls": 179,
+          "wall_ms": 11.921,
+          "sum_ms": 11.921,
+          "bytes": 0
+        },
+        "binary_create": {
+          "calls": 179,
+          "wall_ms": 22.826,
+          "sum_ms": 22.826,
+          "bytes": 3641128
+        },
+        "blocking_write": {
+          "calls": 546,
+          "wall_ms": 106.47,
+          "sum_ms": 106.47,
+          "bytes": 633495552
+        },
+        "cache_read": {
+          "calls": 179,
+          "wall_ms": 48.353,
+          "sum_ms": 48.353,
+          "bytes": 3641128
+        },
+        "program_path": {
+          "calls": 179,
+          "wall_ms": 131.078,
+          "sum_ms": 131.078,
+          "bytes": 0
+        },
+        "q8_file_read": {
+          "calls": 433,
+          "wall_ms": 1145.79,
+          "sum_ms": 1145.79,
+          "bytes": 633233408
+        },
+        "q8_restore": {
+          "calls": 197,
+          "wall_ms": 1305.073,
+          "sum_ms": 1305.073,
+          "bytes": 633233408
+        },
+        "q8_restore_gpu_write": {
+          "calls": 433,
+          "wall_ms": 106.782,
+          "sum_ms": 106.782,
+          "bytes": 633233408
+        },
+        "tensor_upload": {
+          "calls": 340,
+          "wall_ms": 1311.61,
+          "sum_ms": 1311.61,
+          "bytes": 633518712
+        },
+        "weight_index_open": {
+          "calls": 1,
+          "wall_ms": 47.198,
+          "sum_ms": 47.198,
+          "bytes": 0
+        },
+        "weight_store_finish": {
+          "calls": 1,
+          "wall_ms": 0.01,
+          "sum_ms": 0.01,
+          "bytes": 0
+        }
+      },
+      "raw_trace_sha256": "c919760a2401a6b3a0df85c27c6da5b43e85da3b2415ebf8fc970ea392d4a313"
+    },
+    {
+      "run": "both_cold_2",
+      "pid": 27851,
+      "utc": "2026-11-30T13:15:41.528888+00:00",
+      "mode": "hit",
+      "bank": "program_q8weights",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "boundaries_ns": [
+        825287551472727,
+        825287598029550,
+        825290983674444,
+        825291081954965,
+        825292395261735
+      ],
+      "stages_ms": {
+        "select_backend": 46.557,
+        "load_model": 3385.645,
+        "context": 98.281,
+        "verify_gpu": 1313.307
+      },
+      "init_ms": 4843.789,
+      "layers": 29,
+      "totalLayers": 29,
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "pages_weight": {
+        "resident": 0,
+        "total": 154605,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "pages_gguf": {
+        "resident": 0,
+        "total": 156114,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "sensors_before": {
+        "battery_temp_deciC": 301,
+        "battery_pct": 88,
+        "thermal_status": 0,
+        "available_ram_kib": 4059848
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 302,
+        "battery_pct": 88,
+        "thermal_status": 0,
+        "available_ram_kib": 4027204
+      },
+      "weight_mode": "restore",
+      "file_cache_condition": "evict_all",
+      "events": {
+        "binary_build": {
+          "calls": 179,
+          "wall_ms": 11.776,
+          "sum_ms": 11.776,
+          "bytes": 0
+        },
+        "binary_create": {
+          "calls": 179,
+          "wall_ms": 23.065,
+          "sum_ms": 23.065,
+          "bytes": 3641128
+        },
+        "blocking_write": {
+          "calls": 546,
+          "wall_ms": 104.539,
+          "sum_ms": 104.539,
+          "bytes": 633495552
+        },
+        "cache_read": {
+          "calls": 179,
+          "wall_ms": 49.422,
+          "sum_ms": 49.422,
+          "bytes": 3641128
+        },
+        "program_path": {
+          "calls": 179,
+          "wall_ms": 134.244,
+          "sum_ms": 134.244,
+          "bytes": 0
+        },
+        "q8_file_read": {
+          "calls": 433,
+          "wall_ms": 1153.754,
+          "sum_ms": 1153.754,
+          "bytes": 633233408
+        },
+        "q8_restore": {
+          "calls": 197,
+          "wall_ms": 1312.378,
+          "sum_ms": 1312.378,
+          "bytes": 633233408
+        },
+        "q8_restore_gpu_write": {
+          "calls": 433,
+          "wall_ms": 104.822,
+          "sum_ms": 104.822,
+          "bytes": 633233408
+        },
+        "tensor_upload": {
+          "calls": 340,
+          "wall_ms": 1318.409,
+          "sum_ms": 1318.409,
+          "bytes": 633518712
+        },
+        "weight_index_open": {
+          "calls": 1,
+          "wall_ms": 48.505,
+          "sum_ms": 48.505,
+          "bytes": 0
+        },
+        "weight_store_finish": {
+          "calls": 1,
+          "wall_ms": 0.01,
+          "sum_ms": 0.01,
+          "bytes": 0
+        }
+      },
+      "raw_trace_sha256": "930b0783fe850fcde63687d053b1ddab7012f853eccb06e6d75b3be372ac5ccf"
+    },
+    {
+      "run": "cold_base_2",
+      "pid": 27906,
+      "utc": "2026-11-30T13:15:51.817140+00:00",
+      "mode": "hit",
+      "bank": "program_q8weights",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "boundaries_ns": [
+        825297507680171,
+        825297528804806,
+        825317490826830,
+        825317569591726,
+        825318886209538
+      ],
+      "stages_ms": {
+        "select_backend": 21.125,
+        "load_model": 19962.022,
+        "context": 78.765,
+        "verify_gpu": 1316.618
+      },
+      "init_ms": 21378.529,
+      "layers": 29,
+      "totalLayers": 29,
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "pages_weight": {
+        "resident": -1,
+        "total": 0,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "pages_gguf": {
+        "resident": 0,
+        "total": 156114,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "sensors_before": {
+        "battery_temp_deciC": 302,
+        "battery_pct": 88,
+        "thermal_status": 0,
+        "available_ram_kib": 4027204
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 303,
+        "battery_pct": 88,
+        "thermal_status": 0,
+        "available_ram_kib": 4001160
+      },
+      "weight_mode": "none",
+      "file_cache_condition": "evict_model",
+      "events": {
+        "binary_build": {
+          "calls": 179,
+          "wall_ms": 11.083,
+          "sum_ms": 11.083,
+          "bytes": 0
+        },
+        "binary_create": {
+          "calls": 179,
+          "wall_ms": 21.615,
+          "sum_ms": 21.615,
+          "bytes": 3641128
+        },
+        "blocking_write": {
+          "calls": 310,
+          "wall_ms": 114.502,
+          "sum_ms": 114.502,
+          "bytes": 633495552
+        },
+        "cache_read": {
+          "calls": 179,
+          "wall_ms": 44.66,
+          "sum_ms": 44.66,
+          "bytes": 3641128
+        },
+        "program_path": {
+          "calls": 179,
+          "wall_ms": 122.681,
+          "sum_ms": 122.681,
+          "bytes": 0
+        },
+        "q8_convert": {
+          "calls": 197,
+          "wall_ms": 17507.785,
+          "sum_ms": 17507.785,
+          "bytes": 633233408
+        },
+        "tensor_upload": {
+          "calls": 340,
+          "wall_ms": 17895.153,
+          "sum_ms": 17895.153,
+          "bytes": 633518712
+        }
+      },
+      "raw_trace_sha256": "047d72688034becd8eccc69fb20cf61ed839a5eafc38c9e59c31d606a8153306"
+    },
+    {
+      "run": "both_cold_3",
+      "pid": 28038,
+      "utc": "2026-11-30T13:16:18.214368+00:00",
+      "mode": "hit",
+      "bank": "program_q8weights",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "boundaries_ns": [
+        825324011979327,
+        825324034348286,
+        825327389873493,
+        825327476783545,
+        825328778152971
+      ],
+      "stages_ms": {
+        "select_backend": 22.369,
+        "load_model": 3355.525,
+        "context": 86.91,
+        "verify_gpu": 1301.369
+      },
+      "init_ms": 4766.174,
+      "layers": 29,
+      "totalLayers": 29,
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "pages_weight": {
+        "resident": 0,
+        "total": 154605,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "pages_gguf": {
+        "resident": 0,
+        "total": 156114,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "sensors_before": {
+        "battery_temp_deciC": 303,
+        "battery_pct": 88,
+        "thermal_status": 0,
+        "available_ram_kib": 4003760
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 303,
+        "battery_pct": 88,
+        "thermal_status": 0,
+        "available_ram_kib": 4008000
+      },
+      "weight_mode": "restore",
+      "file_cache_condition": "evict_all",
+      "events": {
+        "binary_build": {
+          "calls": 179,
+          "wall_ms": 11.846,
+          "sum_ms": 11.846,
+          "bytes": 0
+        },
+        "binary_create": {
+          "calls": 179,
+          "wall_ms": 22.388,
+          "sum_ms": 22.388,
+          "bytes": 3641128
+        },
+        "blocking_write": {
+          "calls": 546,
+          "wall_ms": 105.677,
+          "sum_ms": 105.677,
+          "bytes": 633495552
+        },
+        "cache_read": {
+          "calls": 179,
+          "wall_ms": 46.832,
+          "sum_ms": 46.832,
+          "bytes": 3641128
+        },
+        "program_path": {
+          "calls": 179,
+          "wall_ms": 128.353,
+          "sum_ms": 128.353,
+          "bytes": 0
+        },
+        "q8_file_read": {
+          "calls": 433,
+          "wall_ms": 1153.272,
+          "sum_ms": 1153.272,
+          "bytes": 633233408
+        },
+        "q8_restore": {
+          "calls": 197,
+          "wall_ms": 1314.486,
+          "sum_ms": 1314.486,
+          "bytes": 633233408
+        },
+        "q8_restore_gpu_write": {
+          "calls": 433,
+          "wall_ms": 106.07,
+          "sum_ms": 106.07,
+          "bytes": 633233408
+        },
+        "tensor_upload": {
+          "calls": 340,
+          "wall_ms": 1320.569,
+          "sum_ms": 1320.569,
+          "bytes": 633518712
+        },
+        "weight_index_open": {
+          "calls": 1,
+          "wall_ms": 49.687,
+          "sum_ms": 49.687,
+          "bytes": 0
+        },
+        "weight_store_finish": {
+          "calls": 1,
+          "wall_ms": 0.01,
+          "sum_ms": 0.01,
+          "bytes": 0
+        }
+      },
+      "raw_trace_sha256": "064363dd47d04ae1286096247a6ab5dcbe0d0e6f4afb31b1e7cdde42f1bc7a11"
+    },
+    {
+      "run": "both_cold_4",
+      "pid": 28098,
+      "utc": "2026-11-30T13:16:28.122762+00:00",
+      "mode": "hit",
+      "bank": "program_q8weights",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "boundaries_ns": [
+        825333965910105,
+        825333986641251,
+        825337338431874,
+        825337423660155,
+        825338727291249
+      ],
+      "stages_ms": {
+        "select_backend": 20.731,
+        "load_model": 3351.791,
+        "context": 85.228,
+        "verify_gpu": 1303.631
+      },
+      "init_ms": 4761.381,
+      "layers": 29,
+      "totalLayers": 29,
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "pages_weight": {
+        "resident": 0,
+        "total": 154605,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "pages_gguf": {
+        "resident": 0,
+        "total": 156114,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "sensors_before": {
+        "battery_temp_deciC": 303,
+        "battery_pct": 88,
+        "thermal_status": 0,
+        "available_ram_kib": 4006756
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 304,
+        "battery_pct": 88,
+        "thermal_status": 0,
+        "available_ram_kib": 4013720
+      },
+      "weight_mode": "restore",
+      "file_cache_condition": "evict_all",
+      "events": {
+        "binary_build": {
+          "calls": 179,
+          "wall_ms": 12.184,
+          "sum_ms": 12.184,
+          "bytes": 0
+        },
+        "binary_create": {
+          "calls": 179,
+          "wall_ms": 22.859,
+          "sum_ms": 22.859,
+          "bytes": 3641128
+        },
+        "blocking_write": {
+          "calls": 546,
+          "wall_ms": 107.691,
+          "sum_ms": 107.691,
+          "bytes": 633495552
+        },
+        "cache_read": {
+          "calls": 179,
+          "wall_ms": 46.958,
+          "sum_ms": 46.958,
+          "bytes": 3641128
+        },
+        "program_path": {
+          "calls": 179,
+          "wall_ms": 129.09,
+          "sum_ms": 129.09,
+          "bytes": 0
+        },
+        "q8_file_read": {
+          "calls": 433,
+          "wall_ms": 1156.507,
+          "sum_ms": 1156.507,
+          "bytes": 633233408
+        },
+        "q8_restore": {
+          "calls": 197,
+          "wall_ms": 1322.489,
+          "sum_ms": 1322.489,
+          "bytes": 633233408
+        },
+        "q8_restore_gpu_write": {
+          "calls": 433,
+          "wall_ms": 107.98,
+          "sum_ms": 107.98,
+          "bytes": 633233408
+        },
+        "tensor_upload": {
+          "calls": 340,
+          "wall_ms": 1328.59,
+          "sum_ms": 1328.59,
+          "bytes": 633518712
+        },
+        "weight_index_open": {
+          "calls": 1,
+          "wall_ms": 52.829,
+          "sum_ms": 52.829,
+          "bytes": 0
+        },
+        "weight_store_finish": {
+          "calls": 1,
+          "wall_ms": 0.01,
+          "sum_ms": 0.01,
+          "bytes": 0
+        }
+      },
+      "raw_trace_sha256": "502097f5a66a998740e3fd99daa5040a44da4e4932b249437b7117cfc1148e4c"
+    },
+    {
+      "run": "cold_base_3",
+      "pid": 28157,
+      "utc": "2026-11-30T13:16:38.070295+00:00",
+      "mode": "hit",
+      "bank": "program_q8weights",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "boundaries_ns": [
+        825343745799945,
+        825343768524684,
+        825361881399000,
+        825361976813479,
+        825363277898479
+      ],
+      "stages_ms": {
+        "select_backend": 22.725,
+        "load_model": 18112.874,
+        "context": 95.414,
+        "verify_gpu": 1301.085
+      },
+      "init_ms": 19532.099,
+      "layers": 29,
+      "totalLayers": 29,
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "pages_weight": {
+        "resident": -1,
+        "total": 0,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "pages_gguf": {
+        "resident": 0,
+        "total": 156114,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "sensors_before": {
+        "battery_temp_deciC": 304,
+        "battery_pct": 88,
+        "thermal_status": 0,
+        "available_ram_kib": 4014160
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 305,
+        "battery_pct": 88,
+        "thermal_status": 0,
+        "available_ram_kib": 3996384
+      },
+      "weight_mode": "none",
+      "file_cache_condition": "evict_model",
+      "events": {
+        "binary_build": {
+          "calls": 179,
+          "wall_ms": 11.393,
+          "sum_ms": 11.393,
+          "bytes": 0
+        },
+        "binary_create": {
+          "calls": 179,
+          "wall_ms": 22.871,
+          "sum_ms": 22.871,
+          "bytes": 3641128
+        },
+        "blocking_write": {
+          "calls": 310,
+          "wall_ms": 116.407,
+          "sum_ms": 116.407,
+          "bytes": 633495552
+        },
+        "cache_read": {
+          "calls": 179,
+          "wall_ms": 47.011,
+          "sum_ms": 47.011,
+          "bytes": 3641128
+        },
+        "program_path": {
+          "calls": 179,
+          "wall_ms": 128.182,
+          "sum_ms": 128.182,
+          "bytes": 0
+        },
+        "q8_convert": {
+          "calls": 197,
+          "wall_ms": 15685.165,
+          "sum_ms": 15685.165,
+          "bytes": 633233408
+        },
+        "tensor_upload": {
+          "calls": 340,
+          "wall_ms": 16076.69,
+          "sum_ms": 16076.69,
+          "bytes": 633518712
+        }
+      },
+      "raw_trace_sha256": "1672c499f3eebeec3d87651a7d40b16d276abc07b425041658711ebffc5fa9e8"
+    },
+    {
+      "run": "both_cold_5",
+      "pid": 28230,
+      "utc": "2026-11-30T13:17:06.729771+00:00",
+      "mode": "hit",
+      "bank": "program_q8weights",
+      "beforeCacheFiles": 178,
+      "afterCacheFiles": 178,
+      "boundaries_ns": [
+        825368361096810,
+        825368382890873,
+        825371690034465,
+        825371777836861,
+        825373071346913
+      ],
+      "stages_ms": {
+        "select_backend": 21.794,
+        "load_model": 3307.144,
+        "context": 87.802,
+        "verify_gpu": 1293.51
+      },
+      "init_ms": 4710.25,
+      "layers": 29,
+      "totalLayers": 29,
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "pages_weight": {
+        "resident": 0,
+        "total": 154605,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "pages_gguf": {
+        "resident": 0,
+        "total": 156114,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "sensors_before": {
+        "battery_temp_deciC": 305,
+        "battery_pct": 88,
+        "thermal_status": 0,
+        "available_ram_kib": 3997616
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 305,
+        "battery_pct": 88,
+        "thermal_status": 0,
+        "available_ram_kib": 3997484
+      },
+      "weight_mode": "restore",
+      "file_cache_condition": "evict_all",
+      "events": {
+        "binary_build": {
+          "calls": 179,
+          "wall_ms": 11.541,
+          "sum_ms": 11.541,
+          "bytes": 0
+        },
+        "binary_create": {
+          "calls": 179,
+          "wall_ms": 22.216,
+          "sum_ms": 22.216,
+          "bytes": 3641128
+        },
+        "blocking_write": {
+          "calls": 546,
+          "wall_ms": 104.785,
+          "sum_ms": 104.785,
+          "bytes": 633495552
+        },
+        "cache_read": {
+          "calls": 179,
+          "wall_ms": 47.097,
+          "sum_ms": 47.097,
+          "bytes": 3641128
+        },
+        "program_path": {
+          "calls": 179,
+          "wall_ms": 128.238,
+          "sum_ms": 128.238,
+          "bytes": 0
+        },
+        "q8_file_read": {
+          "calls": 433,
+          "wall_ms": 1100.946,
+          "sum_ms": 1100.946,
+          "bytes": 633233408
+        },
+        "q8_restore": {
+          "calls": 197,
+          "wall_ms": 1262.572,
+          "sum_ms": 1262.572,
+          "bytes": 633233408
+        },
+        "q8_restore_gpu_write": {
+          "calls": 433,
+          "wall_ms": 105.168,
+          "sum_ms": 105.168,
+          "bytes": 633233408
+        },
+        "tensor_upload": {
+          "calls": 340,
+          "wall_ms": 1268.705,
+          "sum_ms": 1268.705,
+          "bytes": 633518712
+        },
+        "weight_index_open": {
+          "calls": 1,
+          "wall_ms": 51.284,
+          "sum_ms": 51.284,
+          "bytes": 0
+        },
+        "weight_store_finish": {
+          "calls": 1,
+          "wall_ms": 0.009,
+          "sum_ms": 0.009,
+          "bytes": 0
+        }
+      },
+      "raw_trace_sha256": "e03f1f847ea6e16b4e6320845f9a884c7b02082a0ed5336bc392dd4dc62b7692"
+    },
+    {
+      "run": "empty_both",
+      "pid": 28304,
+      "utc": "2026-11-30T13:17:17.746538+00:00",
+      "mode": "fill",
+      "bank": "new_programs_and_weights",
+      "beforeCacheFiles": 0,
+      "afterCacheFiles": 178,
+      "boundaries_ns": [
+        825379289161598,
+        825379311435660,
+        825422820062675,
+        825430366239287,
+        825431677830276
+      ],
+      "stages_ms": {
+        "select_backend": 22.274,
+        "load_model": 43508.627,
+        "context": 7546.177,
+        "verify_gpu": 1311.591
+      },
+      "init_ms": 52388.669,
+      "layers": 29,
+      "totalLayers": 29,
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "pages_weight": {
+        "resident": -1,
+        "total": 0,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "pages_gguf": {
+        "resident": 0,
+        "total": 156114,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "sensors_before": {
+        "battery_temp_deciC": 305,
+        "battery_pct": 88,
+        "thermal_status": 0,
+        "available_ram_kib": 4004044
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 308,
+        "battery_pct": 88,
+        "thermal_status": 0,
+        "available_ram_kib": 4105932
+      },
+      "weight_mode": "save",
+      "file_cache_condition": "evict_model",
+      "events": {
+        "binary_build": {
+          "calls": 1,
+          "wall_ms": 0.082,
+          "sum_ms": 0.082,
+          "bytes": 0
+        },
+        "binary_create": {
+          "calls": 1,
+          "wall_ms": 0.072,
+          "sum_ms": 0.072,
+          "bytes": 9740
+        },
+        "blocking_write": {
+          "calls": 310,
+          "wall_ms": 89.352,
+          "sum_ms": 89.352,
+          "bytes": 633495552
+        },
+        "cache_export_write": {
+          "calls": 178,
+          "wall_ms": 119.08,
+          "sum_ms": 119.08,
+          "bytes": 3631388
+        },
+        "cache_read": {
+          "calls": 179,
+          "wall_ms": 5.018,
+          "sum_ms": 5.018,
+          "bytes": 9740
+        },
+        "program_path": {
+          "calls": 179,
+          "wall_ms": 19367.457,
+          "sum_ms": 19367.457,
+          "bytes": 0
+        },
+        "q8_convert": {
+          "calls": 197,
+          "wall_ms": 15285.293,
+          "sum_ms": 15285.293,
+          "bytes": 633233408
+        },
+        "q8_save": {
+          "calls": 197,
+          "wall_ms": 13166.493,
+          "sum_ms": 13166.493,
+          "bytes": 633233408
+        },
+        "q8_save_file_write": {
+          "calls": 433,
+          "wall_ms": 304.56,
+          "sum_ms": 304.56,
+          "bytes": 633233408
+        },
+        "q8_save_gpu_read": {
+          "calls": 433,
+          "wall_ms": 12802.19,
+          "sum_ms": 12802.19,
+          "bytes": 633233408
+        },
+        "source_build": {
+          "calls": 178,
+          "wall_ms": 19219.176,
+          "sum_ms": 19219.176,
+          "bytes": 0
+        },
+        "tensor_upload": {
+          "calls": 340,
+          "wall_ms": 28878.383,
+          "sum_ms": 28878.383,
+          "bytes": 633518712
+        },
+        "weight_index_open": {
+          "calls": 1,
+          "wall_ms": 52.82,
+          "sum_ms": 52.82,
+          "bytes": 0
+        },
+        "weight_store_finish": {
+          "calls": 1,
+          "wall_ms": 686.984,
+          "sum_ms": 686.984,
+          "bytes": 0
+        }
+      },
+      "raw_trace_sha256": "0f1d88c27a6cf73f7b7c3781d8c9bdb179258110ada3caaec168edfa3b281da9"
+    },
+    {
+      "run": "empty_programs_ordinary",
+      "pid": 28474,
+      "utc": "2026-11-30T13:18:25.317254+00:00",
+      "mode": "fill",
+      "bank": "new_programs_ordinary",
+      "beforeCacheFiles": 0,
+      "afterCacheFiles": 178,
+      "boundaries_ns": [
+        825447048335895,
+        825447072256468,
+        825476506148175,
+        825483933297183,
+        825485247370724
+      ],
+      "stages_ms": {
+        "select_backend": 23.921,
+        "load_model": 29433.892,
+        "context": 7427.149,
+        "verify_gpu": 1314.074
+      },
+      "init_ms": 38199.035,
+      "layers": 29,
+      "totalLayers": 29,
+      "tokens": [
+        17,
+        488,
+        220,
+        17,
+        284,
+        220,
+        19
+      ],
+      "pages_weight": {
+        "resident": -1,
+        "total": 0,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "pages_gguf": {
+        "resident": 0,
+        "total": 156114,
+        "advice_status": 0,
+        "mincore_errno": 0
+      },
+      "sensors_before": {
+        "battery_temp_deciC": 307,
+        "battery_pct": 88,
+        "thermal_status": 0,
+        "available_ram_kib": 4104284
+      },
+      "sensors_after": {
+        "battery_temp_deciC": 309,
+        "battery_pct": 88,
+        "thermal_status": 0,
+        "available_ram_kib": 4041680
+      },
+      "weight_mode": "none",
+      "file_cache_condition": "evict_model",
+      "events": {
+        "binary_build": {
+          "calls": 1,
+          "wall_ms": 0.082,
+          "sum_ms": 0.082,
+          "bytes": 0
+        },
+        "binary_create": {
+          "calls": 1,
+          "wall_ms": 0.072,
+          "sum_ms": 0.072,
+          "bytes": 9740
+        },
+        "blocking_write": {
+          "calls": 310,
+          "wall_ms": 116.496,
+          "sum_ms": 116.496,
+          "bytes": 633495552
+        },
+        "cache_export_write": {
+          "calls": 178,
+          "wall_ms": 120.166,
+          "sum_ms": 120.166,
+          "bytes": 3631388
+        },
+        "cache_read": {
+          "calls": 179,
+          "wall_ms": 5.219,
+          "sum_ms": 5.219,
+          "bytes": 9740
+        },
+        "program_path": {
+          "calls": 179,
+          "wall_ms": 19184.214,
+          "sum_ms": 19184.214,
+          "bytes": 0
+        },
+        "q8_convert": {
+          "calls": 197,
+          "wall_ms": 15281.952,
+          "sum_ms": 15281.952,
+          "bytes": 633233408
+        },
+        "source_build": {
+          "calls": 178,
+          "wall_ms": 19034.817,
+          "sum_ms": 19034.817,
+          "bytes": 0
+        },
+        "tensor_upload": {
+          "calls": 340,
+          "wall_ms": 15659.439,
+          "sum_ms": 15659.439,
+          "bytes": 633518712
+        }
+      },
+      "raw_trace_sha256": "fb306de3745ed9397ca6223df5eeffe3f46dc595b17309e63ebf613d905a0b12"
+    }
+  ]
+}

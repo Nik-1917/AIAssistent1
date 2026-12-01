@@ -21,7 +21,19 @@ set(GGML_OPENCL_TARGET_VERSION 300)
 set(GGML_OPENCL_EMBED_KERNELS ON)
 set(GGML_OPENCL_USE_ADRENO_KERNELS ON)
 add_subdirectory("${ggml_source}/src/ggml-opencl" backend)
-target_sources(ggml-opencl PRIVATE driver_info.cpp optional_buffer.cpp)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+set(upstream "${ggml_source}/src/ggml-opencl/ggml-opencl.cpp")
+set(hooks "${CMAKE_CURRENT_LIST_DIR}/cache_hooks.py")
+set(patched "${CMAKE_CURRENT_BINARY_DIR}/ggml-opencl-cached.cpp")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${upstream}" "${hooks}")
+execute_process(COMMAND "${Python3_EXECUTABLE}" "${hooks}" "${upstream}" "${patched}"
+    COMMAND_ERROR_IS_FATAL ANY)
+# Keep the shared, pinned source archive pristine across ABIs and build variants.
+set_source_files_properties("${upstream}" TARGET_DIRECTORY ggml-opencl PROPERTIES HEADER_FILE_ONLY TRUE)
+target_sources(ggml-opencl PRIVATE "${patched}" startup_cache.cpp driver_info.cpp optional_buffer.cpp)
+target_include_directories(ggml-opencl PRIVATE "${CMAKE_CURRENT_LIST_DIR}" "${ggml_source}/src/ggml-opencl"
+    "${assistant_ggml_SOURCE_DIR}/examples/gguf-hash/deps/xxhash")
+set_source_files_properties(startup_cache.cpp TARGET_DIRECTORY ggml-opencl PROPERTIES COMPILE_OPTIONS "-O2")
 target_link_options(ggml-opencl PRIVATE "-Wl,--wrap=clCreateBufferWithProperties")
 target_link_libraries(ggml-opencl PRIVATE log dl)
 
