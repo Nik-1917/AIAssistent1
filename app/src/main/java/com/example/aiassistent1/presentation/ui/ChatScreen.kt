@@ -2513,7 +2513,7 @@ fun ModelSettingsDialog(
                                 defaultValueDecimals = 2,
                                 resetContentDescription = "Сбросить Top P по умолчанию",
                             )
-                            Text("Ограничивает варианты продолжения по их суммарной вероятности.",
+                            Text("Выбор вариантов. Чем больше значение, тем шире выбор вариантов продолжения ответа. Чем меньше значение, тем меньше наиболее вероятных вариантов.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -2528,7 +2528,7 @@ fun ModelSettingsDialog(
                                 defaultValue = defaults.topK.toFloat(),
                                 resetContentDescription = "Сбросить Top K по умолчанию",
                             )
-                            Text("Оставляет для выбора указанное число наиболее вероятных вариантов.",
+                            Text("Лимит вариантов. Задаёт максимальное количество наиболее вероятных вариантов продолжения ответа. Чем больше значение, тем шире выбор. При значении 1 модель выбирает только самый вероятный вариант.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -2543,7 +2543,7 @@ fun ModelSettingsDialog(
                                 defaultValueDecimals = 2,
                                 resetContentDescription = "Сбросить Repeat Penalty по умолчанию",
                             )
-                            Text("Снижает вероятность повторения уже использованных токенов.",
+                            Text("Повторы слов. Значение 1 отключает штраф за повторы. Значения выше 1 уменьшают вероятность повторения уже использованных слов. Чем больше значение, тем сильнее штраф.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
