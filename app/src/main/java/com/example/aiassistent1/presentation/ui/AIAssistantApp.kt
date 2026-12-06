@@ -141,17 +141,14 @@ fun AIAssistantApp(
     val modelFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let(chatViewModel::importModel)
     }
-    val benchmarkFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) chatViewModel.importModel(uri, forBenchmark = true)
-    }
-    if (uiState.showPerformanceBenchmark && uiState.performanceBenchmark != null) {
+    if (uiState.showPerformanceBenchmark && uiState.performanceBenchmark != null && !uiState.needsModelLaunchBeforeBenchmark) {
         PerformanceBenchmarkDialog(
-            state = uiState, report = uiState.performanceBenchmark, onStart = chatViewModel::startPerformanceBenchmark,
-            onSelect = { chatViewModel.selectModel(it, forBenchmark = true) }, onDelete = chatViewModel::deleteModel,
-            onImport = { benchmarkFilePicker.launch("*/*") }, onDone = chatViewModel::closePerformanceBenchmark,
+            state = uiState, onStart = chatViewModel::startPerformanceBenchmark,
+            onSelect = chatViewModel::selectModel, onDelete = chatViewModel::deleteModel,
+            onImport = { modelFilePicker.launch("*/*") }, onDone = chatViewModel::closePerformanceBenchmark,
             onCheckCompatibility = chatViewModel::checkBenchmarkCompatibility,
         )
-    } else if (!uiState.needsPerformanceBenchmark && !uiState.startupDialogDismissedAfterBenchmark) ModelStartupDialog(
+    } else if (!uiState.startupDialogDismissedAfterBenchmark) ModelStartupDialog(
         state = uiState, onStart = chatViewModel::startModel,
         onSelect = chatViewModel::selectModel, onDelete = chatViewModel::deleteModel,
         onImport = { modelFilePicker.launch("*/*") },

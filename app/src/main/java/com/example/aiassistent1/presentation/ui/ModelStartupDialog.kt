@@ -153,9 +153,14 @@ internal fun ModelStartupDialog(
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-internal fun ModelDialogTitle(title: String, closeDescription: String, onClose: () -> Unit) {
+internal fun ModelDialogTitle(
+    title: String,
+    closeDescription: String,
+    verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
+    onClose: () -> Unit,
+) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically) {
+        verticalAlignment = verticalAlignment) {
         Text(title, Modifier.weight(1f))
         CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
             IconButton(onClick = onClose, modifier = Modifier.size(24.dp)) {

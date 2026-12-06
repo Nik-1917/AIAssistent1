@@ -22,7 +22,7 @@ enum class ModelAvailability {
 
 sealed interface ModelStartup {
     data object Idle : ModelStartup
-    data class Loading(val fileName: String) : ModelStartup
+    data class Loading(val fileName: String, val forBenchmark: Boolean = false) : ModelStartup
     data class Failed(val message: String) : ModelStartup
     data object Ready : ModelStartup
 }
@@ -82,6 +82,16 @@ data class ChatUiState(
 ) {
     val isCalendarMode: Boolean get() = activeChatId == "calendar"
     val needsPerformanceBenchmark: Boolean get() = performanceBenchmark?.let { it.winner == null } == true
+    val needsModelLaunchBeforeBenchmark: Boolean get() =
+        needsPerformanceBenchmark && !performanceBenchmark?.measurements.isNullOrEmpty() &&
+            selectedModel.isNotBlank() && modelAvailability != ModelAvailability.Missing &&
+            modelState !is ModelState.Importing && modelStartup != ModelStartup.Ready &&
+            (modelStartup as? ModelStartup.Loading)?.forBenchmark != true
+
+    val canTestModel: Boolean get() = needsPerformanceBenchmark &&
+        !performanceBenchmark?.measurements.isNullOrEmpty() && modelStartup == ModelStartup.Ready &&
+        selectedModel.isNotBlank() && modelAvailability == ModelAvailability.Available &&
+        modelState !is ModelState.Importing && !isProcessing
     val modelProfile: ModelProfile get() = ModelProfile.forCalendarMode(isCalendarMode)
     val modelParams: GenerationParams get() = modelProfiles[modelProfile]
     val isGenerating: Boolean get() = isProcessing && !isCheckingRequest

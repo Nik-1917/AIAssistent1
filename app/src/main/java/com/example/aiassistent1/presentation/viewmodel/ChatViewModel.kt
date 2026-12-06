@@ -284,7 +284,7 @@ class ChatViewModel(
         viewModelScope.launch {
             val manager = com.example.aiassistent1.di.AppModule.provideConferenceManager(context)
             kotlinx.coroutines.flow.combine(manager.summaryRequest, uiState) { id, state ->
-                id?.takeIf { state.modelStartup == ModelStartup.Ready && !state.isProcessing }
+                id?.takeIf { state.modelStartup == ModelStartup.Ready && !state.needsPerformanceBenchmark && !state.isProcessing }
             }.distinctUntilChanged().collect { id ->
                 if (id != null && llmEngine.isModelReady) {
                     manager.summaryHandled(id)
@@ -459,10 +459,11 @@ class ChatViewModel(
         uiState.value.modelStartup == ModelStartup.Ready && llmEngine.isModelReady
 
     private fun checkModelReadyForRequest(): Boolean {
-        if (readyForModelRequest()) return true
+        val loaded = readyForModelRequest()
+        if (loaded && !uiState.value.needsPerformanceBenchmark) return true
         mutableUiState.update {
             it.copy(
-                modelStartup = if (it.modelStartup == ModelStartup.Ready) ModelStartup.Idle else it.modelStartup,
+                modelStartup = if (!loaded && it.modelStartup == ModelStartup.Ready) ModelStartup.Idle else it.modelStartup,
                 modelStartupDialogRequestId = it.modelStartupDialogRequestId + 1,
                 showPerformanceBenchmark = it.needsPerformanceBenchmark,
                 startupDialogDismissedAfterBenchmark = false,
@@ -471,22 +472,22 @@ class ChatViewModel(
         return false
     }
 
-    fun startModel() {
-        if (uiState.value.needsPerformanceBenchmark) {
-            mutableUiState.update { it.copy(showPerformanceBenchmark = true) }
-            return
-        }
-        launchModelStartup(benchmarkOnly = false)
-    }
+    fun startModel() = launchModelStartup(runBenchmark = false)
 
-    fun startPerformanceBenchmark() = launchModelStartup(benchmarkOnly = true)
+    fun startPerformanceBenchmark() = launchModelStartup(runBenchmark = true)
 
-    private fun launchModelStartup(benchmarkOnly: Boolean, selectedModel: String = uiState.value.selectedModel) {
+    private fun launchModelStartup(runBenchmark: Boolean) {
         val state = uiState.value
-        if (benchmarkOnly && (!state.needsPerformanceBenchmark || state.performanceBenchmark?.measurements.isNullOrEmpty())) return
-        if (modelStartJob?.isActive == true || readyForModelRequest() || state.isProcessing ||
-            state.modelState is ModelState.Importing || selectedModel.isBlank()) return
-        mutableUiState.update { it.copy(modelStartup = ModelStartup.Loading(selectedModel)) }
+        if (modelStartJob?.isActive == true || state.isProcessing ||
+            state.modelState is ModelState.Importing || state.selectedModel.isBlank()) return
+        if (runBenchmark) {
+            if (!state.canTestModel) return
+            if (!llmEngine.isModelReady) {
+                refreshModelStatus()
+                return
+            }
+        } else if (readyForModelRequest()) return
+        mutableUiState.update { it.copy(modelStartup = ModelStartup.Loading(state.selectedModel, runBenchmark)) }
         modelStartJob = viewModelScope.launch {
             var session: GenerationForegroundService.Session? = null
             try {
@@ -495,12 +496,11 @@ class ChatViewModel(
                 modelFilesMutex.withLock {
                     val name = settingsRepository.selectedModel.first { it != null }.orEmpty()
                     check(name.isNotBlank()) { "Выберите файл модели GGUF" }
-                    mutableUiState.update { it.copy(modelStartup = ModelStartup.Loading(name)) }
-                    if (benchmarkOnly) {
+                    if (runBenchmark) {
+                        check(name == state.selectedModel && llmEngine.isModelReady)
                         runFirstLaunchBenchmark()
-                        mutableUiState.update { it.copy(modelStartup = ModelStartup.Idle) }
-                        return@withLock
                     }
+                    // Each trial releases its allocation, so the same startup path restores the saved mode.
                     val settings = readRequestParams(name, state.modelProfile)
                     // No prompt exists yet. Allocate the weights and a small usable context.
                     // Each real request applies its own profile and can resize the context.
@@ -517,9 +517,13 @@ class ChatViewModel(
                 mutableUiState.update { it.copy(modelStartup = ModelStartup.Idle) }
                 throw cancelled
             } catch (error: Exception) {
-                val message = if (benchmarkOnly) "Тест не завершён. Повторите проверку или выберите другую модель."
+                val message = if (runBenchmark && uiState.value.needsPerformanceBenchmark)
+                    "Тест не завершён. Повторите проверку или выберите другую модель."
                     else error.userMessage()
-                mutableUiState.update { it.copy(modelStartup = ModelStartup.Failed(message)) }
+                mutableUiState.update {
+                    it.copy(modelStartup = ModelStartup.Failed(message),
+                        showPerformanceBenchmark = it.showPerformanceBenchmark && it.needsPerformanceBenchmark)
+                }
             } finally {
                 session?.close()
                 applyCurrentModelParamsIfIdle()
@@ -551,7 +555,7 @@ class ChatViewModel(
     private suspend fun runFirstLaunchBenchmark() = benchmarkMutex.withLock {
         // A second activity may have waited while the first one finished the installation's test.
         var checkpoint = settingsRepository.openPerformanceBenchmark() ?: return@withLock
-        val report = try {
+        try {
             llmEngine.benchmarkPerformance(checkpoint) { progress ->
                 if (progress.measurements.none { it.startedMillis != null }) {
                     settingsRepository.savePerformanceBenchmark(progress)
@@ -563,7 +567,6 @@ class ChatViewModel(
             // A cancelled test or a failed write must not leave a running timer or an unsaved winner on screen.
             mutableUiState.update { it.copy(performanceBenchmark = checkpoint) }
         }
-        check(report.winner != null) { "Ни один вычислитель не вернул ответ. Повторите проверку или выберите другую модель." }
     }
 
     fun closePerformanceBenchmark() {
@@ -587,7 +590,7 @@ class ChatViewModel(
         requireNotNull(context.getExternalFilesDir("models")) { "Папка приложения недоступна" }
     )
 
-    fun importModel(uri: Uri, forBenchmark: Boolean = false) {
+    fun importModel(uri: Uri) {
         viewModelScope.launch {
             modelFilesMutex.withLock {
                 try {
@@ -639,7 +642,6 @@ class ChatViewModel(
                     selectModelInternal(importedFileName)
                     checkModelPresence(importedFileName)
                     mutableUiState.update { it.copy(modelState = ModelState.Unloaded) }
-                    if (forBenchmark) launchModelStartup(benchmarkOnly = true, selectedModel = importedFileName)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
@@ -1155,12 +1157,11 @@ class ChatViewModel(
         }
     }
 
-    fun selectModel(modelName: String, forBenchmark: Boolean = false) {
+    fun selectModel(modelName: String) {
         viewModelScope.launch {
             modelFilesMutex.withLock {
                 try {
                     selectModelInternal(modelName)
-                    if (forBenchmark) launchModelStartup(benchmarkOnly = true, selectedModel = modelName)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {

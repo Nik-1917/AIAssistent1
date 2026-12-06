@@ -22,7 +22,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -41,7 +40,6 @@ import com.example.aiassistent1.domain.model.BenchmarkPhase
 import com.example.aiassistent1.domain.model.ModelState
 import com.example.aiassistent1.domain.model.PerformanceBenchmark
 import com.example.aiassistent1.presentation.viewmodel.ChatUiState
-import com.example.aiassistent1.presentation.viewmodel.ModelAvailability
 import com.example.aiassistent1.presentation.viewmodel.ModelStartup
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -49,7 +47,6 @@ import java.util.Locale
 @Composable
 internal fun PerformanceBenchmarkDialog(
     state: ChatUiState,
-    report: PerformanceBenchmark,
     onStart: () -> Unit,
     onSelect: (String) -> Unit,
     onDelete: (String) -> Unit,
@@ -57,19 +54,23 @@ internal fun PerformanceBenchmarkDialog(
     onDone: () -> Unit,
     onCheckCompatibility: () -> Unit,
 ) {
+    val saved = state.performanceBenchmark ?: return
+    val report = if (state.canTestModel && saved.modelName != state.selectedModel) {
+        PerformanceBenchmark(modelName = state.selectedModel).withCandidates(saved.measurements.map { it.backend })
+    } else saved
     val importing = state.modelState as? ModelState.Importing
     val busy = state.modelStartup is ModelStartup.Loading || importing != null
-    val failed = state.modelStartup is ModelStartup.Failed
     val complete = report.winner != null
+    val failed = state.modelStartup is ModelStartup.Failed || (report.finished && !complete && !busy)
     val canChoose = report.compatibilityChecked && report.measurements.isNotEmpty() && !busy && !complete
-    val available = state.selectedModel.isNotBlank() && state.modelAvailability == ModelAvailability.Available
     var choosing by remember { mutableStateOf(false) }
-    val resume = canChoose && available && report.modelName == state.selectedModel && !failed && !report.finished
-    LaunchedEffect(resume, state.selectedModel) { if (resume) onStart() }
     AlertDialog(
         onDismissRequest = onDone,
         properties = DialogProperties(dismissOnClickOutside = false),
-        title = { ModelDialogTitle("Тест производительности", "Закрыть окно теста", onDone) },
+        title = {
+            ModelDialogTitle("Тест производительности", "Закрыть окно теста",
+                verticalAlignment = Alignment.Top, onClose = onDone)
+        },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -93,10 +94,13 @@ internal fun PerformanceBenchmarkDialog(
         },
         confirmButton = {
             when {
+                complete && busy -> LinearProgressIndicator(Modifier.fillMaxWidth())
                 complete -> Button(onClick = onDone) { Text("Готово") }
                 report.compatibilityChecked && report.measurements.isEmpty() ->
                     Button(onClick = onCheckCompatibility) { Text("Повторить") }
-                canChoose && available && (failed || report.finished) -> Button(onClick = onStart) { Text("Повторить") }
+                state.canTestModel -> Button(onClick = onStart) {
+                    Text(if (failed) "Повторить" else "Тестировать")
+                }
             }
         },
         dismissButton = {

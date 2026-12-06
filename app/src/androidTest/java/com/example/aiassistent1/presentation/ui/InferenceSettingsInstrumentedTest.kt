@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import com.example.aiassistent1.domain.model.*
 import com.example.aiassistent1.presentation.viewmodel.ChatUiState
 import com.example.aiassistent1.presentation.viewmodel.ModelAvailability
+import com.example.aiassistent1.presentation.viewmodel.ModelStartup
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -14,17 +15,24 @@ import org.junit.Test
 class InferenceSettingsInstrumentedTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun firstSetupOffersModelAfterDiscoveryAndShowsInterimAndFinalResults() {
+    @Test fun firstSetupWaitsForLaunchAndExplicitTestBeforeShowingResults() {
         val report = mutableStateOf(PerformanceBenchmark())
+        val file = "calendar-assistant-v12.67-Qwen3-0.6B-Q4_K_M.gguf"
+        val state = mutableStateOf(ChatUiState(modelAvailability = ModelAvailability.Missing))
         var picked = false
+        var starts = 0
         var closed = 0
         compose.setContent { MaterialTheme {
-            PerformanceBenchmarkDialog(ChatUiState(modelAvailability = ModelAvailability.Missing), report.value,
-                {}, {}, {}, { picked = true }, { closed++ }, {})
+            PerformanceBenchmarkDialog(state.value.copy(performanceBenchmark = report.value),
+                { starts++ }, {}, {}, { picked = true }, { closed++ }, {})
         } }
+        val title = compose.onNodeWithText("Тест производительности").fetchSemanticsNode().boundsInRoot
+        val close = compose.onNodeWithContentDescription("Закрыть окно теста")
+        assertEquals(title.top, close.fetchSemanticsNode().boundsInRoot.top, 1f)
         compose.onNodeWithText("Проверка совместимости с вашим устройством").assertIsDisplayed()
         compose.onNodeWithText("Выбрать модель").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Закрыть окно теста").performClick()
+        compose.onNodeWithText("Тестировать").assertDoesNotExist()
+        close.performClick()
         compose.runOnIdle {
             report.value = report.value.withCandidates(listOf(InferenceBackend.CPU, InferenceBackend.VULKAN))
         }
@@ -32,11 +40,29 @@ class InferenceSettingsInstrumentedTest {
         compose.onNodeWithText("OpenCL", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Выбрать модель").performClick()
         compose.runOnIdle {
-            report.value = report.value.copy(modelName = "calendar-assistant-v12.67-Qwen3-0.6B-Q4_K_M.gguf")
-                .withMeasurement(BackendMeasurement(InferenceBackend.CPU, BenchmarkPhase.ANSWERED, 800, 20_040, "Hello!"))
-                .withMeasurement(BackendMeasurement(InferenceBackend.VULKAN, BenchmarkPhase.GENERATING, 900,
-                    startedMillis = System.nanoTime() / 1_000_000 - 15_000))
+            assertEquals(true, picked)
+            state.value = state.value.copy(selectedModel = file, modelAvailability = ModelAvailability.Available,
+                modelStartup = ModelStartup.Loading(file))
+            assertEquals(true, state.value.copy(performanceBenchmark = report.value).needsModelLaunchBeforeBenchmark)
         }
+        compose.onNodeWithText("Тестировать").assertDoesNotExist()
+        compose.runOnIdle { state.value = state.value.copy(modelStartup = ModelStartup.Ready) }
+        compose.onNodeWithText("Тестировать").assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(0, starts)
+            // A saved checkpoint must also wait for a button press when its model becomes ready again.
+            report.value = report.value.copy(modelName = file)
+                .withMeasurement(BackendMeasurement(InferenceBackend.CPU, BenchmarkPhase.ANSWERED, 800, 20_040, "Hello!"))
+        }
+        compose.runOnIdle { assertEquals(0, starts) }
+        compose.onNodeWithText("Тестировать").performClick()
+        compose.runOnIdle {
+            assertEquals(1, starts)
+            state.value = state.value.copy(modelStartup = ModelStartup.Loading(file, forBenchmark = true))
+            report.value = report.value.withMeasurement(BackendMeasurement(InferenceBackend.VULKAN,
+                BenchmarkPhase.GENERATING, 900, startedMillis = System.nanoTime() / 1_000_000 - 15_000))
+        }
+        compose.onNodeWithText("Тестировать").assertDoesNotExist()
         compose.onNodeWithText("Выбран: CPU").assertExists()
         compose.onNodeWithText("Vulkan · Ожидаем ответ").assertExists()
         compose.onNodeWithText("Qwen3-0.6B-Q4_K_M").assertExists()
@@ -47,8 +73,10 @@ class InferenceSettingsInstrumentedTest {
                 BenchmarkPhase.ANSWERED, 900, 15_350, "Hello!"))
         }
         compose.onNodeWithText("Выбран: Vulkan").assertExists()
+        compose.onNodeWithText("Готово").assertDoesNotExist()
+        compose.runOnIdle { state.value = state.value.copy(modelStartup = ModelStartup.Ready) }
         compose.onNodeWithText("Готово").performClick()
-        compose.runOnIdle { assertEquals(true, picked); assertEquals(2, closed) }
+        compose.runOnIdle { assertEquals(1, starts); assertEquals(2, closed) }
     }
 
     @Test fun gpuLabelUsesTheActualApiAndLayerCount() {
