@@ -72,32 +72,11 @@ internal fun ModelStartupDialog(
         onDismissRequest = { dismissed = true },
         properties = DialogProperties(dismissOnClickOutside = false),
         title = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = when {
-                        loading == null && importing != null -> "Импортируем модель"
-                        else -> "ИИ не запущен"
-                    },
-                    modifier = Modifier.weight(1f),
-                )
-                // The icon defines the layout edge; Compose still expands its touch target to 48 dp.
-                CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
-                    IconButton(
-                        onClick = { dismissed = true },
-                        modifier = Modifier.size(24.dp),
-                    ) {
-                        Icon(
-                            Icons.Default.Close,
-                            contentDescription = "Закрыть окно запуска ИИ",
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
-                }
-            }
+            ModelDialogTitle(
+                if (loading == null && importing != null) "Импортируем модель" else "ИИ не запущен",
+                "Закрыть окно запуска ИИ",
+                onClose = { dismissed = true },
+            )
         },
         text = {
             Column(
@@ -170,6 +149,20 @@ internal fun ModelStartupDialog(
             }
         },
     )
+}
+
+@Composable
+@OptIn(ExperimentalMaterial3Api::class)
+internal fun ModelDialogTitle(title: String, closeDescription: String, onClose: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f))
+        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+            IconButton(onClick = onClose, modifier = Modifier.size(24.dp)) {
+                Icon(Icons.Default.Close, contentDescription = closeDescription, modifier = Modifier.size(24.dp))
+            }
+        }
+    }
 }
 
 private val actionPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)

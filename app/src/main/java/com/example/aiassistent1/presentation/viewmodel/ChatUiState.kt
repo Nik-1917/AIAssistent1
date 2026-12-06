@@ -4,6 +4,7 @@ import com.example.aiassistent1.domain.model.ChatMessage
 import com.example.aiassistent1.domain.model.AppNavigationState
 import com.example.aiassistent1.domain.model.ChatScrollPosition
 import com.example.aiassistent1.domain.model.GenerationParams
+import com.example.aiassistent1.domain.model.PerformanceBenchmark
 import com.example.aiassistent1.domain.model.ModelProfile
 import com.example.aiassistent1.domain.model.ModelParameterProfiles
 import com.example.aiassistent1.domain.model.FloatingControlPositions
@@ -39,6 +40,9 @@ data class ChatUiState(
     val modelState: ModelState = ModelState.Unloaded,
     val modelStartup: ModelStartup = ModelStartup.Idle,
     val modelStartupDialogRequestId: Long = 0L,
+    val performanceBenchmark: PerformanceBenchmark? = null,
+    val showPerformanceBenchmark: Boolean = false,
+    val startupDialogDismissedAfterBenchmark: Boolean = false,
     val modelAvailability: ModelAvailability = ModelAvailability.Checking,
     val calendarDrafts: CalendarDraftsState = CalendarDraftsState(),
     val calendarChatPrompt: CalendarChatPromptUiState? = null,
@@ -77,6 +81,7 @@ data class ChatUiState(
     val savedCalendarCards: Map<String, SavedCalendarEventCardState> = emptyMap(),
 ) {
     val isCalendarMode: Boolean get() = activeChatId == "calendar"
+    val needsPerformanceBenchmark: Boolean get() = performanceBenchmark?.let { it.winner == null } == true
     val modelProfile: ModelProfile get() = ModelProfile.forCalendarMode(isCalendarMode)
     val modelParams: GenerationParams get() = modelProfiles[modelProfile]
     val isGenerating: Boolean get() = isProcessing && !isCheckingRequest

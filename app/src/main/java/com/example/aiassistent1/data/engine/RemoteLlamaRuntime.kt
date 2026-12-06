@@ -49,8 +49,9 @@ internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
     private val preferences = this.context.getSharedPreferences("llm_gpu_compatibility", Context.MODE_PRIVATE)
     private val driverCompatibility = GpuDriverCompatibility(preferences,
         "${Build.FINGERPRINT}|${BuildConfig.GPU_RUNTIME_REVISION}|${Process.is64Bit()}|${this.context.applicationInfo.targetSdkVersion}")
-    private val mutableExecution = MutableStateFlow(InferenceExecution())
-    override val executionState = mutableExecution
+    override val executionState = MutableStateFlow(InferenceExecution())
+    private var benchmarkExecution: MutableStateFlow<InferenceExecution>? = null
+    private val mutableExecution get() = benchmarkExecution ?: executionState
     override val requestMutex = processMutex
     @Volatile private var worker: ILlamaWorker? = null
     @Volatile private var connection: ServiceConnection? = null
@@ -83,16 +84,24 @@ internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
         execute("begin")
     }
 
-    override fun gpuDevice(path: String, backend: InferenceBackend): GpuDevice? {
-        this.path = path
+    /** Calibration shares the worker but its requests do not replace the last regular inference in Settings. */
+    suspend fun <T> withBenchmarkDiagnostics(block: suspend () -> T): T {
+        benchmarkExecution = MutableStateFlow(InferenceExecution())
+        try { return block() } finally { benchmarkExecution = null }
+    }
+
+    override fun cpuAvailable() = execute("cpu").getBoolean("available")
+
+    override fun gpuDevice(path: String?, backend: InferenceBackend): GpuDevice? {
+        if (path != null) this.path = path
         require(backend != InferenceBackend.CPU)
         val args = Bundle().apply { putString("inferenceBackend", backend.name) }
         try {
-            driverIdentities[backend] = driverCompatibility.driverIdentity(backend) {
+            driverIdentities[backend] = driverCompatibility.driverIdentity(backend, rememberRejection = benchmarkExecution == null) {
                 mutableExecution.value = mutableExecution.value.copy(checkingGpu = true)
                 execute("gpuInfo", args)
             }
-            preferences.getString(compatibilityKey(path, backend), null)?.let { throw GpuExecutionException(it) }
+            if (path != null) preferences.getString(compatibilityKey(path, backend), null)?.let { throw GpuExecutionException(it) }
             val reply = execute("gpu", args)
             val name = reply.getString("device") ?: return null
             return GpuDevice(name, reply.getString("identity").orEmpty(),
@@ -170,7 +179,7 @@ internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
             val reason = failure.message ?: "Ошибка GPU"
             // A lost process or allocation failure alone does not establish model incompatibility.
             val message = reason.lowercase()
-            if (failure !is NativeWorkerException &&
+            if (benchmarkExecution == null && failure !is NativeWorkerException &&
                 listOf("unsupported", "not supported", "incompatible", "not implemented", "cl_build_program_failure")
                     .any(message::contains)) {
                 preferences.edit().putString(compatibilityKey(path, params.inferenceBackend), reason).apply()

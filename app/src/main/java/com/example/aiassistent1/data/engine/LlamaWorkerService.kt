@@ -64,6 +64,7 @@ class LlamaWorkerService : Service() {
     private fun executeNative(operation: String, args: Bundle, stream: ILlamaStream?, reply: Bundle) {
         when (operation) {
             "begin" -> NativeLlamaRuntime.beginRequest()
+            "cpu" -> reply.putBoolean("available", NativeLlamaRuntime.cpuAvailable())
             "gpuInfo" -> {
                 val info = AutomaticLlamaBridge.gpuDriverInfo(backend(args).nativeId)
                 reply.putString("identity", info[0])
@@ -71,7 +72,7 @@ class LlamaWorkerService : Service() {
                 reply.putBoolean("incompatible", info[2] == "1")
             }
             "gpu" -> {
-                val device = NativeLlamaRuntime.gpuDevice("", backend(args))
+                val device = NativeLlamaRuntime.gpuDevice(null, backend(args))
                 if (device != null) {
                     reply.putString("device", device.name)
                     reply.putString("identity", device.identity)

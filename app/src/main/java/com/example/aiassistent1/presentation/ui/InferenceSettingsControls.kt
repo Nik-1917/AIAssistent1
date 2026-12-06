@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.example.aiassistent1.domain.model.ComputeMode
 import com.example.aiassistent1.domain.model.InferenceBackend
 import com.example.aiassistent1.domain.model.InferenceExecution
+import com.example.aiassistent1.domain.model.PerformanceBenchmark
 
 @Composable
 internal fun InferenceSettingsControls(
@@ -28,6 +29,7 @@ internal fun InferenceSettingsControls(
     onModeChange: (ComputeMode) -> Unit,
     enabled: Boolean,
     execution: InferenceExecution,
+    benchmark: PerformanceBenchmark? = null,
 ) {
     Text("Вычислитель для следующих запросов", style = MaterialTheme.typography.titleSmall)
     Text("Общий режим для календаря, чата и выжимок.",
@@ -49,10 +51,12 @@ internal fun InferenceSettingsControls(
             }
         }
     }
-    Text("Выбирайте CPU если размер модели меньше 1.5 GB",
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Text("В режиме «Авто» приложение проверяет Vulkan, затем OpenCL. Если оба способа недоступны, модель работает на CPU.",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (benchmark != null) {
+        Text("Тест при первом запуске", style = MaterialTheme.typography.titleSmall)
+        PerformanceBenchmarkResults(benchmark)
+    }
     Text(
         "Сведения о последнем запуске модели будут здесь. Показатели обновляются после каждого успешного завершения генерации ответа.",
         style = MaterialTheme.typography.bodySmall,

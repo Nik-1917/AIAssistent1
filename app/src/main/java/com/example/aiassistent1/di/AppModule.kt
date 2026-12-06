@@ -327,7 +327,7 @@ object AppModule {
 		chatDatabase ?: Room.databaseBuilder(
 			context.applicationContext,
 			ChatDatabase::class.java,
-			"ai_assistant.db",
+			ChatDatabase.FILE_NAME,
 		).build().also { chatDatabase = it }
 	}
 

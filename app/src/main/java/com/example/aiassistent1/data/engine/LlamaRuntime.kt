@@ -30,7 +30,8 @@ internal interface LlamaRuntime {
     val requestMutex: Mutex? get() = null
     val allocationValid: Boolean get() = true
     val executionState: StateFlow<InferenceExecution>? get() = null
-    fun gpuDevice(path: String, backend: InferenceBackend): GpuDevice? = null
+    fun cpuAvailable(): Boolean = false
+    fun gpuDevice(path: String?, backend: InferenceBackend): GpuDevice? = null
     fun recordFallback(reason: String?) = Unit
     fun close() = Unit
 }
@@ -65,7 +66,8 @@ internal object NativeLlamaRuntime : LlamaRuntime {
             ) >= params.contextSize
         }
     }
-    override fun gpuDevice(path: String, backend: InferenceBackend): GpuDevice? {
+    override fun cpuAvailable() = AutomaticLlamaBridge.cpuAvailable()
+    override fun gpuDevice(path: String?, backend: InferenceBackend): GpuDevice? {
         val info = try { AutomaticLlamaBridge.gpuDevice(backend.nativeId) }
         catch (failure: IllegalStateException) { throw GpuExecutionException(failure.message ?: "Устройство недоступно", failure) }
         return info.takeIf { it.size == 5 }?.let {

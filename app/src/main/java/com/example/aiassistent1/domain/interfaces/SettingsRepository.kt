@@ -2,6 +2,7 @@ package com.example.aiassistent1.domain.interfaces
 
 import com.example.aiassistent1.domain.model.GenerationParams
 import com.example.aiassistent1.domain.model.ComputeMode
+import com.example.aiassistent1.domain.model.PerformanceBenchmark
 import com.example.aiassistent1.domain.model.ModelProfile
 import com.example.aiassistent1.domain.model.AppDestination
 import com.example.aiassistent1.domain.model.AppNavigationState
@@ -84,6 +85,8 @@ interface SettingsRepository {
 
     val isFirstRun: Flow<Boolean>
     suspend fun setFirstRunCompleted()
+    suspend fun openPerformanceBenchmark(): PerformanceBenchmark?
+    suspend fun savePerformanceBenchmark(report: PerformanceBenchmark)
 
     /** Retired owner verification. Legacy callers always observe false and cannot enable it. */
     val voiceIdEnabled: StateFlow<Boolean>

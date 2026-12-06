@@ -1094,6 +1094,7 @@ fun ChatScreen(
                 onRefreshMemory = viewModel::refreshModelMemory,
                 automaticGeneration = viewModel.automaticGeneration.collectAsStateWithLifecycle().value,
                 inferenceExecution = viewModel.inferenceExecution.collectAsStateWithLifecycle().value,
+                performanceBenchmark = uiState.performanceBenchmark,
                 chatHistoryPolicy = uiState.chatHistoryPolicy,
                 onChatHistoryPolicyChange = viewModel::setChatHistoryPolicy,
                 keywordControls = viewModel.personalKeywordControls,
@@ -2183,6 +2184,7 @@ fun ModelSettingsDialog(
     onRefreshMemory: () -> Unit = {},
     automaticGeneration: com.example.aiassistent1.domain.model.AutomaticGenerationState? = null,
     inferenceExecution: com.example.aiassistent1.domain.model.InferenceExecution = com.example.aiassistent1.domain.model.InferenceExecution(),
+    performanceBenchmark: com.example.aiassistent1.domain.model.PerformanceBenchmark? = null,
     chatHistoryPolicy: com.example.aiassistent1.domain.model.ChatHistoryPolicy = com.example.aiassistent1.domain.model.ChatHistoryPolicy.ASK,
     onChatHistoryPolicyChange: (com.example.aiassistent1.domain.model.ChatHistoryPolicy) -> Unit = {},
     screenPreferences: ScreenPreferences? = null,
@@ -2265,6 +2267,7 @@ fun ModelSettingsDialog(
                         onModeChange = onComputeModeChange,
                         enabled = paramsLoaded,
                         execution = inferenceExecution,
+                        benchmark = performanceBenchmark,
                     )
                 }
                 SettingsSection(

@@ -335,6 +335,15 @@ static jobjectArray strings(JNIEnv * env, const std::vector<std::string> & value
     return result;
 }
 
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_example_aiassistent1_data_engine_AutomaticLlamaBridge_cpuAvailable(JNIEnv * env, jobject) {
+    std::lock_guard<std::mutex> lock(operation_mutex);
+    try {
+        auto device = Api::symbol<decltype(&ggml_backend_dev_by_type)>(ggml_library(), "ggml_backend_dev_by_type");
+        return device(GGML_BACKEND_DEVICE_TYPE_CPU) != nullptr;
+    } catch (const std::exception & e) { fail(env, e.what()); return JNI_FALSE; }
+}
+
 extern "C" JNIEXPORT jobjectArray JNICALL
 Java_com_example_aiassistent1_data_engine_AutomaticLlamaBridge_gpuDriverInfo(JNIEnv * env, jobject, jint backend) {
     std::lock_guard<std::mutex> lock(operation_mutex);

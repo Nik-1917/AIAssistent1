@@ -7,6 +7,7 @@ internal object AutomaticLlamaBridge {
     external fun begin()
     external fun prepare(path: ByteArray)
     external fun count(prompt: ByteArray): Int
+    external fun cpuAvailable(): Boolean
     external fun gpuDevice(backend: Int): Array<String>
     external fun gpuDriverInfo(backend: Int): Array<String>
     external fun backendInfo(): Array<String>

@@ -23,6 +23,109 @@ import org.junit.rules.TemporaryFolder
 class AutomaticComputeTest {
     @get:Rule val folder = TemporaryFolder()
 
+    @Test fun `discovery needs no model and filters devices independently`() = runBlocking {
+        val runtime = Runtime().apply { unavailable = InferenceBackend.VULKAN }
+        val provider = object : ModelProvider { override suspend fun getModelPath(): Result<String> = error("No GGUF selected") }
+        val engine = LlamatikEngine(provider, GenerationParams(), Executors.newSingleThreadExecutor(), runtime)
+        try {
+            assertEquals(listOf(InferenceBackend.CPU, InferenceBackend.OPENCL), engine.availableBenchmarkBackends())
+            runtime.cpuPresent = false
+            assertEquals(listOf(InferenceBackend.OPENCL), engine.availableBenchmarkBackends())
+            assertTrue(runtime.loadedBackends.isEmpty())
+        } finally { engine.close() }
+    }
+
+    @Test fun `GPU still generates after 15 seconds and the final winner uses complete answers`() = runBlocking {
+        fixture { engine, runtime, _ ->
+            val prompts = mutableListOf<String>()
+            runtime.beforeGenerate = { prompt ->
+                prompts += prompt
+                assertTrue(runtime.params.automaticMemory)
+                when (runtime.params.inferenceBackend) {
+                    InferenceBackend.CPU -> Thread.sleep(180)
+                    InferenceBackend.VULKAN -> {
+                        val cancelled = java.util.concurrent.CountDownLatch(1)
+                        runtime.onCancel = { cancelled.countDown() }
+                        assertFalse("GPU generation was cancelled", cancelled.await(15_100, TimeUnit.MILLISECONDS))
+                        runtime.onCancel = null
+                    }
+                    InferenceBackend.OPENCL -> Unit
+                }
+            }
+            val ready = PerformanceBenchmark().withCandidates(engine.availableBenchmarkBackends())
+            val report = engine.benchmarkPerformance(ready) { current ->
+                val active = current.measurements.firstOrNull { it.phase == BenchmarkPhase.GENERATING }
+                if (active?.backend == InferenceBackend.VULKAN) {
+                    val start = requireNotNull(active.startedMillis)
+                    assertFalse(current.showSelection(start + 14_999))
+                    assertTrue(current.showSelection(start + 15_000))
+                    assertEquals(InferenceBackend.CPU, current.fastest)
+                    assertNull(current.winner)
+                }
+            }
+            assertEquals(InferenceBackend.entries, runtime.loadedBackends)
+            assertEquals(1, prompts.toSet().size)
+            assertTrue(prompts.first().contains("user\nhello\n"))
+            assertEquals(InferenceBackend.OPENCL, report.winner)
+            assertTrue(report.measurements.all { it.phase == BenchmarkPhase.ANSWERED && it.loadMillis != null })
+            assertTrue(report.measurements[1].answerMillis!! >= 15_000)
+            engine.benchmarkPerformance(report) { fail("Completed test must not emit progress") }
+            assertEquals(3, runtime.loadedBackends.size)
+            engine.ensureLoaded().getOrThrow()
+            assertEquals("AUTO keeps its regular GPU order", InferenceBackend.VULKAN, runtime.loadedBackends.last())
+        }
+    }
+
+    @Test fun `CPU and GPU loading time never count toward the current GPU threshold`() {
+        val devices = PerformanceBenchmark().withCandidates(InferenceBackend.entries)
+        val cpu = devices.withMeasurement(BackendMeasurement(InferenceBackend.CPU, BenchmarkPhase.GENERATING, startedMillis = 0))
+        assertFalse(cpu.showSelection(60_000))
+        val partial = cpu.withMeasurement(BackendMeasurement(InferenceBackend.CPU, BenchmarkPhase.ANSWERED, answerMillis = 25_000))
+            .withMeasurement(BackendMeasurement(InferenceBackend.VULKAN, BenchmarkPhase.ANSWERED, answerMillis = 14_000))
+        val loading = partial.withMeasurement(BackendMeasurement(InferenceBackend.OPENCL, BenchmarkPhase.LOADING, startedMillis = 0))
+        assertFalse(loading.showSelection(60_000))
+        val running = loading.withMeasurement(BackendMeasurement(InferenceBackend.OPENCL, BenchmarkPhase.GENERATING, startedMillis = 60_000))
+        assertFalse(running.showSelection(74_999))
+        assertTrue(running.showSelection(75_000))
+    }
+
+    @Test fun `restart resumes remaining backends and cannot credit a CPU fallback to a GPU`() = runBlocking {
+        fixture { engine, runtime, _ ->
+            var checkpoint = PerformanceBenchmark().withCandidates(engine.availableBenchmarkBackends())
+            try {
+                engine.benchmarkPerformance(checkpoint) { report ->
+                    if (report.measurements.first().phase == BenchmarkPhase.ANSWERED) {
+                        checkpoint = report
+                        throw CancellationException("process stopped after checkpoint")
+                    }
+                }
+                fail()
+            } catch (_: CancellationException) { }
+            runtime.unavailable = InferenceBackend.VULKAN
+            runtime.failBeforeOutput = InferenceBackend.OPENCL
+            val done = engine.benchmarkPerformance(checkpoint) {}
+            assertEquals(listOf(InferenceBackend.CPU, InferenceBackend.OPENCL), runtime.loadedBackends)
+            assertEquals(listOf(BenchmarkPhase.ANSWERED, BenchmarkPhase.SKIPPED, BenchmarkPhase.SKIPPED),
+                done.measurements.map { it.phase })
+            assertEquals(InferenceBackend.CPU, done.winner)
+        }
+    }
+
+    @Test fun `benchmark can grow the context to finish the answer and rejects empty replies`() = runBlocking {
+        fixture { engine, runtime, _ ->
+            val ready = PerformanceBenchmark().withCandidates(listOf(InferenceBackend.CPU))
+            runtime.outputChunks = listOf("""{"reply":"Hello""")
+            runtime.stopReason = GenerationStopReason.CONTEXT_LIMIT
+            val full = engine.benchmarkPerformance(ready) {}
+            assertEquals("Hello world!", full.measurements.single().answer)
+            assertEquals(InferenceBackend.CPU, full.winner)
+            assertTrue(runtime.params.contextSize > GenerationParams.MIN_CONTEXT_SIZE)
+            runtime.outputChunks = listOf("""{"role":"assistant"}""")
+            runtime.stopReason = GenerationStopReason.EOS
+            assertNull(engine.benchmarkPerformance(ready) {}.winner)
+        }
+    }
+
     @Test fun `auto uses compatible GPU and explicit CPU skips device probing`() = runBlocking {
         fixture { engine, runtime, _ ->
             engine.generateEventsForTask(emptyList(), GenerationTask.CHAT).toList()
@@ -223,8 +326,13 @@ class AutomaticComputeTest {
         var cancelGeneration = false
         var fallback: String? = null
         var outputChunks: List<String>? = null
+        var beforeGenerate: ((String) -> Unit)? = null
+        var stopReason = GenerationStopReason.EOS
+        var onCancel: (() -> Unit)? = null
         override var lastGeneration: GenerationResult? = null
-        override fun gpuDevice(path: String, backend: InferenceBackend): GpuDevice? {
+        var cpuPresent = true
+        override fun cpuAvailable() = cpuPresent
+        override fun gpuDevice(path: String?, backend: InferenceBackend): GpuDevice? {
             probes++
             onProbe()
             if (backend == unavailable) return null
@@ -241,6 +349,7 @@ class AutomaticComputeTest {
             return true
         }
         override fun generateStream(prompt: String, stream: GenStream) {
+            beforeGenerate?.invoke(prompt)
             if (params.gpuLayers > 0) {
                 if (params.inferenceBackend == failBeforeOutput) throw GpuExecutionException("Kernel failed")
                 if (cancelGeneration) throw CancellationException("User cancelled")
@@ -248,11 +357,17 @@ class AutomaticComputeTest {
             }
             val chunks = outputChunks ?: listOf(if (params.gpuLayers > 0) "gpu complete" else "cpu complete")
             chunks.forEach(stream::onDelta)
-            lastGeneration = GenerationResult(GenerationStopReason.EOS, 32, 2, params.contextSize)
+            lastGeneration = GenerationResult(stopReason, 32, 2, params.contextSize)
+            stream.onComplete()
+        }
+        override fun resizeContext(context: Int, batch: Int, threads: Int) = true
+        override fun continueStream(stream: GenStream) {
+            stream.onDelta(""" world!"}""")
+            lastGeneration = GenerationResult(GenerationStopReason.EOS, 32, 513, params.contextSize)
             stream.onComplete()
         }
         override fun recordFallback(reason: String?) { fallback = reason }
-        override fun cancel() = Unit
+        override fun cancel() { onCancel?.invoke() }
         override fun shutdown() = Unit
     }
 }

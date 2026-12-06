@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.map
 import com.example.aiassistent1.domain.model.InferenceExecution
+import com.example.aiassistent1.domain.model.PerformanceBenchmark
+import com.example.aiassistent1.domain.model.InferenceBackend
 import com.example.aiassistent1.domain.model.GenerationEvent
 
 private val emptyAutomaticState = MutableStateFlow<AutomaticGenerationState?>(null).asStateFlow()
@@ -25,6 +27,9 @@ interface LLMEngine : AutoCloseable {
     val executionState: StateFlow<InferenceExecution> get() = emptyExecutionState
 
     suspend fun ensureLoaded(): Result<Unit>
+    suspend fun availableBenchmarkBackends(): List<InferenceBackend> = emptyList()
+    suspend fun benchmarkPerformance(previous: PerformanceBenchmark, onProgress: suspend (PerformanceBenchmark) -> Unit):
+        PerformanceBenchmark = error("Движок не поддерживает тест производительности")
     fun generate(messages: List<ChatMessage>): Flow<String>
     fun generateForTask(messages: List<ChatMessage>, task: GenerationTask): Flow<String> = flow {
         ensureLoaded().getOrThrow()

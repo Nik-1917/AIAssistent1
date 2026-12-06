@@ -25,6 +25,8 @@ import com.example.aiassistent1.domain.model.ComputeMode
 import com.example.aiassistent1.domain.model.GenerationEvent
 import com.example.aiassistent1.domain.model.InferenceExecution
 import com.example.aiassistent1.domain.model.InferenceBackend
+import com.example.aiassistent1.domain.model.PerformanceBenchmark
+import com.example.aiassistent1.domain.model.MessageRole
 import com.example.aiassistent1.domain.model.GpuDevice
 import com.example.aiassistent1.domain.model.ModelMemoryMetadata
 import com.example.aiassistent1.domain.model.ModelMemoryCalculator
@@ -175,6 +177,73 @@ class LlamatikEngine internal constructor(
                 }
             }
         }
+    }
+
+    private suspend fun <T> withBenchmarkRuntime(block: suspend () -> T): T = modelMutex.withLock {
+        withContext(engineDispatcher) {
+            check(!closed) { "Движок закрыт" }
+            if (runtime is RemoteLlamaRuntime) runtime.withBenchmarkDiagnostics(block) else block()
+        }
+    }
+
+    override suspend fun availableBenchmarkBackends(): List<InferenceBackend> = withBenchmarkRuntime {
+        InferenceBackend.entries.filter { backend ->
+            currentCoroutineContext().ensureActive()
+            try {
+                runtime.beginRequest()
+                if (backend == InferenceBackend.CPU) runtime.cpuAvailable() else runtime.gpuDevice(null, backend) != null
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                false
+            }
+        }
+    }
+
+    override suspend fun benchmarkPerformance(previous: PerformanceBenchmark,
+        onProgress: suspend (PerformanceBenchmark) -> Unit): PerformanceBenchmark = withBenchmarkRuntime {
+        if (previous.winner != null) return@withBenchmarkRuntime previous
+        check(previous.compatibilityChecked && previous.measurements.isNotEmpty())
+        val file = File(modelProvider.getModelPath().getOrThrow())
+        val stamp = ModelFileStamp(file)
+        var report = if (!previous.finished && previous.modelName == file.name &&
+            previous.fileSize == stamp.size && previous.fileModified == stamp.modified) previous
+            else PerformanceBenchmark(file.name, stamp.size, stamp.modified)
+                .withCandidates(previous.measurements.map { it.backend })
+        onProgress(report)
+        if (loadedConfiguration != null) releaseModel()
+        if (runtime is RemoteLlamaRuntime) runtime.awaitRelease()
+        val prompt = buildPrompt(listOf(ChatMessage(role = MessageRole.USER, content = PerformanceBenchmark.PROMPT)))
+        val trained = GgufMetadataReader.readContextLength(file)
+        val testParams = params.copy(contextSize = GenerationParams.MIN_CONTEXT_SIZE,
+            automaticMemory = true, batchSizeAuto = false, batchSize = AutomaticContextPolicy.MINIMUM_BATCH,
+            gpuLayers = 0, computeMode = ComputeMode.AUTO, temperature = 0f, topK = 1, topP = 1f, repeatPenalty = 1f)
+            .boundedForRuntime(trained)
+        val epoch = cancellationEpoch.get()
+        for (pending in report.measurements.filterNot { it.phase.finished }) {
+            currentCoroutineContext().ensureActive()
+            checkCancellation(epoch)
+            val backend = pending.backend
+            val attempt = ComputeAttempts(ComputeMode.AUTO, listOf(backend))
+            runtime.measureBackend(backend, file.path, prompt, processorCount,
+                configuration = {
+                    val selected = selectCompute(file, testParams, testParams.contextSize, attempt, epoch)
+                    check(selected.inferenceBackend == backend)
+                    checkAllocationAssessment(memoryGuard?.assess(file, selected), selected.contextSize)
+                    selected
+                },
+                largerContext = { current, generation ->
+                    checkCancellation(epoch)
+                    automaticConfiguration(file, current, generation.promptTokens, GenerationTask.CHAT,
+                        current.contextSize + 2048, attempt.budget)
+                },
+                onProgress = { row ->
+                    checkCancellation(epoch)
+                    report = report.withMeasurement(row)
+                    onProgress(report)
+                })
+        }
+        report
     }
 
     override suspend fun countTokens(messages: List<ChatMessage>): Int = modelMutex.withLock {
@@ -632,8 +701,11 @@ class LlamatikEngine internal constructor(
 
     private fun allocationReady(): Boolean = runtime.allocationValid && state.value is ModelState.Ready
 
-    private class ComputeAttempts(mode: ComputeMode) {
-        var next = if (mode == ComputeMode.CPU) InferenceBackend.CPU else InferenceBackend.VULKAN
+    private class ComputeAttempts(mode: ComputeMode,
+        candidates: List<InferenceBackend> = listOf(InferenceBackend.VULKAN, InferenceBackend.OPENCL)) {
+        private val order = if (mode == ComputeMode.CPU) listOf(InferenceBackend.CPU)
+            else (candidates + InferenceBackend.CPU).distinct()
+        var next = order.first()
             private set
         var selected = InferenceBackend.CPU
         var budget: GpuBudget? = null
@@ -642,7 +714,7 @@ class LlamatikEngine internal constructor(
         val reason: String? get() = (listOfNotNull(residentReason) + reasons.map { "${it.key.displayName}: ${it.value}" })
             .joinToString("\n").ifEmpty { null }
         fun preferResident(backend: InferenceBackend, previousReason: String?) {
-            if (reasons.isEmpty()) {
+            if (reasons.isEmpty() && backend in order) {
                 next = backend
                 residentReason = previousReason
             }
@@ -657,7 +729,7 @@ class LlamatikEngine internal constructor(
                 reason == "No compatible Vulkan GPU" -> "Совместимый GPU Vulkan не найден"
                 else -> reason.lineSequence().first().take(200)
             }
-            next = if (backend == InferenceBackend.VULKAN && !partialOutput) InferenceBackend.OPENCL else InferenceBackend.CPU
+            next = if (partialOutput) InferenceBackend.CPU else order.getOrNull(order.indexOf(backend) + 1) ?: InferenceBackend.CPU
             selected = InferenceBackend.CPU
             budget = null
         }

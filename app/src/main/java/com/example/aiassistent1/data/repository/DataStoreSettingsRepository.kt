@@ -11,6 +11,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.aiassistent1.domain.interfaces.SettingsRepository
 import com.example.aiassistent1.data.model.GgufMetadataReader
+import com.example.aiassistent1.data.local.ChatDatabase
+import com.example.aiassistent1.domain.model.PerformanceBenchmark
 import com.example.aiassistent1.data.model.ModelMemoryGuard
 import com.example.aiassistent1.domain.model.DeviceContextLimit
 import com.example.aiassistent1.domain.model.MemoryLimitStatus
@@ -18,6 +20,7 @@ import com.example.aiassistent1.domain.model.ContextResponseRatio
 import com.example.aiassistent1.domain.model.ModelContextLimits
 import com.example.aiassistent1.domain.model.GenerationParams
 import com.example.aiassistent1.domain.model.ComputeMode
+import com.example.aiassistent1.domain.model.InferenceBackend
 import com.example.aiassistent1.domain.model.ModelProfile
 import com.example.aiassistent1.domain.model.AppDestination
 import com.example.aiassistent1.domain.model.AppNavigationState
@@ -54,6 +57,7 @@ class DataStoreSettingsRepository(
     private val readModelMemoryLimit: suspend (String, GenerationParams) -> DeviceContextLimit? = { _, _ -> null },
     private val memoryChanges: kotlinx.coroutines.flow.Flow<Long> = flowOf(0L),
     private val refreshMemory: () -> Unit = {},
+    private val hadChatDatabaseAtStartup: Boolean = false,
 ) : SettingsRepository {
     constructor(context: Context, scope: CoroutineScope, memoryGuard: ModelMemoryGuard) : this(context.settingsStore, scope,
         java.io.File(context.noBackupFilesDir, "voice_profile.bin"),
@@ -72,6 +76,7 @@ class DataStoreSettingsRepository(
         },
         memoryChanges = memoryGuard.changes,
         refreshMemory = memoryGuard::refresh,
+        hadChatDatabaseAtStartup = context.getDatabasePath(ChatDatabase.FILE_NAME).isFile,
     )
 
     private val appDestinationKey = stringPreferencesKey("last_app_destination")
@@ -101,6 +106,7 @@ class DataStoreSettingsRepository(
     private val calendarVisibleMonthKey = stringPreferencesKey("calendar_visible_month")
     private val calendarSelectedDateKey = stringPreferencesKey("calendar_selected_date")
     private val isFirstRunKey = booleanPreferencesKey("is_first_run")
+    private val benchmarkKey = stringPreferencesKey("first_launch_performance")
 
     private val voiceIdEnabledKey = booleanPreferencesKey("voice_id_enabled")
     private val voiceRevisionKey = androidx.datastore.preferences.core.longPreferencesKey("voice_id_revision")
@@ -591,6 +597,36 @@ class DataStoreSettingsRepository(
             preferences[isFirstRunKey] = false
         }
     }
+
+    override suspend fun openPerformanceBenchmark(): PerformanceBenchmark? {
+        val saved = dataStore.edit { preferences ->
+            if (preferences[isFirstRunKey] != false) {
+                // Earlier releases opened the chat database without setting their first-run flag.
+                if (!hadChatDatabaseAtStartup && preferences[benchmarkKey] == null) {
+                    preferences[benchmarkKey] = PerformanceBenchmark().toStorage()
+                }
+                preferences[isFirstRunKey] = false
+            }
+            val stored = preferences[benchmarkKey]
+            if (stored != null && computeModeKey !in preferences &&
+                preferences.asMap().keys.none { it.name.startsWith("model_params/") && it.name.endsWith("/computeMode") }) {
+                // Earlier completed tests stored their result without setting the shared preference.
+                readPerformanceBenchmark(stored).winner?.let { preferences[computeModeKey] = it.benchmarkMode().name }
+            }
+        }
+        return saved[benchmarkKey]?.let(::readPerformanceBenchmark)
+    }
+
+    override suspend fun savePerformanceBenchmark(report: PerformanceBenchmark) {
+        dataStore.edit { preferences ->
+            val saved = preferences[benchmarkKey] ?: return@edit
+            if (readPerformanceBenchmark(saved).winner != null) return@edit
+            preferences[benchmarkKey] = report.toStorage()
+            report.winner?.let { preferences[computeModeKey] = it.benchmarkMode().name }
+        }
+    }
+
+    private fun InferenceBackend.benchmarkMode() = if (this == InferenceBackend.CPU) ComputeMode.CPU else ComputeMode.AUTO
 
     override suspend fun setCalendarViewState(state: CalendarViewState) {
         dataStore.edit { preferences ->

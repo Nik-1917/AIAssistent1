@@ -11,6 +11,10 @@ import com.example.aiassistent1.domain.model.AppDestination
 import com.example.aiassistent1.domain.model.AppNavigationState
 import com.example.aiassistent1.domain.model.GenerationParams
 import com.example.aiassistent1.domain.model.ComputeMode
+import com.example.aiassistent1.domain.model.BackendMeasurement
+import com.example.aiassistent1.domain.model.BenchmarkPhase
+import com.example.aiassistent1.domain.model.InferenceBackend
+import com.example.aiassistent1.domain.model.PerformanceBenchmark
 import com.example.aiassistent1.domain.model.CpuThreadSettings
 import com.example.aiassistent1.domain.model.DeviceContextLimit
 import com.example.aiassistent1.domain.model.MemoryLimitStatus
@@ -37,6 +41,56 @@ import java.io.File
 class DataStoreSettingsRepositoryTest {
     @get:Rule
     val temporaryFolder = TemporaryFolder()
+
+    @Test fun `final benchmark sets the shared mode once and manual changes survive reopening and model switches`() = runTest {
+        val existing = DataStoreSettingsRepository(TestPreferencesDataStore(), backgroundScope, hadChatDatabaseAtStartup = true)
+        assertNull(existing.openPerformanceBenchmark())
+        for (winner in InferenceBackend.entries) {
+            val store = TestPreferencesDataStore()
+            val fresh = DataStoreSettingsRepository(store, backgroundScope)
+            assertEquals(PerformanceBenchmark(), fresh.openPerformanceBenchmark())
+            val expected = if (winner == InferenceBackend.CPU) ComputeMode.CPU else ComputeMode.AUTO
+            val manual = if (expected == ComputeMode.CPU) ComputeMode.AUTO else ComputeMode.CPU
+            fresh.setComputeMode(manual)
+            val pending = PerformanceBenchmark("first.gguf").withCandidates(InferenceBackend.entries)
+            val cpu = BackendMeasurement(InferenceBackend.CPU, BenchmarkPhase.ANSWERED, 500, 10_000, "Hello!")
+            val partial = pending.withMeasurement(cpu).withMeasurement(
+                BackendMeasurement(InferenceBackend.VULKAN, BenchmarkPhase.GENERATING, startedMillis = 1))
+            fresh.savePerformanceBenchmark(partial)
+            assertEquals(true, partial.showSelection(15_001))
+            assertEquals(manual, fresh.getParamsForModel("first.gguf", ModelProfile.CALENDAR).first().computeMode)
+            val reopened = DataStoreSettingsRepository(store, backgroundScope, hadChatDatabaseAtStartup = true)
+            assertEquals(pending.withMeasurement(cpu), reopened.openPerformanceBenchmark())
+            val full = partial.withMeasurement(BackendMeasurement(InferenceBackend.VULKAN, BenchmarkPhase.ANSWERED,
+                200, if (winner == InferenceBackend.VULKAN) 9_000 else 17_000, "Hello!"))
+                .withMeasurement(BackendMeasurement(InferenceBackend.OPENCL, BenchmarkPhase.ANSWERED,
+                    300, if (winner == InferenceBackend.OPENCL) 9_000 else 18_000, "Hello!"))
+            reopened.savePerformanceBenchmark(full)
+            reopened.setSelectedModel("another.gguf")
+            for (profile in ModelProfile.entries) {
+                assertEquals(expected, reopened.getParamsForModel("another.gguf", profile).first().computeMode)
+            }
+            reopened.setComputeMode(manual)
+            reopened.savePerformanceBenchmark(partial)
+            reopened.savePerformanceBenchmark(full)
+            val later = DataStoreSettingsRepository(store, backgroundScope)
+            assertEquals(full, later.openPerformanceBenchmark())
+            assertEquals(manual, later.getParamsForModel("another.gguf", ModelProfile.CHAT).first().computeMode)
+        }
+    }
+
+    @Test fun `old finished result initializes only a missing mode and an incomplete old test restarts discovery`() = runTest {
+        val legacy = """{"model":"first.gguf","size":12,"modified":7,"CPU":{"phase":"ANSWERED","elapsed":89,"answer":"hi"},"VULKAN":{"phase":"TIMED_OUT"},"OPENCL":{"phase":"UNAVAILABLE"}}"""
+        for (manual in listOf(null, ComputeMode.AUTO)) {
+            val store = TestPreferencesDataStore()
+            val repo = DataStoreSettingsRepository(store, backgroundScope)
+            store.edit { it[stringPreferencesKey("first_launch_performance")] = legacy }
+            if (manual != null) repo.setComputeMode(manual)
+            assertEquals(InferenceBackend.CPU, repo.openPerformanceBenchmark()?.winner)
+            assertEquals(manual ?: ComputeMode.CPU, repo.getParamsForModel("first.gguf", ModelProfile.CHAT).first().computeMode)
+        }
+        assertEquals(PerformanceBenchmark(), readPerformanceBenchmark("""{"model":"first.gguf","size":12,"modified":7,"CPU":{"phase":"ANSWERED","elapsed":89}}"""))
+    }
 
     @Test
     fun `old manual profiles reopen as automatic for calendar and remain manual for chat`() = runTest {

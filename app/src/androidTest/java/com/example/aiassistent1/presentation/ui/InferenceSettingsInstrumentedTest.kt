@@ -5,12 +5,51 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.example.aiassistent1.domain.model.*
+import com.example.aiassistent1.presentation.viewmodel.ChatUiState
+import com.example.aiassistent1.presentation.viewmodel.ModelAvailability
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
 class InferenceSettingsInstrumentedTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun firstSetupOffersModelAfterDiscoveryAndShowsInterimAndFinalResults() {
+        val report = mutableStateOf(PerformanceBenchmark())
+        var picked = false
+        var closed = 0
+        compose.setContent { MaterialTheme {
+            PerformanceBenchmarkDialog(ChatUiState(modelAvailability = ModelAvailability.Missing), report.value,
+                {}, {}, {}, { picked = true }, { closed++ }, {})
+        } }
+        compose.onNodeWithText("Проверка совместимости с вашим устройством").assertIsDisplayed()
+        compose.onNodeWithText("Выбрать модель").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Закрыть окно теста").performClick()
+        compose.runOnIdle {
+            report.value = report.value.withCandidates(listOf(InferenceBackend.CPU, InferenceBackend.VULKAN))
+        }
+        compose.onNodeWithText("CPU · Vulkan").assertIsDisplayed()
+        compose.onNodeWithText("OpenCL", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Выбрать модель").performClick()
+        compose.runOnIdle {
+            report.value = report.value.copy(modelName = "calendar-assistant-v12.67-Qwen3-0.6B-Q4_K_M.gguf")
+                .withMeasurement(BackendMeasurement(InferenceBackend.CPU, BenchmarkPhase.ANSWERED, 800, 20_040, "Hello!"))
+                .withMeasurement(BackendMeasurement(InferenceBackend.VULKAN, BenchmarkPhase.GENERATING, 900,
+                    startedMillis = System.nanoTime() / 1_000_000 - 15_000))
+        }
+        compose.onNodeWithText("Выбран: CPU").assertExists()
+        compose.onNodeWithText("Vulkan · Ожидаем ответ").assertExists()
+        compose.onNodeWithText("Qwen3-0.6B-Q4_K_M").assertExists()
+        compose.onNodeWithText("Загрузка 0,8 с · Запрос 20,0 с").assertExists()
+        compose.onNodeWithText("Лимит", substring = true, ignoreCase = true).assertDoesNotExist()
+        compose.runOnIdle {
+            report.value = report.value.withMeasurement(BackendMeasurement(InferenceBackend.VULKAN,
+                BenchmarkPhase.ANSWERED, 900, 15_350, "Hello!"))
+        }
+        compose.onNodeWithText("Выбран: Vulkan").assertExists()
+        compose.onNodeWithText("Готово").performClick()
+        compose.runOnIdle { assertEquals(true, picked); assertEquals(2, closed) }
+    }
 
     @Test fun gpuLabelUsesTheActualApiAndLayerCount() {
         val actual = mutableStateOf(InferenceExecution(backend = InferenceBackend.OPENCL,

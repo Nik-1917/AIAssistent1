@@ -10,4 +10,8 @@ import androidx.room.RoomDatabase
 )
 abstract class ChatDatabase : RoomDatabase() {
     abstract fun chatMessageDao(): ChatMessageDao
+
+    companion object {
+        const val FILE_NAME = "ai_assistant.db"
+    }
 }
