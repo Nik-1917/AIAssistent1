@@ -20,6 +20,9 @@ data class PerformanceBenchmark(
     val fileModified: Long = 0,
     val measurements: List<BackendMeasurement> = emptyList(),
     val compatibilityChecked: Boolean = false,
+    val modelSha256: String = "",
+    /** Only a confirmed priority can skip setup on a later launch. */
+    val priority: InferenceBackend? = null,
 ) {
     val finished get() = measurements.isNotEmpty() && measurements.all { it.phase.finished }
     val fastest: InferenceBackend? get() = measurements
@@ -44,6 +47,14 @@ data class PerformanceBenchmark(
 
     fun withCandidates(backends: List<InferenceBackend>) = copy(
         measurements = backends.distinct().map { BackendMeasurement(it) }, compatibilityChecked = true,
+    )
+
+    fun forAvailableBackends(backends: List<InferenceBackend>) = copy(
+        compatibilityChecked = true,
+        measurements = backends.distinct().map { candidate ->
+            measurements.firstOrNull { it.backend == candidate } ?: BackendMeasurement(candidate)
+        },
+        priority = priority?.takeIf { it in backends },
     )
 
     fun withMeasurement(row: BackendMeasurement) =

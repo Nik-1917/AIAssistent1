@@ -22,10 +22,12 @@ data class GenerationParams(
     /** Fresh device assessment; not stored in preferences. Null only outside Android's memory guard. */
     val deviceContextLimit: DeviceContextLimit? = null,
     val contextResponseRatio: ContextResponseRatio = ContextResponseRatio.TWO_TO_ONE,
-    /** Selected for this allocation. Only computeMode is a user preference. */
+    /** Actual backend selected for this allocation. */
     val inferenceBackend: InferenceBackend = InferenceBackend.CPU,
     /** The active manual size lives in contextSize. Null means the other ratio has no saved position. */
     val otherRatioContextSize: Int? = null,
+    /** The model's preferred GPU for AUTO. A manual CPU choice always wins. */
+    val preferredGpu: InferenceBackend? = null,
 ) {
     val contextLimits: ModelContextLimits get() = ModelContextLimits(trainedContextLength,
         deviceContextLimit?.maximumContext, contextResponseRatio.divisor)

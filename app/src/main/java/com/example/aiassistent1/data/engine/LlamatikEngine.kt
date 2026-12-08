@@ -122,13 +122,14 @@ class LlamatikEngine internal constructor(
                 synchronized(lifecycleLock) {
                     check(!closed) { "Движок закрыт" }
                     if (allocationReady() && loadedModel == ModelFileStamp(file) &&
-                        ((automaticSession && appliedParams?.computeMode == params.computeMode) ||
+                        ((automaticSession && appliedParams?.computeMode == params.computeMode &&
+                            appliedParams?.preferredGpu == params.preferredGpu) ||
                             loadedConfiguration == NativeConfiguration(runtimeParams, processorCount))) {
                         if (!automaticSession) applyRuntimeParams()
                         return@runCatching
                     }
                     val requested = params
-                    val attempts = ComputeAttempts(requested.computeMode)
+                    val attempts = ComputeAttempts(requested)
                     while (true) {
                         request.ensureActive()
                         checkCancellation(cancellation)
@@ -339,7 +340,7 @@ class LlamatikEngine internal constructor(
         val cancellation = cancellationEpoch.get()
         val settings = withContext(engineDispatcher) { synchronized(lifecycleLock) { paramsForTask(task) } }
         val path = modelProvider.getModelPath().getOrThrow()
-        val attempts = ComputeAttempts(settings.computeMode)
+        val attempts = ComputeAttempts(settings)
         var readyDelivered = false
         var emitted = false
         val ready: suspend () -> Unit = { if (!readyDelivered) { onReady(); readyDelivered = true } }
@@ -702,7 +703,11 @@ class LlamatikEngine internal constructor(
     private fun allocationReady(): Boolean = runtime.allocationValid && state.value is ModelState.Ready
 
     private class ComputeAttempts(mode: ComputeMode,
-        candidates: List<InferenceBackend> = listOf(InferenceBackend.VULKAN, InferenceBackend.OPENCL)) {
+        candidates: List<InferenceBackend>) {
+        constructor(params: GenerationParams) : this(params.computeMode,
+            if (params.preferredGpu == InferenceBackend.OPENCL) listOf(InferenceBackend.OPENCL, InferenceBackend.VULKAN)
+            else listOf(InferenceBackend.VULKAN, InferenceBackend.OPENCL))
+
         private val order = if (mode == ComputeMode.CPU) listOf(InferenceBackend.CPU)
             else (candidates + InferenceBackend.CPU).distinct()
         var next = order.first()
@@ -739,6 +744,7 @@ class LlamatikEngine internal constructor(
         cancellation: Long): GenerationParams {
         val resident = appliedParams
         if (allocationReady() && loadedModel == ModelFileStamp(file) && resident?.computeMode == requested.computeMode &&
+            resident.preferredGpu == requested.preferredGpu &&
             (requested.gpuLayers <= 0 || requested.gpuLayers == resident.gpuLayers)) {
             attempts.preferResident(resident.inferenceBackend, executionState.value.fallbackReason)
         }
@@ -1077,10 +1083,11 @@ class LlamatikEngine internal constructor(
         val cpuThreads: Int,
         val computeMode: ComputeMode,
         val backend: InferenceBackend,
+        val preferredGpu: InferenceBackend?,
     ) {
         constructor(params: GenerationParams, processorCount: Int) : this(
             params.contextSize, params.effectiveBatchSize, params.gpuLayers,
-            params.effectiveCpuThreads(processorCount), params.computeMode, params.inferenceBackend,
+            params.effectiveCpuThreads(processorCount), params.computeMode, params.inferenceBackend, params.preferredGpu,
         )
     }
 

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import com.example.aiassistent1.domain.model.ComputeMode
 import com.example.aiassistent1.domain.model.InferenceBackend
 import com.example.aiassistent1.domain.model.InferenceExecution
-import com.example.aiassistent1.domain.model.PerformanceBenchmark
 
 @Composable
 internal fun InferenceSettingsControls(
@@ -29,7 +29,8 @@ internal fun InferenceSettingsControls(
     onModeChange: (ComputeMode) -> Unit,
     enabled: Boolean,
     execution: InferenceExecution,
-    benchmark: PerformanceBenchmark? = null,
+    onOpenBenchmark: () -> Unit = {},
+    benchmarkEnabled: Boolean = true,
 ) {
     Text("Вычислитель для следующих запросов", style = MaterialTheme.typography.titleSmall)
     Text("Общий режим для календаря, чата и выжимок.",
@@ -51,11 +52,10 @@ internal fun InferenceSettingsControls(
             }
         }
     }
-    Text("В режиме «Авто» приложение проверяет Vulkan, затем OpenCL. Если оба способа недоступны, модель работает на CPU.",
+    Text("В режиме «Авто» приложение учитывает приоритет модели и проверяет доступные GPU. Если оба способа недоступны, модель работает на CPU.",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    if (benchmark != null) {
-        Text("Тест при первом запуске", style = MaterialTheme.typography.titleSmall)
-        PerformanceBenchmarkResults(benchmark)
+    OutlinedButton(onClick = onOpenBenchmark, enabled = benchmarkEnabled, modifier = Modifier.fillMaxWidth()) {
+        Text("Тестирование мощностей")
     }
     Text(
         "Сведения о последнем запуске модели будут здесь. Показатели обновляются после каждого успешного завершения генерации ответа.",

@@ -29,12 +29,12 @@ interface SettingsRepository {
     suspend fun setNavigationState(state: AppNavigationState)
 
     val selectedModel: StateFlow<String?>
-    suspend fun setSelectedModel(modelName: String)
+    suspend fun setSelectedModel(modelName: String, importedSha256: String? = null)
 
     /** Emits only after reading storage, without a temporary default snapshot. */
     fun getParamsForModel(modelName: String, profile: ModelProfile): Flow<GenerationParams>
     suspend fun updateParamsForModel(modelName: String, profile: ModelProfile, params: GenerationParams)
-    /** Shared by every model and profile; profile writes must not change this setting. */
+    /** Shared by all tasks of the selected model. Profile writes must not change this setting. */
     suspend fun setComputeMode(mode: ComputeMode)
     fun refreshModelMemory() = Unit
 
@@ -86,7 +86,7 @@ interface SettingsRepository {
     val isFirstRun: Flow<Boolean>
     suspend fun setFirstRunCompleted()
     suspend fun openPerformanceBenchmark(): PerformanceBenchmark?
-    suspend fun savePerformanceBenchmark(report: PerformanceBenchmark)
+    suspend fun confirmPerformanceBenchmark(report: PerformanceBenchmark)
 
     /** Retired owner verification. Legacy callers always observe false and cannot enable it. */
     val voiceIdEnabled: StateFlow<Boolean>

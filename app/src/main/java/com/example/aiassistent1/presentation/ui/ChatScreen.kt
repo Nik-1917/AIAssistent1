@@ -170,6 +170,7 @@ import com.example.aiassistent1.domain.model.ModelParameterProfiles
 import com.example.aiassistent1.domain.model.FloatingControlPositions
 import com.example.aiassistent1.domain.model.MessageRole
 import com.example.aiassistent1.domain.model.ModelState
+import com.example.aiassistent1.presentation.viewmodel.ModelStartup
 import com.example.aiassistent1.domain.model.SpeechRate
 import com.example.aiassistent1.domain.model.StoredModel
 import com.example.aiassistent1.presentation.viewmodel.ChatUiState
@@ -1094,7 +1095,12 @@ fun ChatScreen(
                 onRefreshMemory = viewModel::refreshModelMemory,
                 automaticGeneration = viewModel.automaticGeneration.collectAsStateWithLifecycle().value,
                 inferenceExecution = viewModel.inferenceExecution.collectAsStateWithLifecycle().value,
-                performanceBenchmark = uiState.performanceBenchmark,
+                onOpenPerformanceBenchmark = {
+                    showSettingsDialog = false
+                    viewModel.openPerformanceBenchmark()
+                },
+                benchmarkEnabled = uiState.benchmarkResolved && !uiState.isProcessing &&
+                    uiState.modelStartup !is ModelStartup.Loading && uiState.modelState !is ModelState.Importing,
                 chatHistoryPolicy = uiState.chatHistoryPolicy,
                 onChatHistoryPolicyChange = viewModel::setChatHistoryPolicy,
                 keywordControls = viewModel.personalKeywordControls,
@@ -2184,7 +2190,8 @@ fun ModelSettingsDialog(
     onRefreshMemory: () -> Unit = {},
     automaticGeneration: com.example.aiassistent1.domain.model.AutomaticGenerationState? = null,
     inferenceExecution: com.example.aiassistent1.domain.model.InferenceExecution = com.example.aiassistent1.domain.model.InferenceExecution(),
-    performanceBenchmark: com.example.aiassistent1.domain.model.PerformanceBenchmark? = null,
+    onOpenPerformanceBenchmark: () -> Unit = {},
+    benchmarkEnabled: Boolean = true,
     chatHistoryPolicy: com.example.aiassistent1.domain.model.ChatHistoryPolicy = com.example.aiassistent1.domain.model.ChatHistoryPolicy.ASK,
     onChatHistoryPolicyChange: (com.example.aiassistent1.domain.model.ChatHistoryPolicy) -> Unit = {},
     screenPreferences: ScreenPreferences? = null,
@@ -2267,7 +2274,8 @@ fun ModelSettingsDialog(
                         onModeChange = onComputeModeChange,
                         enabled = paramsLoaded,
                         execution = inferenceExecution,
-                        benchmark = performanceBenchmark,
+                        onOpenBenchmark = onOpenPerformanceBenchmark,
+                        benchmarkEnabled = benchmarkEnabled,
                     )
                 }
                 SettingsSection(

@@ -42,52 +42,103 @@ class DataStoreSettingsRepositoryTest {
     @get:Rule
     val temporaryFolder = TemporaryFolder()
 
-    @Test fun `final benchmark sets the shared mode once and manual changes survive reopening and model switches`() = runTest {
+    @Test fun `only Done commits the priority and manual mode follows its own model across restarts`() = runTest {
         val existing = DataStoreSettingsRepository(TestPreferencesDataStore(), backgroundScope, hadChatDatabaseAtStartup = true)
         assertNull(existing.openPerformanceBenchmark())
-        for (winner in InferenceBackend.entries) {
-            val store = TestPreferencesDataStore()
-            val fresh = DataStoreSettingsRepository(store, backgroundScope)
-            assertEquals(PerformanceBenchmark(), fresh.openPerformanceBenchmark())
-            val expected = if (winner == InferenceBackend.CPU) ComputeMode.CPU else ComputeMode.AUTO
-            val manual = if (expected == ComputeMode.CPU) ComputeMode.AUTO else ComputeMode.CPU
-            fresh.setComputeMode(manual)
-            val pending = PerformanceBenchmark("first.gguf").withCandidates(InferenceBackend.entries)
-            val cpu = BackendMeasurement(InferenceBackend.CPU, BenchmarkPhase.ANSWERED, 500, 10_000, "Hello!")
-            val partial = pending.withMeasurement(cpu).withMeasurement(
-                BackendMeasurement(InferenceBackend.VULKAN, BenchmarkPhase.GENERATING, startedMillis = 1))
-            fresh.savePerformanceBenchmark(partial)
-            assertEquals(true, partial.showSelection(15_001))
-            assertEquals(manual, fresh.getParamsForModel("first.gguf", ModelProfile.CALENDAR).first().computeMode)
-            val reopened = DataStoreSettingsRepository(store, backgroundScope, hadChatDatabaseAtStartup = true)
-            assertEquals(pending.withMeasurement(cpu), reopened.openPerformanceBenchmark())
-            val full = partial.withMeasurement(BackendMeasurement(InferenceBackend.VULKAN, BenchmarkPhase.ANSWERED,
-                200, if (winner == InferenceBackend.VULKAN) 9_000 else 17_000, "Hello!"))
-                .withMeasurement(BackendMeasurement(InferenceBackend.OPENCL, BenchmarkPhase.ANSWERED,
-                    300, if (winner == InferenceBackend.OPENCL) 9_000 else 18_000, "Hello!"))
-            reopened.savePerformanceBenchmark(full)
-            reopened.setSelectedModel("another.gguf")
-            for (profile in ModelProfile.entries) {
-                assertEquals(expected, reopened.getParamsForModel("another.gguf", profile).first().computeMode)
-            }
-            reopened.setComputeMode(manual)
-            reopened.savePerformanceBenchmark(partial)
-            reopened.savePerformanceBenchmark(full)
-            val later = DataStoreSettingsRepository(store, backgroundScope)
-            assertEquals(full, later.openPerformanceBenchmark())
-            assertEquals(manual, later.getParamsForModel("another.gguf", ModelProfile.CHAT).first().computeMode)
+        val dir = temporaryFolder.newFolder()
+        val store = TestPreferencesDataStore()
+        val repo = DataStoreSettingsRepository(store, backgroundScope, modelsDirectory = { dir })
+        assertEquals(PerformanceBenchmark(), repo.openPerformanceBenchmark())
+        val a = File(dir, "first.gguf").apply { writeText("abc") }
+        val b = File(dir, "second.gguf").apply { writeText("def") }
+        repo.setSelectedModel(a.name)
+        val first = requireNotNull(repo.openPerformanceBenchmark()).withCandidates(InferenceBackend.entries)
+            .withMeasurement(BackendMeasurement(InferenceBackend.CPU, BenchmarkPhase.ANSWERED, 60, 100, "Hi"))
+        assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", first.modelSha256)
+        assertNull(repo.openPerformanceBenchmark()?.priority)
+        assertEquals(ComputeMode.AUTO, repo.getParamsForModel(a.name, ModelProfile.CHAT).first().computeMode)
+        repo.confirmPerformanceBenchmark(first.copy(priority = InferenceBackend.CPU))
+        repo.setSelectedModel(b.name)
+        val second = requireNotNull(repo.openPerformanceBenchmark()).withCandidates(InferenceBackend.entries)
+        assertNull(second.priority)
+        assertFalse(second.modelSha256 == first.modelSha256)
+        assertEquals(ComputeMode.AUTO, repo.getParamsForModel(b.name, ModelProfile.CALENDAR).first().computeMode)
+        assertFalse(runCatching { repo.confirmPerformanceBenchmark(first.copy(priority = InferenceBackend.OPENCL)) }.isSuccess)
+        repo.confirmPerformanceBenchmark(second.copy(priority = InferenceBackend.OPENCL))
+        for (profile in ModelProfile.entries) {
+            assertEquals(ComputeMode.CPU, repo.getParamsForModel(a.name, profile).first().computeMode)
+            val params = repo.getParamsForModel(b.name, profile).first()
+            assertEquals(ComputeMode.AUTO, params.computeMode)
+            assertEquals(InferenceBackend.OPENCL, params.preferredGpu)
         }
+        repo.setComputeMode(ComputeMode.CPU)
+        val reopened = DataStoreSettingsRepository(store, backgroundScope, modelsDirectory = { dir })
+        assertEquals(InferenceBackend.OPENCL, reopened.openPerformanceBenchmark()?.priority)
+        assertEquals(ComputeMode.CPU, reopened.getParamsForModel(b.name, ModelProfile.CHAT).first().computeMode)
+        reopened.setSelectedModel(a.name)
+        assertEquals(first.copy(priority = InferenceBackend.CPU), reopened.openPerformanceBenchmark())
+        reopened.setComputeMode(ComputeMode.AUTO)
+        reopened.setSelectedModel(b.name)
+        assertEquals(InferenceBackend.OPENCL, reopened.openPerformanceBenchmark()?.priority)
+        assertEquals(ComputeMode.CPU, reopened.getParamsForModel(b.name, ModelProfile.CHAT).first().computeMode)
+        assertEquals(ComputeMode.AUTO, reopened.getParamsForModel(a.name, ModelProfile.CHAT).first().computeMode)
+        reopened.confirmPerformanceBenchmark(second.copy(priority = InferenceBackend.VULKAN))
+        assertEquals(InferenceBackend.VULKAN, reopened.getParamsForModel(b.name, ModelProfile.CHAT).first().preferredGpu)
+        assertEquals(ComputeMode.AUTO, reopened.getParamsForModel(b.name, ModelProfile.CHAT).first().computeMode)
     }
 
-    @Test fun `old finished result initializes only a missing mode and an incomplete old test restarts discovery`() = runTest {
-        val legacy = """{"model":"first.gguf","size":12,"modified":7,"CPU":{"phase":"ANSWERED","elapsed":89,"answer":"hi"},"VULKAN":{"phase":"TIMED_OUT"},"OPENCL":{"phase":"UNAVAILABLE"}}"""
+    @Test fun `fingerprint follows a renamed file and rejects stale measurements after replacement`() = runTest {
+        val dir = temporaryFolder.newFolder()
+        val store = TestPreferencesDataStore()
+        val repo = DataStoreSettingsRepository(store, backgroundScope, modelsDirectory = { dir })
+        val file = File(dir, "a.gguf").apply { writeText("abc") }
+        val hash = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        repo.setSelectedModel(file.name, hash)
+        val report = requireNotNull(repo.openPerformanceBenchmark()).withCandidates(InferenceBackend.entries)
+            .copy(priority = InferenceBackend.OPENCL)
+        repo.confirmPerformanceBenchmark(report)
+        val other = file.copyTo(File(dir, "renamed.gguf"))
+        repo.setSelectedModel(other.name)
+        val renamed = requireNotNull(repo.openPerformanceBenchmark())
+        assertEquals(other.name, renamed.modelName)
+        assertEquals(InferenceBackend.OPENCL, renamed.priority)
+        other.writeText("different")
+        assertFalse(runCatching { repo.confirmPerformanceBenchmark(renamed) }.isSuccess)
+        assertNull(repo.openPerformanceBenchmark()?.priority)
+        assertNull(repo.getParamsForModel(other.name, ModelProfile.CHAT).first().preferredGpu)
+        other.writeText("abc")
+        repo.setSelectedModel(other.name, hash)
+        assertEquals(InferenceBackend.OPENCL, repo.openPerformanceBenchmark()?.priority)
+    }
+
+    @Test fun `invalid report requires setup and does not apply its previous mode`() = runTest {
+        val dir = temporaryFolder.newFolder()
+        val file = File(dir, "a.gguf").apply { writeText("abc") }
+        val store = TestPreferencesDataStore()
+        val repo = DataStoreSettingsRepository(store, backgroundScope, modelsDirectory = { dir })
+        repo.setSelectedModel(file.name)
+        val report = requireNotNull(repo.openPerformanceBenchmark()).withCandidates(listOf(InferenceBackend.CPU))
+        repo.confirmPerformanceBenchmark(report.copy(priority = InferenceBackend.CPU))
+        store.edit { it[stringPreferencesKey("model_benchmark/${report.modelSha256}")] = "{" }
+        assertNull(repo.openPerformanceBenchmark()?.priority)
+        assertEquals(ComputeMode.AUTO, repo.getParamsForModel(file.name, ModelProfile.CHAT).first().computeMode)
+    }
+
+    @Test fun `legacy benchmark migrates only for its file and respects previously changed mode`() = runTest {
+        val dir = temporaryFolder.newFolder()
+        val file = File(dir, "first.gguf").apply { writeText("abc") }
+        val other = File(dir, "other.gguf").apply { writeText("xxx") }
+        val legacy = """{"model":"first.gguf","size":3,"modified":${file.lastModified()},"CPU":{"phase":"ANSWERED","elapsed":89,"answer":"hi"},"VULKAN":{"phase":"TIMED_OUT"},"OPENCL":{"phase":"UNAVAILABLE"}}"""
         for (manual in listOf(null, ComputeMode.AUTO)) {
             val store = TestPreferencesDataStore()
-            val repo = DataStoreSettingsRepository(store, backgroundScope)
+            val repo = DataStoreSettingsRepository(store, backgroundScope, modelsDirectory = { dir })
             store.edit { it[stringPreferencesKey("first_launch_performance")] = legacy }
             if (manual != null) repo.setComputeMode(manual)
-            assertEquals(InferenceBackend.CPU, repo.openPerformanceBenchmark()?.winner)
-            assertEquals(manual ?: ComputeMode.CPU, repo.getParamsForModel("first.gguf", ModelProfile.CHAT).first().computeMode)
+            repo.setSelectedModel(other.name)
+            assertNull(repo.openPerformanceBenchmark()?.priority)
+            repo.setSelectedModel(file.name)
+            assertEquals(InferenceBackend.CPU, repo.openPerformanceBenchmark()?.priority)
+            assertEquals(manual ?: ComputeMode.CPU, repo.getParamsForModel(file.name, ModelProfile.CHAT).first().computeMode)
         }
         assertEquals(PerformanceBenchmark(), readPerformanceBenchmark("""{"model":"first.gguf","size":12,"modified":7,"CPU":{"phase":"ANSWERED","elapsed":89}}"""))
     }

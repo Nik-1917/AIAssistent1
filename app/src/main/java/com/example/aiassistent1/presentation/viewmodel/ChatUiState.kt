@@ -4,6 +4,7 @@ import com.example.aiassistent1.domain.model.ChatMessage
 import com.example.aiassistent1.domain.model.AppNavigationState
 import com.example.aiassistent1.domain.model.ChatScrollPosition
 import com.example.aiassistent1.domain.model.GenerationParams
+import com.example.aiassistent1.domain.model.InferenceBackend
 import com.example.aiassistent1.domain.model.PerformanceBenchmark
 import com.example.aiassistent1.domain.model.ModelProfile
 import com.example.aiassistent1.domain.model.ModelParameterProfiles
@@ -40,7 +41,11 @@ data class ChatUiState(
     val modelState: ModelState = ModelState.Unloaded,
     val modelStartup: ModelStartup = ModelStartup.Idle,
     val modelStartupDialogRequestId: Long = 0L,
+    val benchmarkResolved: Boolean = false,
     val performanceBenchmark: PerformanceBenchmark? = null,
+    val benchmarkDraft: PerformanceBenchmark? = null,
+    val manualBenchmarkChoice: InferenceBackend? = null,
+    val savingBenchmark: Boolean = false,
     val showPerformanceBenchmark: Boolean = false,
     val startupDialogDismissedAfterBenchmark: Boolean = false,
     val modelAvailability: ModelAvailability = ModelAvailability.Checking,
@@ -81,15 +86,17 @@ data class ChatUiState(
     val savedCalendarCards: Map<String, SavedCalendarEventCardState> = emptyMap(),
 ) {
     val isCalendarMode: Boolean get() = activeChatId == "calendar"
-    val needsPerformanceBenchmark: Boolean get() = performanceBenchmark?.let { it.winner == null } == true
+    val benchmarkReport get() = benchmarkDraft ?: performanceBenchmark
+    val benchmarkSelection get() = manualBenchmarkChoice ?: benchmarkReport?.priority ?: benchmarkReport?.fastest
+    val needsPerformanceBenchmark: Boolean get() = performanceBenchmark?.let { it.priority == null } == true
     val needsModelLaunchBeforeBenchmark: Boolean get() =
-        needsPerformanceBenchmark && !performanceBenchmark?.measurements.isNullOrEmpty() &&
+        showPerformanceBenchmark && !benchmarkReport?.modelName.isNullOrBlank() &&
             selectedModel.isNotBlank() && modelAvailability != ModelAvailability.Missing &&
             modelState !is ModelState.Importing && modelStartup != ModelStartup.Ready &&
             (modelStartup as? ModelStartup.Loading)?.forBenchmark != true
 
-    val canTestModel: Boolean get() = needsPerformanceBenchmark &&
-        !performanceBenchmark?.measurements.isNullOrEmpty() && modelStartup == ModelStartup.Ready &&
+    val canTestModel: Boolean get() = showPerformanceBenchmark && !savingBenchmark &&
+        !benchmarkReport?.measurements.isNullOrEmpty() && modelStartup == ModelStartup.Ready &&
         selectedModel.isNotBlank() && modelAvailability == ModelAvailability.Available &&
         modelState !is ModelState.Importing && !isProcessing
     val modelProfile: ModelProfile get() = ModelProfile.forCalendarMode(isCalendarMode)

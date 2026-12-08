@@ -11,12 +11,18 @@ import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,6 +35,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
@@ -37,6 +47,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.window.DialogProperties
 import com.example.aiassistent1.domain.model.BackendMeasurement
 import com.example.aiassistent1.domain.model.BenchmarkPhase
+import com.example.aiassistent1.domain.model.InferenceBackend
 import com.example.aiassistent1.domain.model.ModelState
 import com.example.aiassistent1.domain.model.PerformanceBenchmark
 import com.example.aiassistent1.presentation.viewmodel.ChatUiState
@@ -53,23 +64,24 @@ internal fun PerformanceBenchmarkDialog(
     onImport: () -> Unit,
     onDone: () -> Unit,
     onCheckCompatibility: () -> Unit,
+    onClose: () -> Unit,
+    onPlay: (InferenceBackend) -> Unit,
+    onStop: () -> Unit,
+    onChoose: (InferenceBackend) -> Unit,
 ) {
-    val saved = state.performanceBenchmark ?: return
-    val report = if (state.canTestModel && saved.modelName != state.selectedModel) {
-        PerformanceBenchmark(modelName = state.selectedModel).withCandidates(saved.measurements.map { it.backend })
-    } else saved
+    val report = state.benchmarkReport ?: return
     val importing = state.modelState as? ModelState.Importing
-    val busy = state.modelStartup is ModelStartup.Loading || importing != null
-    val complete = report.winner != null
-    val failed = state.modelStartup is ModelStartup.Failed || (report.finished && !complete && !busy)
-    val canChoose = report.compatibilityChecked && report.measurements.isNotEmpty() && !busy && !complete
+    val busy = state.modelStartup is ModelStartup.Loading || importing != null || state.savingBenchmark
+    val selected = state.benchmarkSelection
+    val failed = report.finished && report.fastest == null && !busy
+    val canChoose = report.compatibilityChecked && report.measurements.isNotEmpty() && !busy
     var choosing by remember { mutableStateOf(false) }
     AlertDialog(
-        onDismissRequest = onDone,
+        onDismissRequest = onClose,
         properties = DialogProperties(dismissOnClickOutside = false),
         title = {
             ModelDialogTitle("Тест производительности", "Закрыть окно теста",
-                verticalAlignment = Alignment.Top, onClose = onDone)
+                verticalAlignment = Alignment.Top, onClose = onClose)
         },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -84,18 +96,22 @@ internal fun PerformanceBenchmarkDialog(
                         Placeholder(1.em, 1.em, PlaceholderVerticalAlign.TextCenter)
                     ) { Icon(Icons.Default.Settings, contentDescription = null) }))
                 }
-                PerformanceBenchmarkResults(report)
+                PerformanceBenchmarkResults(state, report, onPlay, onStop, onChoose)
+                if (state.canTestModel && selected != null) {
+                    OutlinedButton(onClick = onStart, modifier = Modifier.fillMaxWidth()) { Text("Тестировать") }
+                }
                 if (importing != null) {
                     Text("Импортируем модель")
                     LinearProgressIndicator(progress = { importing.progress }, modifier = Modifier.fillMaxWidth())
                 }
-                if (failed && !complete) Text("Тест не завершён. Повторите проверку или выберите другую модель.")
+                if (failed) Text("Тест не завершён. Повторите проверку или выберите другую модель.")
             }
         },
         confirmButton = {
             when {
-                complete && busy -> LinearProgressIndicator(Modifier.fillMaxWidth())
-                complete -> Button(onClick = onDone) { Text("Готово") }
+                state.savingBenchmark || (busy && importing == null && report.measurements.none { it.startedMillis != null }) ->
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                state.canTestModel && selected != null -> Button(onClick = onDone) { Text("Готово") }
                 report.compatibilityChecked && report.measurements.isEmpty() ->
                     Button(onClick = onCheckCompatibility) { Text("Повторить") }
                 state.canTestModel -> Button(onClick = onStart) {
@@ -116,7 +132,13 @@ internal fun PerformanceBenchmarkDialog(
 }
 
 @Composable
-internal fun PerformanceBenchmarkResults(report: PerformanceBenchmark) {
+private fun PerformanceBenchmarkResults(
+    state: ChatUiState,
+    report: PerformanceBenchmark,
+    onPlay: (InferenceBackend) -> Unit,
+    onStop: () -> Unit,
+    onChoose: (InferenceBackend) -> Unit,
+) {
     val activeSince = report.measurements.firstNotNullOfOrNull { it.startedMillis }
     val now by produceState(System.nanoTime() / 1_000_000, activeSince) {
         while (activeSince != null) {
@@ -125,8 +147,12 @@ internal fun PerformanceBenchmarkResults(report: PerformanceBenchmark) {
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (report.showSelection(now)) {
-            Text("Выбран: ${report.fastest?.displayName ?: "определяется…"}",
+        val showSelection = state.manualBenchmarkChoice != null || report.priority != null ||
+            report.showSelection(now) || (activeSince == null && state.benchmarkSelection != null &&
+                (state.modelStartup == ModelStartup.Ready || report.finished))
+        val selected = state.benchmarkSelection.takeIf { showSelection }
+        if (showSelection) {
+            Text("Выбран: ${selected?.displayName ?: "определяется…"}",
                 style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
         }
         if (report.modelName.isNotEmpty()) Text(report.displayModelName, style = MaterialTheme.typography.bodySmall)
@@ -141,14 +167,24 @@ internal fun PerformanceBenchmarkResults(report: PerformanceBenchmark) {
             report.modelName.isEmpty() -> Text(report.measurements.joinToString(" · ") { it.backend.displayName })
             else -> for (row in report.measurements) {
                 HorizontalDivider()
-                BenchmarkRow(row, now)
+                BenchmarkRow(row, now, selected == row.backend, state.canTestModel,
+                    !state.savingBenchmark && state.modelState !is ModelState.Importing, onPlay, onStop, onChoose)
             }
         }
     }
 }
 
 @Composable
-private fun BenchmarkRow(row: BackendMeasurement, now: Long) {
+private fun BenchmarkRow(
+    row: BackendMeasurement,
+    now: Long,
+    selected: Boolean,
+    canPlay: Boolean,
+    canChoose: Boolean,
+    onPlay: (InferenceBackend) -> Unit,
+    onStop: () -> Unit,
+    onChoose: (InferenceBackend) -> Unit,
+) {
     val phase = when (row.phase) {
         BenchmarkPhase.WAITING -> "В очереди"
         BenchmarkPhase.CHECKING -> "Подготовка"
@@ -157,7 +193,24 @@ private fun BenchmarkRow(row: BackendMeasurement, now: Long) {
         BenchmarkPhase.ANSWERED -> "Ответ получен"
         BenchmarkPhase.SKIPPED -> "Без результата"
     }
-    Text("${row.backend.displayName} · $phase", style = MaterialTheme.typography.titleSmall)
+    val running = row.startedMillis != null
+    val name = row.backend.displayName
+    val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+    val blue = if (light) Color(0xFF1565C0) else Color(0xFF90CAF9)
+    val green = if (light) Color(0xFF22733C) else Color(0xFF83DA99)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text("$name · $phase", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+        IconButton(enabled = running || canPlay, onClick = { if (running) onStop() else onPlay(row.backend) }) {
+            Icon(if (running) Icons.Default.Stop else Icons.Default.PlayArrow,
+                contentDescription = if (running) "Остановить тест $name" else "Тестировать $name",
+                tint = if (running || canPlay) blue else blue.copy(alpha = 0.38f))
+        }
+        RadioButton(
+            modifier = Modifier.semantics { contentDescription = "Выбрать мощность $name" },
+            selected = selected, enabled = canChoose, onClick = { onChoose(row.backend) },
+            colors = RadioButtonDefaults.colors(selectedColor = green, unselectedColor = blue),
+        )
+    }
     row.startedMillis?.let { started ->
         LinearProgressIndicator(Modifier.fillMaxWidth())
         Text("Прошло ${durationText((now - started).coerceAtLeast(0))}", style = MaterialTheme.typography.bodySmall)

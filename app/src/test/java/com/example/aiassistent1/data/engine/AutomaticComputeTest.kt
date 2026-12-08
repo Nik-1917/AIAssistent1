@@ -6,6 +6,10 @@ import com.example.aiassistent1.data.model.ModelMemoryGuard
 import com.example.aiassistent1.domain.interfaces.ModelProvider
 import com.example.aiassistent1.domain.model.*
 import com.example.aiassistent1.domain.usecase.textSnapshots
+import com.example.aiassistent1.domain.usecase.runPerformanceTest
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import com.llamatik.library.platform.GenStream
 import java.io.File
 import java.util.concurrent.Executors
@@ -76,6 +80,16 @@ class AutomaticComputeTest {
         }
     }
 
+    @Test fun `compatibility refresh filters a missing GPU without changing the saved report`() {
+        val cpu = BackendMeasurement(InferenceBackend.CPU, BenchmarkPhase.ANSWERED, answerMillis = 1234)
+        val saved = PerformanceBenchmark("model.gguf", priority = InferenceBackend.OPENCL)
+            .withCandidates(listOf(InferenceBackend.CPU, InferenceBackend.OPENCL)).withMeasurement(cpu)
+        val refreshed = saved.forAvailableBackends(listOf(InferenceBackend.CPU, InferenceBackend.VULKAN))
+        assertEquals(listOf(cpu, BackendMeasurement(InferenceBackend.VULKAN)), refreshed.measurements)
+        assertNull(refreshed.priority)
+        assertEquals(InferenceBackend.OPENCL, saved.priority)
+    }
+
     @Test fun `CPU and GPU loading time never count toward the current GPU threshold`() {
         val devices = PerformanceBenchmark().withCandidates(InferenceBackend.entries)
         val cpu = devices.withMeasurement(BackendMeasurement(InferenceBackend.CPU, BenchmarkPhase.GENERATING, startedMillis = 0))
@@ -123,6 +137,59 @@ class AutomaticComputeTest {
             runtime.outputChunks = listOf("""{"role":"assistant"}""")
             runtime.stopReason = GenerationStopReason.EOS
             assertNull(engine.benchmarkPerformance(ready) {}.winner)
+        }
+    }
+
+    @Test fun `choosing OpenCL changes resident AUTO order and keeps Vulkan and CPU fallbacks`() = runBlocking {
+        fixture { engine, runtime, _ ->
+            engine.generateEventsForTask(emptyList(), GenerationTask.CHAT).toList()
+            assertEquals(InferenceBackend.VULKAN, runtime.loadedBackends.last())
+            val preferred = GenerationParams(preferredGpu = InferenceBackend.OPENCL)
+            engine.updateParams(preferred)
+            engine.generateEventsForTask(emptyList(), GenerationTask.CHAT).toList()
+            assertEquals(InferenceBackend.OPENCL, runtime.loadedBackends.last())
+            engine.updateParams(preferred.copy(computeMode = ComputeMode.CPU))
+            engine.ensureLoaded().getOrThrow()
+            assertEquals(InferenceBackend.CPU, runtime.loadedBackends.last())
+            engine.updateParams(preferred)
+            runtime.unavailable = InferenceBackend.OPENCL
+            engine.ensureLoaded().getOrThrow()
+            assertEquals(InferenceBackend.VULKAN, runtime.loadedBackends.last())
+        }
+        fixture { engine, runtime, _ ->
+            runtime.failLoad = true
+            engine.updateParams(GenerationParams(preferredGpu = InferenceBackend.OPENCL))
+            engine.ensureLoaded().getOrThrow()
+            assertEquals(listOf(InferenceBackend.OPENCL, InferenceBackend.VULKAN, InferenceBackend.CPU), runtime.loadedBackends)
+        }
+    }
+
+    @Test fun `single trial keeps other measurements and stop releases a blocking runtime without trying more GPUs`() = runBlocking {
+        fixture { engine, runtime, _ ->
+            val done = engine.benchmarkPerformance(PerformanceBenchmark().withCandidates(InferenceBackend.entries)) {}
+                .copy(modelSha256 = "hash", priority = InferenceBackend.CPU)
+            runtime.loadedBackends.clear()
+            var draft = done
+            engine.runPerformanceTest(done, InferenceBackend.OPENCL) { draft = it }
+            assertEquals(listOf(InferenceBackend.OPENCL), runtime.loadedBackends)
+            assertEquals(done.measurements.take(2), draft.measurements.take(2))
+            assertNull(draft.priority)
+            assertEquals("hash", draft.modelSha256)
+            val previous = draft
+            val started = CompletableDeferred<Unit>()
+            val cancelled = java.util.concurrent.CountDownLatch(1)
+            runtime.onCancel = { cancelled.countDown() }
+            runtime.beforeGenerate = {
+                started.complete(Unit)
+                check(cancelled.await(5, TimeUnit.SECONDS)) { "Stop failed to reach the runtime" }
+            }
+            val trial = launch { engine.runPerformanceTest(previous, null) { draft = it } }
+            withTimeout(5_000) { started.await(); trial.cancelAndJoin() }
+            assertEquals(0L, cancelled.count)
+            assertEquals(previous, draft)
+            assertEquals(listOf(InferenceBackend.OPENCL, InferenceBackend.CPU), runtime.loadedBackends)
+            engine.ensureLoaded().getOrThrow()
+            assertTrue(engine.isModelReady)
         }
     }
 

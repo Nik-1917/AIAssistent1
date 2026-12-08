@@ -18,13 +18,14 @@ class InferenceSettingsInstrumentedTest {
     @Test fun firstSetupWaitsForLaunchAndExplicitTestBeforeShowingResults() {
         val report = mutableStateOf(PerformanceBenchmark())
         val file = "calendar-assistant-v12.67-Qwen3-0.6B-Q4_K_M.gguf"
-        val state = mutableStateOf(ChatUiState(modelAvailability = ModelAvailability.Missing))
+        val state = mutableStateOf(ChatUiState(modelAvailability = ModelAvailability.Missing, showPerformanceBenchmark = true))
         var picked = false
         var starts = 0
         var closed = 0
+        var confirmed = 0
         compose.setContent { MaterialTheme {
             PerformanceBenchmarkDialog(state.value.copy(performanceBenchmark = report.value),
-                { starts++ }, {}, {}, { picked = true }, { closed++ }, {})
+                { starts++ }, {}, {}, { picked = true }, { confirmed++ }, {}, { closed++ }, {}, {}, {})
         } }
         val title = compose.onNodeWithText("Тест производительности").fetchSemanticsNode().boundsInRoot
         val close = compose.onNodeWithContentDescription("Закрыть окно теста")
@@ -41,6 +42,7 @@ class InferenceSettingsInstrumentedTest {
         compose.onNodeWithText("Выбрать модель").performClick()
         compose.runOnIdle {
             assertEquals(true, picked)
+            report.value = report.value.copy(modelName = file)
             state.value = state.value.copy(selectedModel = file, modelAvailability = ModelAvailability.Available,
                 modelStartup = ModelStartup.Loading(file))
             assertEquals(true, state.value.copy(performanceBenchmark = report.value).needsModelLaunchBeforeBenchmark)
@@ -76,7 +78,51 @@ class InferenceSettingsInstrumentedTest {
         compose.onNodeWithText("Готово").assertDoesNotExist()
         compose.runOnIdle { state.value = state.value.copy(modelStartup = ModelStartup.Ready) }
         compose.onNodeWithText("Готово").performClick()
-        compose.runOnIdle { assertEquals(1, starts); assertEquals(2, closed) }
+        compose.runOnIdle {
+            assertEquals(1, starts)
+            assertEquals(1, closed)
+            assertEquals(1, confirmed)
+        }
+    }
+
+    @Test fun rowButtonsRunOnlyTheRequestedDeviceAndManualChoiceOverridesTheFastest() {
+        val report = PerformanceBenchmark("a.gguf").withCandidates(InferenceBackend.entries)
+            .withMeasurement(BackendMeasurement(InferenceBackend.CPU, BenchmarkPhase.ANSWERED, 100, 500))
+        val state = mutableStateOf(ChatUiState(performanceBenchmark = report, showPerformanceBenchmark = true,
+            selectedModel = "a.gguf", modelAvailability = ModelAvailability.Available, modelStartup = ModelStartup.Ready))
+        var started: InferenceBackend? = null
+        var stopped = false
+        var saved: InferenceBackend? = null
+        compose.setContent { MaterialTheme {
+            PerformanceBenchmarkDialog(state.value, onStart = { error("Unexpected full test") }, onSelect = {},
+                onDelete = {}, onImport = {}, onCheckCompatibility = {}, onClose = {},
+                onDone = { saved = state.value.benchmarkSelection },
+                onPlay = { backend ->
+                    started = backend
+                    state.value = state.value.copy(modelStartup = ModelStartup.Loading("a.gguf", true),
+                        benchmarkDraft = report.withMeasurement(BackendMeasurement(backend, BenchmarkPhase.GENERATING,
+                            startedMillis = System.nanoTime() / 1_000_000)))
+                },
+                onStop = {
+                    stopped = true
+                    state.value = state.value.copy(modelStartup = ModelStartup.Ready, benchmarkDraft = null)
+                },
+                onChoose = { state.value = state.value.copy(manualBenchmarkChoice = it) })
+        } }
+        compose.onNodeWithContentDescription("Выбрать мощность CPU").assertIsSelected()
+        compose.onNodeWithContentDescription("Тестировать Vulkan").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(InferenceBackend.VULKAN, started) }
+        compose.onNodeWithContentDescription("Тестировать CPU").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Тестировать Vulkan").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Выбрать мощность OpenCL").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Остановить тест Vulkan").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Тестировать Vulkan").assertIsEnabled()
+        compose.onNodeWithContentDescription("Выбрать мощность OpenCL").assertIsSelected()
+        compose.onNodeWithContentDescription("Выбрать мощность CPU").assertIsNotSelected()
+        compose.onNodeWithText("Выбран: OpenCL").assertExists()
+        compose.runOnIdle { assertEquals(true, stopped); assertEquals(null, saved) }
+        compose.onNodeWithText("Готово").performClick()
+        compose.runOnIdle { assertEquals(InferenceBackend.OPENCL, saved) }
     }
 
     @Test fun gpuLabelUsesTheActualApiAndLayerCount() {
@@ -95,6 +141,7 @@ class InferenceSettingsInstrumentedTest {
 
     @Test fun computeInformationOpensFromItsOwnSettingsEntry() {
         var savedMode: ComputeMode? = null
+        var opened = false
         val mode = mutableStateOf(ComputeMode.AUTO)
         compose.setContent {
             MaterialTheme {
@@ -108,6 +155,7 @@ class InferenceSettingsInstrumentedTest {
                     dialogueModeEnabled = false, autoPlaybackEnabled = false, speechRate = 1f,
                     onDismiss = {}, onParamsChange = { _, _ -> error("Compute choice must not save a profile") },
                     onComputeModeChange = { savedMode = it; mode.value = it },
+                    onOpenPerformanceBenchmark = { opened = true },
                     onSmoothResponseChange = {}, onDialogueModeChange = {}, onAutoPlaybackChange = {},
                     onSpeechRateChange = {},
                     inferenceExecution = InferenceExecution(backend = InferenceBackend.CPU,
@@ -126,5 +174,9 @@ class InferenceSettingsInstrumentedTest {
         compose.onNode(hasText("CPU") and hasClickAction()).assertIsSelected()
         compose.onNode(hasText("Авто") and hasClickAction()).performClick()
         compose.runOnIdle { assertEquals(ComputeMode.AUTO, savedMode) }
+        compose.onNodeWithText("Тест при первом запуске").assertDoesNotExist()
+        compose.onNodeWithText("Выбран:", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Тестирование мощностей").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(true, opened) }
     }
 }

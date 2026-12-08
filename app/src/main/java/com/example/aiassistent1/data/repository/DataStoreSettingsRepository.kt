@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.aiassistent1.domain.interfaces.SettingsRepository
 import com.example.aiassistent1.data.model.GgufMetadataReader
+import com.example.aiassistent1.data.model.ModelFingerprint
 import com.example.aiassistent1.data.local.ChatDatabase
 import com.example.aiassistent1.domain.model.PerformanceBenchmark
 import com.example.aiassistent1.data.model.ModelMemoryGuard
@@ -58,6 +59,7 @@ class DataStoreSettingsRepository(
     private val memoryChanges: kotlinx.coroutines.flow.Flow<Long> = flowOf(0L),
     private val refreshMemory: () -> Unit = {},
     private val hadChatDatabaseAtStartup: Boolean = false,
+    private val modelsDirectory: () -> java.io.File? = { null },
 ) : SettingsRepository {
     constructor(context: Context, scope: CoroutineScope, memoryGuard: ModelMemoryGuard) : this(context.settingsStore, scope,
         java.io.File(context.noBackupFilesDir, "voice_profile.bin"),
@@ -77,6 +79,7 @@ class DataStoreSettingsRepository(
         memoryChanges = memoryGuard.changes,
         refreshMemory = memoryGuard::refresh,
         hadChatDatabaseAtStartup = context.getDatabasePath(ChatDatabase.FILE_NAME).isFile,
+        modelsDirectory = { context.getExternalFilesDir("models") },
     )
 
     private val appDestinationKey = stringPreferencesKey("last_app_destination")
@@ -107,6 +110,13 @@ class DataStoreSettingsRepository(
     private val calendarSelectedDateKey = stringPreferencesKey("calendar_selected_date")
     private val isFirstRunKey = booleanPreferencesKey("is_first_run")
     private val benchmarkKey = stringPreferencesKey("first_launch_performance")
+    private fun fingerprintKey(name: String) = stringPreferencesKey("model_fingerprint/$name")
+    private fun reportKey(hash: String) = stringPreferencesKey("model_benchmark/$hash")
+    private fun modeKey(hash: String) = stringPreferencesKey("model_compute_mode/$hash")
+
+    private fun Preferences.modelHash(name: String) = this[fingerprintKey(name)]?.substringAfterLast(':')
+    private fun Preferences.savedReport(hash: String) = this[reportKey(hash)]?.let(::readPerformanceBenchmark)
+        ?.takeIf { it.modelSha256 == hash && it.priority != null }
 
     private val voiceIdEnabledKey = booleanPreferencesKey("voice_id_enabled")
     private val voiceRevisionKey = androidx.datastore.preferences.core.longPreferencesKey("voice_id_revision")
@@ -408,8 +418,10 @@ class DataStoreSettingsRepository(
             )
         }
 
-    override suspend fun setSelectedModel(modelName: String) {
+    override suspend fun setSelectedModel(modelName: String, importedSha256: String?) {
+        val imported = importedSha256?.let { modelIdentity(modelName, cached = null, importedHash = it) }
         dataStore.edit { preferences ->
+            if (imported != null) preferences[fingerprintKey(modelName)] = imported.fingerprint
             preferences[selectedModelKey] = modelName
         }
     }
@@ -422,7 +434,11 @@ class DataStoreSettingsRepository(
     override fun refreshModelMemory() = refreshMemory()
 
     override suspend fun setComputeMode(mode: ComputeMode) {
-        dataStore.edit { it[computeModeKey] = mode.name }
+        dataStore.edit { preferences ->
+            val hash = preferences[selectedModelKey]?.let { preferences.modelHash(it) }
+            val key = if (hash != null && reportKey(hash) in preferences) modeKey(hash) else computeModeKey
+            preferences[key] = mode.name
+        }
     }
 
     private fun readComputeMode(preferences: Preferences): ComputeMode {
@@ -448,13 +464,17 @@ class DataStoreSettingsRepository(
             ?: legacyPrefix?.let { preferences[intPreferencesKey(it + name)] } ?: default
         fun floatValue(name: String, default: Float): Float = preferences[floatPreferencesKey(prefix + name)]
             ?: legacyPrefix?.let { preferences[floatPreferencesKey(it + name)] } ?: default
+        val hash = preferences.modelHash(modelName)
+        val priority = hash?.let { preferences.savedReport(it)?.priority }
+        val mode = if (hash != null && priority != null) preferences[modeKey(hash)] else null
         val common = defaults.copy(
             temperature = floatValue("temperature", defaults.temperature),
             topP = floatValue("topP", defaults.topP),
             topK = intValue("topK", defaults.topK),
             repeatPenalty = floatValue("repeatPenalty", defaults.repeatPenalty),
             gpuLayers = intValue("gpuLayers", defaults.gpuLayers),
-            computeMode = readComputeMode(preferences),
+            computeMode = ComputeMode.entries.firstOrNull { it.name == mode } ?: readComputeMode(preferences),
+            preferredGpu = priority?.takeUnless { it == InferenceBackend.CPU },
             cpuThreadsAuto = preferences[booleanPreferencesKey(prefix + "cpuThreadsAuto")] ?: defaults.cpuThreadsAuto,
             cpuThreads = preferences[intPreferencesKey(prefix + "cpuThreads")] ?: defaults.cpuThreads,
             trainedContextLength = readModelContextLength(modelName),
@@ -598,31 +618,78 @@ class DataStoreSettingsRepository(
         }
     }
 
+    private val PerformanceBenchmark.fingerprint get() = "$fileSize:$fileModified:$modelSha256"
+
+    private suspend fun modelIdentity(name: String, cached: String?, importedHash: String? = null) =
+        withContext(Dispatchers.IO) {
+            val file = modelsDirectory()?.let { GgufMetadataReader.resolveInDirectory(it, name) }
+                ?.takeIf { it.isFile && it.length() > 0 } ?: return@withContext null
+            val size = file.length()
+            val modified = file.lastModified()
+            val hash = importedHash ?: cached?.takeIf { it.startsWith("$size:$modified:") }
+                ?.substringAfterLast(':') ?: ModelFingerprint().read(file)
+            check(file.length() == size && file.lastModified() == modified) { "Файл модели изменился" }
+            PerformanceBenchmark(name, size, modified, modelSha256 = hash)
+        }
+
     override suspend fun openPerformanceBenchmark(): PerformanceBenchmark? {
-        val saved = dataStore.edit { preferences ->
+        val snapshot = dataStore.data.first()
+        val name = snapshot[selectedModelKey].orEmpty()
+        // Reading a large legacy GGUF must never hold a DataStore write transaction.
+        val model = if (name.isBlank()) null else modelIdentity(name, snapshot[fingerprintKey(name)])
+        var result: PerformanceBenchmark? = null
+        dataStore.edit { preferences ->
+            if (preferences[selectedModelKey].orEmpty() != name) return@edit
             if (preferences[isFirstRunKey] != false) {
-                // Earlier releases opened the chat database without setting their first-run flag.
                 if (!hadChatDatabaseAtStartup && preferences[benchmarkKey] == null) {
                     preferences[benchmarkKey] = PerformanceBenchmark().toStorage()
                 }
                 preferences[isFirstRunKey] = false
             }
-            val stored = preferences[benchmarkKey]
-            if (stored != null && computeModeKey !in preferences &&
-                preferences.asMap().keys.none { it.name.startsWith("model_params/") && it.name.endsWith("/computeMode") }) {
-                // Earlier completed tests stored their result without setting the shared preference.
-                readPerformanceBenchmark(stored).winner?.let { preferences[computeModeKey] = it.benchmarkMode().name }
+            if (model == null) {
+                if (name.isNotBlank()) preferences.remove(fingerprintKey(name))
+                if (preferences[benchmarkKey] != null) result = PerformanceBenchmark()
+                return@edit
+            }
+
+            val hash = model.modelSha256
+            preferences[fingerprintKey(name)] = model.fingerprint
+            val report = preferences.savedReport(hash)
+            if (report != null) {
+                result = report.copy(modelName = name, fileSize = model.fileSize, fileModified = model.fileModified)
+                return@edit
+            }
+
+            // A legacy report has no digest. Only migrate it for the exact recorded file stamp.
+            val old = preferences[benchmarkKey]?.let(::readPerformanceBenchmark)
+                ?.takeIf { it.modelName == name && it.fileSize == model.fileSize && it.fileModified == model.fileModified }
+            val winner = old?.winner
+            result = old?.copy(modelSha256 = hash, priority = winner) ?: model
+            if (winner != null) {
+                val explicitMode = computeModeKey in preferences || preferences.asMap().keys.any {
+                    it.name.startsWith("model_params/") && it.name.endsWith("/computeMode")
+                }
+                val mode = if (explicitMode) readComputeMode(preferences) else winner.benchmarkMode()
+                preferences[reportKey(hash)] = checkNotNull(result).toStorage()
+                preferences[modeKey(hash)] = mode.name
+                preferences.remove(benchmarkKey)
             }
         }
-        return saved[benchmarkKey]?.let(::readPerformanceBenchmark)
+        return result
     }
 
-    override suspend fun savePerformanceBenchmark(report: PerformanceBenchmark) {
+    override suspend fun confirmPerformanceBenchmark(report: PerformanceBenchmark) {
+        val priority = requireNotNull(report.priority)
+        require(report.measurements.any { it.backend == priority } && report.modelSha256.isNotBlank())
+        val current = modelIdentity(report.modelName, report.fingerprint)
+        check(current?.fingerprint == report.fingerprint) { "Файл модели изменился" }
         dataStore.edit { preferences ->
-            val saved = preferences[benchmarkKey] ?: return@edit
-            if (readPerformanceBenchmark(saved).winner != null) return@edit
-            preferences[benchmarkKey] = report.toStorage()
-            report.winner?.let { preferences[computeModeKey] = it.benchmarkMode().name }
+            check(preferences[selectedModelKey] == report.modelName &&
+                preferences[fingerprintKey(report.modelName)] == report.fingerprint) { "Выбранная модель изменилась" }
+            preferences[reportKey(report.modelSha256)] = report.toStorage()
+            preferences[modeKey(report.modelSha256)] = priority.benchmarkMode().name
+            val old = preferences[benchmarkKey]?.let(::readPerformanceBenchmark)
+            if (old?.modelName.isNullOrBlank() || old?.modelName == report.modelName) preferences.remove(benchmarkKey)
         }
     }
 
