@@ -15,6 +15,7 @@ import android.os.RemoteException
 import android.os.SharedMemory
 import android.system.OsConstants
 import com.example.aiassistent1.BuildConfig
+import com.example.aiassistent1.domain.interfaces.ModelWorkerStartDeclined
 import com.example.aiassistent1.domain.model.ComputeMode
 import com.example.aiassistent1.domain.model.GenerationParams
 import com.example.aiassistent1.domain.model.GenerationResult
@@ -43,7 +44,8 @@ private class NativeWorkerException(message: String, cause: Throwable) : Illegal
 /** Native calls run on the engine executor. Synchronous callbacks bound the output queue. */
 internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
     private val context = context.applicationContext
-    private val owner = UUID.randomUUID().toString()
+    @Volatile private var owner = UUID.randomUUID().toString()
+    private val bindingLock = Any()
     @Suppress("DEPRECATION")
     private val appRevision = this.context.packageManager.getPackageInfo(this.context.packageName, 0).lastUpdateTime
     private val preferences = this.context.getSharedPreferences("llm_gpu_compatibility", Context.MODE_PRIVATE)
@@ -55,6 +57,8 @@ internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
     override val requestMutex = processMutex
     @Volatile private var worker: ILlamaWorker? = null
     @Volatile private var connection: ServiceConnection? = null
+    @Volatile private var connecting: CountDownLatch? = null
+    @Volatile private var releasingForBackground = false
     var onWorkerLost: () -> Unit = {}
     @Volatile private var closed = false
     @Volatile private var cancelledAt = 0L
@@ -80,6 +84,7 @@ internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
     }
 
     override fun beginRequest() {
+        if (releasingForBackground) throw CancellationException()
         cancelledAt = 0L
         execute("begin")
     }
@@ -111,6 +116,8 @@ internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
             throw cancelled
         } catch (rejected: GpuExecutionException) {
             throw rejected
+        } catch (declined: ModelWorkerStartDeclined) {
+            throw declined
         } catch (failure: IllegalStateException) {
             discardGpuWorker()
             throw GpuExecutionException(failure.message ?: "Ошибка проверки устройства", failure)
@@ -174,6 +181,8 @@ internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
             return execute(operation, args, stream).also(::publish)
         } catch (cancelled: CancellationException) {
             throw cancelled
+        } catch (declined: ModelWorkerStartDeclined) {
+            throw declined
         } catch (failure: IllegalStateException) {
             if (params.gpuLayers == 0) throw failure
             val reason = failure.message ?: "Ошибка GPU"
@@ -191,6 +200,7 @@ internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
 
     /** A failed driver can leave backend globals half initialized; model_free is insufficient. */
     private fun discardGpuWorker() {
+        if (releasingForBackground) throw CancellationException()
         val remote = worker
         worker = null
         loaded = false
@@ -208,8 +218,7 @@ internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
                 try { remote.asBinder().unlinkToDeath(death, 0) } catch (_: NoSuchElementException) { }
             }
         }
-        connection?.let { try { context.unbindService(it) } catch (_: IllegalArgumentException) { } }
-        connection = null
+        unbind()
     }
 
     private fun publish(reply: Bundle) {
@@ -241,36 +250,56 @@ internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
 
     override fun cancel() {
         if (cancelledAt == 0L) cancelledAt = System.nanoTime()
+        connecting?.countDown()
         try { worker?.cancel(owner) } catch (_: RemoteException) { }
+    }
+
+    fun cancelForBackground() {
+        releasingForBackground = true
+        cancel()
     }
 
     override fun shutdown() {
         cancel()
         loaded = false
         lastGeneration = null
-        activeOwner.compareAndSet(owner, null)
+        val releasedOwner = owner
+        if (activeOwner.compareAndSet(releasedOwner, null)) residentPrivateBytes.set(0)
+        if (cleanup != null) return
         val remote = worker ?: return
         cleanup = cleanupExecutor.submit {
-            try { remote.execute(owner, "shutdown", Bundle(), null) } catch (_: RemoteException) { }
+            try { remote.execute(releasedOwner, "shutdown", Bundle(), null) } catch (_: RemoteException) { }
         }
     }
 
     override fun close() {
         closed = true
+        disconnect()
+    }
+
+    fun disconnect() {
         try {
             awaitCleanup()
         } finally {
-            connection?.let { try { context.unbindService(it) } catch (_: IllegalArgumentException) { } }
-            connection = null
-            worker = null
+            unbind()
+            // A cached service may be rebound before an old one-way cancel is delivered.
+            owner = UUID.randomUUID().toString()
+            releasingForBackground = false
         }
+    }
+
+    private fun unbind() {
+        val previous = synchronized(bindingLock) {
+            connection.also { connection = null; worker = null }
+        }
+        if (previous != null) try { context.unbindService(previous) } catch (_: IllegalArgumentException) { }
     }
 
     private fun awaitCleanup() {
         try {
             cleanup?.get(15, TimeUnit.SECONDS)
         } catch (_: TimeoutException) {
-            try { worker?.abort(owner) } catch (_: RemoteException) { }
+            if (!releasingForBackground) try { worker?.abort(owner) } catch (_: RemoteException) { }
             worker = null
         } finally {
             cleanup = null
@@ -283,16 +312,19 @@ internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
         check(Looper.myLooper() != Looper.getMainLooper()) { "Native inference must run off the main thread" }
         check(!closed) { "Движок закрыт" }
         awaitCleanup()
+        if (releasingForBackground) throw CancellationException()
         val remote = connect()
-        if (activeOwner.getAndSet(owner) != owner) loaded = false
+        if (releasingForBackground) throw CancellationException()
+        val sessionOwner = owner
+        if (activeOwner.getAndSet(sessionOwner) != sessionOwner) loaded = false
         val heartbeat = AtomicLong(System.nanoTime())
         val watchdog = watchdogExecutor.scheduleAtFixedRate({
             val now = System.nanoTime()
             val cancelled = cancelledAt
             val gpuOperation = operation == "gpu" || operation == "gpuInfo" || params.gpuLayers != 0
-            val expired = if (cancelled != 0L) now - cancelled > TimeUnit.SECONDS.toNanos(10)
+            val expired = if (cancelled != 0L) !releasingForBackground && now - cancelled > TimeUnit.SECONDS.toNanos(10)
                 else gpuOperation && now - heartbeat.get() > TimeUnit.MINUTES.toNanos(5)
-            if (expired) try { remote.abort(owner) } catch (_: RemoteException) { }
+            if (expired) try { remote.abort(sessionOwner) } catch (_: RemoteException) { }
         }, 1, 1, TimeUnit.SECONDS)
         val callback = stream?.let {
             object : ILlamaStream.Stub() {
@@ -303,7 +335,7 @@ internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
             }
         }
         try {
-            val reply = remote.execute(owner, operation, arguments, callback)
+            val reply = remote.execute(sessionOwner, operation, arguments, callback)
             workerPid = reply.getInt("pid")
             residentPrivateBytes.set(reply.getLong("privateDirtyBytes"))
             if (cancelledAt != 0L) throw CancellationException("Генерация остановлена")
@@ -333,35 +365,45 @@ internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
     private fun connect(): ILlamaWorker {
         worker?.takeIf { it.asBinder().isBinderAlive }?.let { return it }
         val ready = CountDownLatch(1)
-        connection?.let { try { context.unbindService(it) } catch (_: IllegalArgumentException) { } }
+        unbind()
         val newConnection = object : ServiceConnection {
             override fun onServiceConnected(name: ComponentName, service: IBinder) {
-                if (!closed && connection === this) worker = ILlamaWorker.Stub.asInterface(service)
+                synchronized(bindingLock) {
+                    if (!closed && connection === this) worker = ILlamaWorker.Stub.asInterface(service)
+                }
                 ready.countDown()
             }
             override fun onServiceDisconnected(name: ComponentName) {
-                if (connection === this) {
-                    worker = null
-                    loaded = false
-                    residentPrivateBytes.set(0)
-                    onWorkerLost()
+                synchronized(bindingLock) {
+                    if (connection === this) {
+                        worker = null
+                        loaded = false
+                        residentPrivateBytes.set(0)
+                        onWorkerLost()
+                    }
                 }
+                ready.countDown()
             }
             override fun onBindingDied(name: ComponentName) = onServiceDisconnected(name)
             override fun onNullBinding(name: ComponentName) { ready.countDown() }
         }
-        connection = newConnection
-        val intent = Intent(context, LlamaWorkerService::class.java)
-        var bound = false
-        repeat(3) { attempt ->
-            if (!bound) {
-                bound = context.bindService(intent, newConnection, Context.BIND_AUTO_CREATE)
-                if (!bound && attempt < 2) Thread.sleep(250L * (attempt + 1))
+        connecting = ready
+        try {
+            if (cancelledAt != 0L) throw CancellationException()
+            connection = newConnection
+            val intent = Intent(context, LlamaWorkerService::class.java)
+            if (!context.bindService(intent, newConnection, Context.BIND_AUTO_CREATE)) {
+                throw ModelWorkerStartDeclined()
             }
+            check(ready.await(15, TimeUnit.SECONDS)) { "Рабочий процесс модели не подключился" }
+            if (cancelledAt != 0L) throw CancellationException()
+            return checkNotNull(worker) { "Рабочий процесс модели недоступен" }
+        } catch (failure: Exception) {
+            unbind()
+            throw failure
+        } finally {
+            connecting = null
         }
-        check(bound) { "Android не запустил рабочий процесс модели. Повторите запуск чуть позже." }
-        check(ready.await(15, TimeUnit.SECONDS)) { "Рабочий процесс модели не подключился" }
-        return checkNotNull(worker) { "Рабочий процесс модели недоступен" }
     }
 
     private fun arguments() = Bundle().apply {

@@ -20,6 +20,9 @@ import com.example.aiassistent1.domain.model.GenerationEvent
 private val emptyAutomaticState = MutableStateFlow<AutomaticGenerationState?>(null).asStateFlow()
 private val emptyExecutionState = MutableStateFlow(InferenceExecution()).asStateFlow()
 
+/** Android declined a service binding. This says nothing about the GGUF or GPU. */
+class ModelWorkerStartDeclined : IllegalStateException("Система пока не разрешает запуск ИИ. Попробуйте позже.")
+
 interface LLMEngine : AutoCloseable {
     val state: StateFlow<ModelState>
     val isModelReady: Boolean get() = state.value == ModelState.Ready
@@ -57,6 +60,9 @@ interface LLMEngine : AutoCloseable {
 
     /** Releases the model while keeping this engine available for another load. */
     fun unload()
+
+    /** Cancel an interrupted startup and wait for native cleanup and service detachment. */
+    suspend fun releaseForBackground() = unload()
 
     /** Permanently releases the model and execution resources. Repeated calls are safe. */
     override fun close()

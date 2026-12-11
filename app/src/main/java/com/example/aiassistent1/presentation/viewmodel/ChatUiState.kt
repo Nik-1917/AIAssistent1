@@ -23,7 +23,8 @@ enum class ModelAvailability {
 
 sealed interface ModelStartup {
     data object Idle : ModelStartup
-    data class Loading(val fileName: String, val forBenchmark: Boolean = false) : ModelStartup
+    data class Loading(val fileName: String, val forBenchmark: Boolean = false, val waitingForWorker: Boolean = false) : ModelStartup
+    data object StartDeclined : ModelStartup
     data class Failed(val message: String) : ModelStartup
     data object Ready : ModelStartup
 }

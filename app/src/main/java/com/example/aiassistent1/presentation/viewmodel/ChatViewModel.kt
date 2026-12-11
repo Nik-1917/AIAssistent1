@@ -7,6 +7,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Log
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.example.aiassistent1.calendar.core.domain.SearchCalendarEventsUseCase
 import com.example.aiassistent1.calendar.core.domain.ObserveCalendarEventsByIdUseCase
@@ -93,6 +94,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 class ChatViewModel(
+    savedState: SavedStateHandle,
     private val context: Context,
     private val chatRepository: ChatRepository,
     private val sendMessage: SendMessageUseCase,
@@ -171,7 +173,9 @@ class ChatViewModel(
     private var paramsJob: Job? = null
     private val modelParamsWrites = Mutex()
     private val modelFilesMutex = Mutex()
-    private var modelStartJob: Job? = null
+    private val modelStartup = ModelStartupController(
+        viewModelScope, mutableUiState, savedState, ::loadModelOnce, ::releaseBackgroundModel, ::onModelStartupFinished,
+    )
     private var benchmarkJob: Job? = null
     private var compatibleBackends: List<InferenceBackend>? = null
     private var benchmarkCompatibilityJob: Job? = null
@@ -463,7 +467,18 @@ class ChatViewModel(
         modelParamsController.applyWhenIdle(uiState.value, summarizing)
     }
 
-    fun refreshModelStatus() {
+    private fun onModelStartupFinished() {
+        applyCurrentModelParamsIfIdle()
+        if (uiState.value.benchmarkReport?.compatibilityChecked == false) checkBenchmarkCompatibility()
+    }
+
+    fun onAppForegrounded() {
+        refreshModelStatus()
+        modelStartup.onForegrounded()
+        if (uiState.value.benchmarkReport?.compatibilityChecked == false) checkBenchmarkCompatibility()
+    }
+
+    private fun refreshModelStatus() {
         if (uiState.value.modelStartup == ModelStartup.Ready && !uiState.value.isProcessing &&
             !llmEngine.isModelReady) {
             mutableUiState.update { it.copy(modelStartup = ModelStartup.Idle) }
@@ -491,6 +506,8 @@ class ChatViewModel(
 
     fun startModel() = launchModelStartup(runBenchmark = false)
 
+    fun cancelModelWait() = modelStartup.cancelWait()
+
     fun startPerformanceBenchmark() = launchModelStartup(runBenchmark = true)
 
     fun testBackend(backend: InferenceBackend) = launchModelStartup(runBenchmark = true, only = backend)
@@ -501,7 +518,7 @@ class ChatViewModel(
 
     private fun launchModelStartup(runBenchmark: Boolean, only: InferenceBackend? = null) {
         val state = uiState.value
-        if (!state.benchmarkResolved || modelStartJob?.isActive == true || state.isProcessing ||
+        if (!state.benchmarkResolved || state.modelStartup is ModelStartup.Loading || state.isProcessing ||
             state.modelState is ModelState.Importing || state.selectedModel.isBlank()) return
         if (runBenchmark) {
             val report = state.benchmarkReport ?: return
@@ -511,46 +528,32 @@ class ChatViewModel(
                 return
             }
         } else if (readyForModelRequest()) return
-        mutableUiState.update { it.copy(modelStartup = ModelStartup.Loading(state.selectedModel, runBenchmark)) }
-        modelStartJob = viewModelScope.launch {
-            var session: GenerationForegroundService.Session? = null
-            try {
-                session = GenerationForegroundService.acquire(context, GenerationForegroundService.Kind.Generation)
-                session.awaitReady()
-                modelFilesMutex.withLock {
-                    val name = settingsRepository.selectedModel.first { it != null }.orEmpty()
-                    check(name.isNotBlank()) { "Выберите файл модели GGUF" }
-                    if (runBenchmark) {
-                        check(name == state.selectedModel && llmEngine.isModelReady)
-                        runBenchmarkTrial(requireNotNull(state.benchmarkReport), only)
-                    }
-                    // Each trial releases its allocation, so the same startup path restores the saved mode.
-                    val settings = readRequestParams(name, state.modelProfile)
-                    // No prompt exists yet. Allocate the weights and a small usable context.
-                    // Each real request applies its own profile and can resize the context.
-                    modelParamsController.applyForRequest(settings.copy(
-                        automaticMemory = true, contextSize = GenerationParams.MIN_CONTEXT_SIZE,
-                        maxTokens = AutomaticContextPolicy.MINIMUM_ANSWER,
-                        batchSizeAuto = false, batchSize = AutomaticContextPolicy.MINIMUM_BATCH,
-                    ))
-                    llmEngine.ensureLoaded().getOrThrow()
-                    check(llmEngine.isModelReady) { "Рабочий процесс модели завершился. Повторите запуск." }
-                    mutableUiState.update { it.copy(modelStartup = ModelStartup.Ready) }
+        modelStartup.start(ModelStartup.Loading(state.selectedModel, runBenchmark), only)
+    }
+
+    private suspend fun loadModelOnce(name: String, runBenchmark: Boolean, only: InferenceBackend?) {
+        val session = GenerationForegroundService.acquire(context, GenerationForegroundService.Kind.Generation)
+        try {
+            session.awaitReady()
+            modelFilesMutex.withLock {
+                if (settingsRepository.selectedModel.first { it != null } != name) throw CancellationException()
+                val state = uiState.value
+                if (runBenchmark) {
+                    check(llmEngine.isModelReady)
+                    runBenchmarkTrial(requireNotNull(state.benchmarkReport), only)
                 }
-            } catch (cancelled: CancellationException) {
-                mutableUiState.update { it.copy(modelStartup = ModelStartup.Idle) }
-                throw cancelled
-            } catch (error: Exception) {
-                val message = if (runBenchmark && uiState.value.needsPerformanceBenchmark)
-                    "Тест не завершён. Повторите проверку или выберите другую модель."
-                    else error.userMessage()
-                mutableUiState.update {
-                    it.copy(modelStartup = ModelStartup.Failed(message))
-                }
-            } finally {
-                session?.close()
-                applyCurrentModelParamsIfIdle()
+                // A trial releases its allocation. Restore the saved mode with a small startup context.
+                val settings = readRequestParams(name, state.modelProfile)
+                modelParamsController.applyForRequest(settings.copy(
+                    automaticMemory = true, contextSize = GenerationParams.MIN_CONTEXT_SIZE,
+                    maxTokens = AutomaticContextPolicy.MINIMUM_ANSWER,
+                    batchSizeAuto = false, batchSize = AutomaticContextPolicy.MINIMUM_BATCH,
+                ))
+                llmEngine.ensureLoaded().getOrThrow()
+                check(llmEngine.isModelReady) { "Рабочий процесс модели завершился. Повторите запуск." }
             }
+        } finally {
+            session.close()
         }
     }
 
@@ -595,9 +598,12 @@ class ChatViewModel(
         val state = uiState.value
         val pending = state.benchmarkReport ?: return
         val previous = state.performanceBenchmark ?: pending
-        if (pending.measurements.isNotEmpty() || benchmarkCompatibilityJob?.isActive == true) return
+        // Probing also binds :llm. A return to the idle dialog must not start a worker on its own.
+        if (modelStartup.backgrounded || !readyForModelRequest() || pending.measurements.isNotEmpty() ||
+            benchmarkCompatibilityJob?.isActive == true) return
         mutableUiState.update { it.copy(benchmarkDraft = pending.copy(compatibilityChecked = false)) }
         benchmarkCompatibilityJob = viewModelScope.launch {
+            modelStartup.awaitRelease()
             val backends = try {
                 benchmarkMutex.withLock { llmEngine.availableBenchmarkBackends() }
             } catch (cancelled: CancellationException) {
@@ -798,10 +804,16 @@ class ChatViewModel(
             return
         }
 
+        val stateBeforeCheck = mutableUiState.value
         mutableUiState.update { it.copy(modelAvailability = ModelAvailability.Checking) }
         viewModelScope.launch(Dispatchers.IO) {
             val privateFile = File(context.getExternalFilesDir("models"), fileName)
             val privateExists = privateFile.exists() && privateFile.length() > 0
+            if (!privateExists && (stateBeforeCheck.selectedModel != fileName ||
+                    stateBeforeCheck.modelAvailability != ModelAvailability.Missing)
+            ) {
+                Log.w(TAG, "Selected model file is missing; model dialogs remain hidden")
+            }
             mutableUiState.update {
                 if (it.selectedModel != fileName) it else it.copy(
                     modelAvailability = if (privateExists) {
@@ -1326,6 +1338,7 @@ class ChatViewModel(
     }
 
     private suspend fun unloadActiveModel() {
+        modelStartup.forgetSelection()
         mutableUiState.update { it.copy(modelStartup = ModelStartup.Idle) }
         val previousGeneration = generationJob
         stopGeneration(resumeDialogue = false)
@@ -1525,6 +1538,18 @@ class ChatViewModel(
     fun onAppBackgrounded(isChangingConfigurations: Boolean) {
         if (!isChangingConfigurations) {
             inputDraftController.retryStorage()
+            modelStartup.onBackgrounded()
+        }
+    }
+
+    private suspend fun releaseBackgroundModel() {
+        benchmarkCompatibilityJob?.cancel()
+        try {
+            llmEngine.releaseForBackground()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Log.w(TAG, "Не удалось завершить выгрузку модели при сворачивании", error)
         }
     }
 
@@ -2472,7 +2497,7 @@ class ChatViewModel(
             llmEngine.state.collect { modelState ->
                 mutableUiState.update { current ->
                     val startup = when {
-                        current.modelStartup is ModelStartup.Loading -> current.modelStartup
+                        current.modelStartup is ModelStartup.Loading || modelStartup.releasing -> current.modelStartup
                         modelState == ModelState.Ready && llmEngine.isModelReady -> ModelStartup.Ready
                         modelState is ModelState.Error -> ModelStartup.Failed(modelState.message)
                         modelState == ModelState.Unloaded && current.modelStartup == ModelStartup.Ready -> ModelStartup.Idle

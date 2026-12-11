@@ -29,13 +29,34 @@ import org.junit.Test
 class ModelStartupDialogTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun systemRefusalOffersCancellationThenManualRetry() {
+        val state = mutableStateOf(ChatUiState(selectedModel = "model.gguf", modelAvailability = ModelAvailability.Available,
+            modelStartup = ModelStartup.Loading("model.gguf", waitingForWorker = true)))
+        var cancelled = 0
+        var starts = 0
+        compose.setContent {
+            MaterialTheme {
+                ModelStartupDialog(state.value, onStart = { starts++ }, onSelect = {}, onDelete = {}, onImport = {},
+                    onCancelWait = { cancelled++; state.value = state.value.copy(modelStartup = ModelStartup.Idle) })
+            }
+        }
+        compose.onNodeWithText("Ожидание запуска ИИ…").assertIsDisplayed()
+        compose.onNodeWithText("Запустить").assertDoesNotExist()
+        compose.onNodeWithText("Отменить").performClick()
+        compose.onNodeWithText("Запустить").assertIsDisplayed()
+        compose.runOnIdle { state.value = state.value.copy(modelStartup = ModelStartup.StartDeclined) }
+        compose.onNodeWithText("Система пока не разрешает запуск ИИ. Попробуйте позже.").assertIsDisplayed()
+        compose.onNodeWithText("Запустить").performClick()
+        compose.runOnIdle { assertEquals(1, cancelled); assertEquals(1, starts) }
+    }
+
     @Test fun selectedModelStartsOnceAndOnlyReadinessClosesTheDialog() {
         val model = StoredModel("calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf", 639_442_784L)
         val other = StoredModel("Other-1.5B.GGUF", 1_500_000_000L)
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val modelLabel = "Qwen3-06B ${Formatter.formatShortFileSize(context, model.sizeBytes)}"
         val otherLabel = "Other-1.5B ${Formatter.formatShortFileSize(context, other.sizeBytes)}"
-        val state = mutableStateOf(ChatUiState(modelAvailability = ModelAvailability.Missing,
+        val state = mutableStateOf(ChatUiState(modelAvailability = ModelAvailability.Available,
             availableModels = listOf(other, model)))
         var starts = 0
         compose.setContent {

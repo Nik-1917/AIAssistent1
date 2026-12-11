@@ -57,13 +57,18 @@ internal fun ModelStartupDialog(
     onSelect: (String) -> Unit,
     onDelete: (String) -> Unit,
     onImport: () -> Unit,
+    onCancelWait: () -> Unit = {},
 ) {
     val startup = state.modelStartup
-    var dismissed by rememberSaveable(startup, state.selectedModel, state.modelStartupDialogRequestId) {
+    val loading = startup as? ModelStartup.Loading
+    val waiting = loading?.waitingForWorker == true && state.modelState != ModelState.Loading
+    val dialogState = loading?.copy(waitingForWorker = false) ?: startup
+    var dismissed by rememberSaveable(dialogState, state.selectedModel, state.modelStartupDialogRequestId) {
         mutableStateOf(false)
     }
-    if (startup == ModelStartup.Ready || state.isProcessing || dismissed) return
-    val loading = startup as? ModelStartup.Loading
+    if (startup == ModelStartup.Ready || state.isProcessing || dismissed ||
+        state.modelAvailability != ModelAvailability.Available
+    ) return
     val importing = state.modelState as? ModelState.Importing
     val modelLabel = startupModelLabel(LocalContext.current, loading?.fileName ?: state.selectedModel, state.availableModels)
     var choosing by rememberSaveable { mutableStateOf(false) }
@@ -88,7 +93,11 @@ internal fun ModelStartupDialog(
                         progress = { importing.progress }, modifier = Modifier.fillMaxWidth(),
                     )
                     else -> {
-                        Text("Первый запуск может занять до минуты.")
+                        Text(when {
+                            waiting -> "Ожидание запуска ИИ…"
+                            startup == ModelStartup.StartDeclined -> "Система пока не разрешает запуск ИИ. Попробуйте позже."
+                            else -> "Первый запуск может занять до минуты."
+                        })
                         if (modelLabel.isNotBlank()) {
                             Text(
                                 "Выбрана модель - $modelLabel",
@@ -106,7 +115,13 @@ internal fun ModelStartupDialog(
             }
         },
         confirmButton = {
-            if (loading != null) {
+            if (waiting) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    LinearProgressIndicator(modifier = Modifier.weight(1f))
+                    TextButton(onClick = onCancelWait) { Text("Отменить") }
+                }
+            } else if (loading != null) {
                 val actionHeight = with(LocalDensity.current) { actionRowHeightPx.toDp() }.coerceAtLeast(48.dp)
                 Box(
                     modifier = Modifier.fillMaxWidth().heightIn(min = actionHeight),
@@ -140,7 +155,7 @@ internal fun ModelStartupDialog(
                     Button(
                         modifier = Modifier.weight(1f, fill = false).heightIn(min = 48.dp),
                         enabled = state.modelAvailability != ModelAvailability.Checking,
-                        onClick = { if (state.modelAvailability == ModelAvailability.Available) onStart() else choosing = true },
+                        onClick = { if (state.selectedModel.isNotBlank()) onStart() else choosing = true },
                         contentPadding = actionPadding,
                     ) {
                         Text("Запустить", maxLines = 1, autoSize = actionLabelSize)

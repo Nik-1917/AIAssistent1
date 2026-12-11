@@ -2,6 +2,7 @@ package com.example.aiassistent1.data.engine
 
 import com.example.aiassistent1.domain.interfaces.LLMEngine
 import com.example.aiassistent1.domain.interfaces.ModelProvider
+import com.example.aiassistent1.domain.interfaces.ModelWorkerStartDeclined
 import com.example.aiassistent1.data.model.GgufMetadataReader
 import com.example.aiassistent1.data.model.ModelFileStamp
 import com.example.aiassistent1.data.model.ModelMemoryGuard
@@ -44,6 +45,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.channels.trySendBlocking
@@ -114,10 +116,10 @@ class LlamatikEngine internal constructor(
     override suspend fun ensureLoaded(): Result<Unit> = modelMutex.withLock {
         if (closed) return Result.failure(IllegalStateException("Движок закрыт"))
         withContext(engineDispatcher) {
+            val request = currentCoroutineContext()
             runCatching {
                 val file = File(modelProvider.getModelPath().getOrThrow())
                 val trained = GgufMetadataReader.readContextLength(file)
-                val request = currentCoroutineContext()
                 val cancellation = cancellationEpoch.get()
                 synchronized(lifecycleLock) {
                     check(!closed) { "Движок закрыт" }
@@ -151,7 +153,10 @@ class LlamatikEngine internal constructor(
                             checkCancellation(cancellation)
                             val effective = selected.boundedForRuntime(trained, loadedMemoryLimit)
                             applyRuntimeParams(effective)
-                            check(runtime.load(file.path)) { "Не удалось загрузить модель" }
+                            val loaded = runtime.load(file.path)
+                            request.ensureActive()
+                            checkCancellation(cancellation)
+                            check(loaded) { "Не удалось загрузить модель" }
                             check(!closed) { "Движок закрыт" }
                             loadedConfiguration = NativeConfiguration(effective, processorCount)
                             loadedModel = ModelFileStamp(file)
@@ -161,7 +166,8 @@ class LlamatikEngine internal constructor(
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (failure: Exception) {
-                            if (closed || selected.inferenceBackend == InferenceBackend.CPU) throw failure
+                            if (closed || failure is ModelWorkerStartDeclined ||
+                                selected.inferenceBackend == InferenceBackend.CPU) throw failure
                             request.ensureActive()
                             checkCancellation(cancellation)
                             attempts.reject(selected.inferenceBackend, failure.toUserMessage())
@@ -173,7 +179,10 @@ class LlamatikEngine internal constructor(
                 synchronized(lifecycleLock) {
                     if (!closed) {
                         releaseModel()
-                        mutableState.value = ModelState.Error(error.toUserMessage())
+                        if (error !is CancellationException && error !is ModelWorkerStartDeclined &&
+                            request.isActive) {
+                            mutableState.value = ModelState.Error(error.toUserMessage())
+                        }
                     }
                 }
             }
@@ -999,6 +1008,25 @@ class LlamatikEngine internal constructor(
                 if (!closed) executor.execute { synchronized(lifecycleLock) { if (!closed) releaseModel() } }
             }
         } else synchronized(lifecycleLock) { if (!closed) releaseModel() }
+    }
+
+    override suspend fun releaseForBackground() {
+        if (closed) return
+        // Signal before waiting for the executor. A blocking Binder load can own both locks.
+        cancellationEpoch.incrementAndGet()
+        if (runtime is RemoteLlamaRuntime) runtime.cancelForBackground() else runtime.cancel()
+        modelMutex.withLock {
+            if (closed) return
+            withContext(engineDispatcher) {
+                synchronized(lifecycleLock) {
+                    if (!closed) {
+                        try { releaseModel() } finally {
+                            if (runtime is RemoteLlamaRuntime) runtime.disconnect()
+                        }
+                    }
+                }
+            }
+        }
     }
 
     override fun close() {

@@ -1,6 +1,7 @@
 package com.example.aiassistent1.data.engine
 
 import com.example.aiassistent1.domain.interfaces.ModelProvider
+import com.example.aiassistent1.domain.interfaces.ModelWorkerStartDeclined
 import com.example.aiassistent1.domain.model.GenerationParams
 import com.example.aiassistent1.domain.model.ModelState
 import com.llamatik.library.platform.GenStream
@@ -15,6 +16,42 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LlamatikEngineLifecycleTest {
+    @Test
+    fun `background release signals a blocking load and never publishes a late success or failure`() = runBlocking {
+        val entered = CountDownLatch(1)
+        val cancelled = CountDownLatch(1)
+        val runtime = object : FakeRuntime() {
+            override fun load(path: String): Boolean {
+                entered.countDown()
+                check(cancelled.await(5, TimeUnit.SECONDS))
+                return true
+            }
+            override fun cancel() { super.cancel(); cancelled.countDown() }
+        }
+        val engine = LlamatikEngine(provider { "model.gguf" }, GenerationParams(), Executors.newSingleThreadExecutor(), runtime)
+        try {
+            val previous = async(Dispatchers.Default) { engine.ensureLoaded() }
+            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            engine.releaseForBackground()
+            assertTrue(previous.await().exceptionOrNull() is kotlinx.coroutines.CancellationException)
+            assertEquals(ModelState.Unloaded, engine.state.value)
+            engine.ensureLoaded().getOrThrow()
+            assertTrue(engine.isModelReady)
+        } finally { cancelled.countDown(); engine.close() }
+    }
+
+    @Test
+    fun `declined binding leaves engine unloaded and preserves typed reason`() = runBlocking {
+        val runtime = object : FakeRuntime() {
+            override fun load(path: String): Boolean = throw ModelWorkerStartDeclined()
+        }
+        val engine = LlamatikEngine(provider { "model.gguf" }, GenerationParams(), Executors.newSingleThreadExecutor(), runtime)
+        try {
+            assertTrue(engine.ensureLoaded().exceptionOrNull() is ModelWorkerStartDeclined)
+            assertEquals(ModelState.Unloaded, engine.state.value)
+        } finally { engine.close() }
+    }
+
     @Test
     fun `unload preserves executor and supports model and summary reloads`() = runBlocking {
         val executor = Executors.newSingleThreadExecutor()
@@ -134,7 +171,7 @@ class LlamatikEngineLifecycleTest {
         override suspend fun getModelPath(): Result<String> = Result.success(path())
     }
 
-    private class FakeRuntime : LlamaRuntime {
+    private open class FakeRuntime : LlamaRuntime {
         val paths = mutableListOf<String>()
         val params = mutableListOf<GenerationParams>()
         var cancels = 0

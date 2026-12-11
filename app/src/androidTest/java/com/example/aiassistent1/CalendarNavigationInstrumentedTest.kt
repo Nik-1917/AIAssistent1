@@ -15,16 +15,19 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
+import com.example.aiassistent1.data.engine.RemoteLlamaRuntime
 import com.example.aiassistent1.di.AppModule
 import com.example.aiassistent1.domain.model.AppDestination
 import com.example.aiassistent1.domain.model.AppNavigationState
 import com.example.aiassistent1.domain.model.ChatMessage
 import com.example.aiassistent1.domain.model.ChatScrollPosition
 import com.example.aiassistent1.domain.model.MessageRole
+import com.example.aiassistent1.domain.model.ModelState
 import com.example.aiassistent1.presentation.viewmodel.ChatViewModel
 import com.example.aiassistent1.presentation.viewmodel.ModelAvailability
 import com.example.aiassistent1.presentation.viewmodel.ModelStartup
@@ -32,6 +35,7 @@ import java.io.File
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
@@ -143,26 +147,24 @@ class CalendarNavigationInstrumentedTest {
         }
     }
 
-    private fun startModel(afterForcedDeath: Boolean = false) {
-        val retryUntil = if (afterForcedDeath) SystemClock.elapsedRealtime() + 360_000 else 0L
-        while (true) {
-            click("Запустить")
-            await("загрузка GGUF", 180_000) {
-                vm.uiState.value.modelStartup.let { it == ModelStartup.Ready || it is ModelStartup.Failed }
+    private fun startModel() {
+        click("Запустить")
+        awaitReady()
+    }
+
+    private fun awaitReady() {
+        var sawWaitingDialog = false
+        await("загрузка выбранной модели", 600_000) {
+            val startup = vm.uiState.value.modelStartup
+            if (!sawWaitingDialog && startup is ModelStartup.Loading && startup.waitingForWorker &&
+                visible("Ожидание запуска ИИ…") && visible("Отменить")) {
+                sawWaitingDialog = true
+                Log.i("ModelStartupTest", "Worker temporarily unavailable: waiting dialog and cancel action displayed")
             }
-            val result = vm.uiState.value.modelStartup
-            if (result is ModelStartup.Failed && result.message.startsWith("Android не запустил рабочий процесс модели") &&
-                SystemClock.elapsedRealtime() < retryUntil) {
-                // MIUI can temporarily refuse to start a process after repeated forced deaths.
-                await("ошибка и кнопка повтора") { visible(result.message) && visible("Запустить") }
-                Log.i("ModelStartupTest", "Android declined the worker restart; retrying after 30s")
-                SystemClock.sleep(30_000)
-                continue
-            }
-            assertEquals(ModelStartup.Ready, result)
-            break
+            startup == ModelStartup.Ready || startup is ModelStartup.Failed || startup == ModelStartup.StartDeclined
         }
-        await("закрытие диалога") { !visible("Запустить") && !visible("Выбрать модель") }
+        assertEquals(ModelStartup.Ready, vm.uiState.value.modelStartup)
+        await("закрытие окна запуска") { !visible("ИИ не запущен") }
         val actual = vm.inferenceExecution.value
         assertNotNull(actual.backend)
         Log.i("ModelStartupTest", "Ready ${actual.modelName} ${actual.backend} ${actual.offloadedLayers}/${actual.totalLayers} init=${actual.initializationMillis}")
@@ -234,6 +236,7 @@ class CalendarNavigationInstrumentedTest {
     @Test fun calendarPageSurvivesActivityRecreation() {
         openPage(AppNavigationState(AppDestination.CALENDAR, isCalendarMode = true))
         startModel()
+        val pid = workerPid()
         val previous = activity
         instrumentation.runOnMainSync { previous.recreate() }
         await("пересозданный календарь") {
@@ -242,28 +245,76 @@ class CalendarNavigationInstrumentedTest {
         }
         activity = requireNotNull(resumedActivity())
         instrumentation.runOnMainSync { assertSame(vm, ViewModelProvider(activity)[ChatViewModel::class.java]) }
+        assertEquals(ModelStartup.Ready, vm.uiState.value.modelStartup)
+        assertEquals(pid, workerPid())
         click("Вернуться в чат")
         await("кнопка календаря") { visible("Открыть календарь") }
     }
 
-    @Test fun backgroundKeepsModelAndRemovingTaskReleasesIt() {
+    @Suppress("DEPRECATION")
+    private fun workerDetached() = app.getSystemService(ActivityManager::class.java).getRunningServices(Int.MAX_VALUE)
+        .none { it.service.className.endsWith(".LlamaWorkerService") }
+
+    @Test fun backgroundReleasesReadyModelAndReturnAllowsManualStart() {
         openPage(AppNavigationState(AppDestination.CALENDAR, isCalendarMode = true))
         startModel()
-        val pid = workerPid()
         instrumentation.runOnMainSync { assertTrue(activity.moveTaskToBack(true)) }
-        await("сворачивание") { activity.lifecycle.currentState == Lifecycle.State.CREATED }
-        launchApp()
-        await("возврат из фона") { resumedActivity() === activity && visible("Вернуться в чат") }
-        assertEquals(pid, workerPid())
-        assertEquals(ModelStartup.Ready, vm.uiState.value.modelStartup)
-        instrumentation.runOnMainSync { activity.finishAndRemoveTask() }
-        @Suppress("DEPRECATION")
-        await("освобождение рабочего сервиса после удаления задачи") {
-            activity.isDestroyed && app.getSystemService(ActivityManager::class.java).getRunningServices(Int.MAX_VALUE)
-                .none { it.service.className.endsWith(".LlamaWorkerService") }
+        await("выгрузка модели в фоне") {
+            activity.lifecycle.currentState == Lifecycle.State.CREATED && workerDetached() &&
+                vm.uiState.value.modelStartup == ModelStartup.Idle
         }
+        launchApp()
+        await("возврат на тот же экран") { resumedActivity() === activity && visible("Запустить") }
+        assertEquals(AppDestination.CALENDAR, vm.uiState.value.navigationState?.destination)
+        assertEquals(ModelStartup.Idle, vm.uiState.value.modelStartup)
+        startModel()
+        instrumentation.runOnMainSync { activity.finishAndRemoveTask() }
+        await("освобождение сервиса после удаления задачи") { activity.isDestroyed && workerDetached() }
         openPage(AppNavigationState(AppDestination.CALENDAR, isCalendarMode = true))
         assertEquals(ModelStartup.Idle, vm.uiState.value.modelStartup)
+    }
+
+    @Test fun switchingAwayDuringStartupResumesWithoutAnotherTap() {
+        openPage(AppNavigationState(AppDestination.CHAT, isCalendarMode = false))
+        // Hold the real engine queue so even a tiny fixture cannot finish before Android delivers ON_STOP.
+        val queue = RemoteLlamaRuntime(app).requestMutex
+        runBlocking { queue.lock() }
+        try {
+            click("Запустить")
+            await("первый запуск") { vm.uiState.value.modelStartup is ModelStartup.Loading }
+            instrumentation.runOnMainSync { assertTrue(activity.moveTaskToBack(true)) }
+            await("переход в фон при загрузке") { activity.lifecycle.currentState == Lifecycle.State.CREATED }
+            launchApp()
+            await("возвращение до завершения очистки") { resumedActivity() === activity }
+            assertTrue(vm.uiState.value.modelStartup is ModelStartup.Loading)
+        } finally { queue.unlock() }
+        awaitReady()
+        assertEquals(AppDestination.CHAT, vm.uiState.value.navigationState?.destination)
+    }
+
+    @Test fun switchingAwayDuringNativeLoadOfInstalledModelResumesWithoutAnotherTap() {
+        assumeTrue("Requires the installed GGUF", fixture == null)
+        openPage(AppNavigationState(AppDestination.CALENDAR, isCalendarMode = true))
+        var stoppedAs: ModelStartup? = null
+        instrumentation.runOnMainSync {
+            activity.lifecycle.addObserver(LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_STOP) stoppedAs = vm.uiState.value.modelStartup
+            })
+            vm.startModel()
+        }
+        val loading = runBlocking { withTimeout(600_000) {
+            vm.uiState.first { it.modelState == ModelState.Loading || it.modelStartup !is ModelStartup.Loading }
+        } }
+        assertEquals(ModelState.Loading, loading.modelState)
+        instrumentation.runOnMainSync { assertTrue(activity.moveTaskToBack(true)) }
+        await("остановка экрана и отключение службы") {
+            activity.lifecycle.currentState == Lifecycle.State.CREATED && workerDetached()
+        }
+        assertTrue("Запуск должен быть активен в ON_STOP: $stoppedAs", stoppedAs is ModelStartup.Loading)
+        launchApp()
+        awaitReady()
+        assertEquals(originalModel, vm.uiState.value.selectedModel)
+        assertEquals(AppDestination.CALENDAR, vm.uiState.value.navigationState?.destination)
     }
 
     @Test fun workerDeathReopensDialogAndAllowsRestart() {
@@ -274,7 +325,7 @@ class CalendarNavigationInstrumentedTest {
         val pid = workerPid()
         Process.killProcess(pid)
         await("утрата рабочего процесса") { vm.uiState.value.modelStartup == ModelStartup.Idle && visible("ИИ не запущен") }
-        startModel(afterForcedDeath = true)
+        startModel()
         assertNotEquals(pid, workerPid())
     }
 }

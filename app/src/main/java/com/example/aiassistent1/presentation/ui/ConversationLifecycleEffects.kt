@@ -27,7 +27,7 @@ internal fun ConversationLifecycleEffects(viewModel: ChatViewModel, state: ChatU
     DisposableEffect(lifecycleOwner, viewModel, context) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> viewModel.refreshModelStatus()
+                Lifecycle.Event.ON_RESUME -> viewModel.onAppForegrounded()
                 Lifecycle.Event.ON_STOP -> viewModel.onAppBackgrounded(
                     (context as? Activity)?.isChangingConfigurations ?: false,
                 )

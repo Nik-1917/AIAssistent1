@@ -36,6 +36,7 @@ import com.example.aiassistent1.domain.model.AppNavigationState
 import com.example.aiassistent1.presentation.viewmodel.CalendarViewModel
 import com.example.aiassistent1.presentation.viewmodel.ChatUiState
 import com.example.aiassistent1.presentation.viewmodel.ChatViewModel
+import com.example.aiassistent1.presentation.viewmodel.ModelAvailability
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 
@@ -141,7 +142,8 @@ fun AIAssistantApp(
     val modelFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let(chatViewModel::importModel)
     }
-    if (uiState.showPerformanceBenchmark && uiState.benchmarkReport != null && !uiState.needsModelLaunchBeforeBenchmark) {
+    val modelDialogsEnabled = uiState.modelAvailability == ModelAvailability.Available
+    if (modelDialogsEnabled && uiState.showPerformanceBenchmark && uiState.benchmarkReport != null && !uiState.needsModelLaunchBeforeBenchmark) {
         PerformanceBenchmarkDialog(
             state = uiState, onStart = chatViewModel::startPerformanceBenchmark,
             onSelect = chatViewModel::selectModel, onDelete = chatViewModel::deleteModel,
@@ -150,8 +152,8 @@ fun AIAssistantApp(
             onStop = chatViewModel::stopPerformanceBenchmark, onChoose = chatViewModel::chooseBenchmarkBackend,
             onCheckCompatibility = chatViewModel::checkBenchmarkCompatibility,
         )
-    } else if (uiState.benchmarkResolved && !uiState.startupDialogDismissedAfterBenchmark) ModelStartupDialog(
-        state = uiState, onStart = chatViewModel::startModel,
+    } else if (modelDialogsEnabled && uiState.benchmarkResolved && !uiState.startupDialogDismissedAfterBenchmark) ModelStartupDialog(
+        state = uiState, onStart = chatViewModel::startModel, onCancelWait = chatViewModel::cancelModelWait,
         onSelect = chatViewModel::selectModel, onDelete = chatViewModel::deleteModel,
         onImport = { modelFilePicker.launch("*/*") },
     )
