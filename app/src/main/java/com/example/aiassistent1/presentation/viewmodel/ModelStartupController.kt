@@ -46,7 +46,7 @@ internal class ModelStartupController(
     }
 
     private fun launchStart(request: ModelStartup.Loading, only: InferenceBackend?) {
-        publish(request.copy(waitingForWorker = retries > 0))
+        publish(request.copy(waitingForWorker = retries > 0, retryAtElapsedMillis = retryAt.takeIf { it > 0L }))
         val previousRelease = releaseJob
         startJob = scope.launch {
             try {
@@ -64,6 +64,10 @@ internal class ModelStartupController(
                         return@launch
                     }
                     try {
+                        if (retries > 0) {
+                            val retrying = request.copy(waitingForWorker = true, retryAtElapsedMillis = null)
+                            state.update { it.copy(modelStartup = retrying) }
+                        }
                         load(request.fileName, request.forBenchmark, only)
                         currentCoroutineContext().ensureActive()
                         publish(ModelStartup.Ready)
@@ -76,7 +80,8 @@ internal class ModelStartupController(
                             return@launch
                         }
                         retryAt = elapsedMillis() + retryDelays[retries++]
-                        state.update { it.copy(modelStartup = request.copy(waitingForWorker = true)) }
+                        val waiting = request.copy(waitingForWorker = true, retryAtElapsedMillis = retryAt)
+                        state.update { it.copy(modelStartup = waiting) }
                     }
                 }
             } catch (cancelled: CancellationException) {

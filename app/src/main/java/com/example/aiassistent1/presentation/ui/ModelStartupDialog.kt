@@ -1,6 +1,7 @@
 package com.example.aiassistent1.presentation.ui
 
 import android.content.Context
+import android.os.SystemClock
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,7 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
@@ -27,8 +30,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -40,14 +45,23 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.aiassistent1.domain.model.ModelState
 import com.example.aiassistent1.domain.model.StoredModel
 import com.example.aiassistent1.presentation.viewmodel.ChatUiState
 import com.example.aiassistent1.presentation.viewmodel.ModelAvailability
 import com.example.aiassistent1.presentation.viewmodel.ModelStartup
+import java.util.Locale
+import kotlinx.coroutines.delay
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
@@ -58,11 +72,13 @@ internal fun ModelStartupDialog(
     onDelete: (String) -> Unit,
     onImport: () -> Unit,
     onCancelWait: () -> Unit = {},
+    elapsedMillis: () -> Long = SystemClock::elapsedRealtime,
 ) {
     val startup = state.modelStartup
     val loading = startup as? ModelStartup.Loading
     val waiting = loading?.waitingForWorker == true && state.modelState != ModelState.Loading
-    val dialogState = loading?.copy(waitingForWorker = false) ?: startup
+    val retryAt = loading?.retryAtElapsedMillis
+    val dialogState = loading?.copy(waitingForWorker = false, retryAtElapsedMillis = null) ?: startup
     var dismissed by rememberSaveable(dialogState, state.selectedModel, state.modelStartupDialogRequestId) {
         mutableStateOf(false)
     }
@@ -84,8 +100,9 @@ internal fun ModelStartupDialog(
             )
         },
         text = {
+            val width = Modifier.fillMaxWidth()
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = if (retryAt == null) width else width.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 when {
@@ -93,11 +110,18 @@ internal fun ModelStartupDialog(
                         progress = { importing.progress }, modifier = Modifier.fillMaxWidth(),
                     )
                     else -> {
-                        Text(when {
-                            waiting -> "Ожидание запуска ИИ…"
-                            startup == ModelStartup.StartDeclined -> "Система пока не разрешает запуск ИИ. Попробуйте позже."
-                            else -> "Первый запуск может занять до минуты."
-                        })
+                        when {
+                            retryAt != null -> {
+                                Text("Android временно ограничил запуск модели.")
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text("Ожидание запуска ИИ…")
+                                    ModelRetryCountdown(retryAt, elapsedMillis)
+                                }
+                            }
+                            loading?.waitingForWorker == true -> Text("Пробуем запустить ИИ…")
+                            startup == ModelStartup.StartDeclined -> Text("Android временно ограничил запуск модели. Попробуйте позже.")
+                            else -> Text("Первый запуск может занять до минуты.")
+                        }
                         if (modelLabel.isNotBlank()) {
                             Text(
                                 "Выбрана модель - $modelLabel",
@@ -164,6 +188,31 @@ internal fun ModelStartupDialog(
             }
         },
     )
+}
+
+@Composable
+private fun ModelRetryCountdown(retryAt: Long, elapsedMillis: () -> Long) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var now by remember(retryAt, elapsedMillis) { mutableLongStateOf(elapsedMillis()) }
+    LaunchedEffect(retryAt, elapsedMillis, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                now = elapsedMillis()
+                val remaining = retryAt - now
+                if (remaining <= 0L) break
+                // Sleep until the displayed second changes, even after a late frame or a return from Home.
+                delay((remaining - 1) % 1_000 + 1)
+            }
+        }
+    }
+    val remaining = retryAt - now
+    if (remaining <= 0L) return
+    val seconds = (remaining + 999) / 1_000
+    val time = "%02d:%02d".format(Locale.ROOT, seconds / 60, seconds % 60)
+    Text(buildAnnotatedString {
+        append("Повторим попытку автоматически через ")
+        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(time) }
+    }, style = MaterialTheme.typography.bodyMedium)
 }
 
 @Composable

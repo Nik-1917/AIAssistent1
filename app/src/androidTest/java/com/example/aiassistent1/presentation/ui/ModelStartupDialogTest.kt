@@ -1,5 +1,6 @@
 package com.example.aiassistent1.presentation.ui
 
+import android.os.SystemClock
 import android.text.format.Formatter
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableStateOf
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -31,7 +33,8 @@ class ModelStartupDialogTest {
 
     @Test fun systemRefusalOffersCancellationThenManualRetry() {
         val state = mutableStateOf(ChatUiState(selectedModel = "model.gguf", modelAvailability = ModelAvailability.Available,
-            modelStartup = ModelStartup.Loading("model.gguf", waitingForWorker = true)))
+            modelStartup = ModelStartup.Loading("model.gguf", waitingForWorker = true,
+                retryAtElapsedMillis = SystemClock.elapsedRealtime() + 30_000)))
         var cancelled = 0
         var starts = 0
         compose.setContent {
@@ -40,14 +43,69 @@ class ModelStartupDialogTest {
                     onCancelWait = { cancelled++; state.value = state.value.copy(modelStartup = ModelStartup.Idle) })
             }
         }
+        compose.onNodeWithText("Android временно ограничил запуск модели.").assertIsDisplayed()
         compose.onNodeWithText("Ожидание запуска ИИ…").assertIsDisplayed()
+        val countdown = compose.onNodeWithText("Повторим попытку автоматически через ", substring = true)
+        countdown.assertIsDisplayed()
         compose.onNodeWithText("Запустить").assertDoesNotExist()
         compose.onNodeWithText("Отменить").performClick()
         compose.onNodeWithText("Запустить").assertIsDisplayed()
+        countdown.assertDoesNotExist()
+        compose.onNodeWithText("Android временно ограничил запуск модели.").assertDoesNotExist()
         compose.runOnIdle { state.value = state.value.copy(modelStartup = ModelStartup.StartDeclined) }
-        compose.onNodeWithText("Система пока не разрешает запуск ИИ. Попробуйте позже.").assertIsDisplayed()
+        compose.onNodeWithText("Android временно ограничил запуск модели. Попробуйте позже.").assertIsDisplayed()
+        countdown.assertDoesNotExist()
         compose.onNodeWithText("Запустить").performClick()
         compose.runOnIdle { assertEquals(1, cancelled); assertEquals(1, starts) }
+    }
+
+    @Test fun countdownFollowsDeadlineAndShowsWhenRetryStarts() {
+        val clock = compose.mainClock
+        val now = { clock.currentTime }
+        val waiting = ModelStartup.Loading("model.gguf", waitingForWorker = true)
+        val state = ChatUiState(selectedModel = waiting.fileName, modelAvailability = ModelAvailability.Available)
+        val startup = mutableStateOf(waiting.copy(retryAtElapsedMillis = now() + 61_000))
+        val prefix = "Повторим попытку автоматически через "
+
+        fun show(next: ModelStartup.Loading) {
+            compose.runOnIdle { startup.value = next }
+            clock.advanceTimeByFrame()
+        }
+
+        clock.autoAdvance = false
+        try {
+            compose.setContent {
+                MaterialTheme {
+                    ModelStartupDialog(
+                        state.copy(modelStartup = startup.value), onStart = {}, onSelect = {},
+                        onDelete = {}, onImport = {}, elapsedMillis = now,
+                    )
+                }
+            }
+            clock.advanceTimeByFrame()
+            compose.onNodeWithText(prefix + "01:01").assertIsDisplayed()
+            clock.advanceTimeBy(1_050)
+            compose.onNodeWithText(prefix + "01:00").assertIsDisplayed()
+            clock.advanceTimeBy(1_000)
+            compose.onNodeWithText(prefix + "00:59").assertIsDisplayed()
+
+            show(waiting.copy(retryAtElapsedMillis = now() + 950))
+            compose.onNodeWithText(prefix + "00:01").assertIsDisplayed()
+            clock.advanceTimeBy(1_100)
+            compose.onNodeWithText(prefix, substring = true).assertDoesNotExist()
+            show(waiting)
+            compose.onNodeWithText("Пробуем запустить ИИ…").assertIsDisplayed()
+            compose.onNodeWithText("Ожидание запуска ИИ…").assertDoesNotExist()
+
+            show(waiting.copy(retryAtElapsedMillis = now() + 120_000))
+            compose.onNodeWithText(prefix + "02:00").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Закрыть окно запуска ИИ").performSemanticsAction(SemanticsActions.OnClick)
+            clock.advanceTimeByFrame()
+            show(waiting.copy(retryAtElapsedMillis = now() + 5_000))
+            compose.onAllNodes(isDialog()).assertCountEquals(0)
+        } finally {
+            clock.autoAdvance = true
+        }
     }
 
     @Test fun selectedModelStartsOnceAndOnlyReadinessClosesTheDialog() {

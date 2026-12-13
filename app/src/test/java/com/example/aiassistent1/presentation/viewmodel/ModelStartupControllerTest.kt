@@ -74,13 +74,19 @@ class ModelStartupControllerTest {
 
     @Test fun temporaryRefusalWaitsWithoutHoldingAnAttemptAndRetriesOnlyInForeground() = runTest {
         val f = Fixture(this)
-        f.load = { if (f.attempts <= 2) throw ModelWorkerStartDeclined() }
+        f.load = {
+            val current = f.status as ModelStartup.Loading
+            assertEquals(f.attempts > 1, current.waitingForWorker)
+            assertNull(current.retryAtElapsedMillis)
+            if (f.attempts <= 2) throw ModelWorkerStartDeclined()
+        }
         f.start(); runCurrent()
-        assertEquals(ModelStartup.Loading("a.gguf", waitingForWorker = true), f.status)
+        assertEquals(ModelStartup.Loading("a.gguf", waitingForWorker = true, retryAtElapsedMillis = 2_000L), f.status)
         advanceTimeBy(1_999); runCurrent()
         assertEquals(1, f.attempts)
         advanceTimeBy(1); runCurrent()
         assertEquals(2, f.attempts)
+        assertEquals(7_000L, (f.status as ModelStartup.Loading).retryAtElapsedMillis)
         f.controller.onBackgrounded(); runCurrent()
         advanceTimeBy(600_000); runCurrent()
         assertEquals(2, f.attempts)
@@ -123,6 +129,7 @@ class ModelStartupControllerTest {
         advanceTimeBy(300)
         f.controller.onForegrounded(); runCurrent()
         assertEquals(1, f.attempts)
+        assertEquals(2_000L, (f.status as ModelStartup.Loading).retryAtElapsedMillis)
         advanceTimeBy(1_200); runCurrent()
         assertEquals(2, f.attempts)
         assertEquals(ModelStartup.Ready, f.status)

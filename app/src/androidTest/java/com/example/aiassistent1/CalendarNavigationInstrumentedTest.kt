@@ -1,6 +1,8 @@
 package com.example.aiassistent1
 
 import android.app.ActivityManager
+import android.content.ComponentName
+import android.content.pm.PackageManager
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.os.SystemClock
@@ -20,6 +22,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
+import com.example.aiassistent1.data.engine.LlamaWorkerService
 import com.example.aiassistent1.data.engine.RemoteLlamaRuntime
 import com.example.aiassistent1.di.AppModule
 import com.example.aiassistent1.domain.model.AppDestination
@@ -290,6 +293,40 @@ class CalendarNavigationInstrumentedTest {
         } finally { queue.unlock() }
         awaitReady()
         assertEquals(AppDestination.CHAT, vm.uiState.value.navigationState?.destination)
+    }
+
+    @Test fun workerRetryCountdownKeepsItsDeadlineAcrossHome() {
+        assumeTrue("Requires a temporary model and exerciseWorkerRefusal=true", fixture != null &&
+            InstrumentationRegistry.getArguments().getString("exerciseWorkerRefusal") == "true")
+        openPage(AppNavigationState(AppDestination.CALENDAR, isCalendarMode = true))
+        val service = ComponentName(app, LlamaWorkerService::class.java)
+        val packages = app.packageManager
+        val original = packages.getComponentEnabledSetting(service)
+        fun deadline() = (vm.uiState.value.modelStartup as? ModelStartup.Loading)?.retryAtElapsedMillis
+
+        try {
+            packages.setComponentEnabledSetting(service, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
+            click("Запустить")
+            // Allow enough time for Android to stop and resume the Activity within one retry interval.
+            await("пауза перед повтором", 30_000) {
+                (deadline() ?: 0L) - SystemClock.elapsedRealtime() >= 8_000 && visible("Ожидание запуска ИИ…")
+            }
+            val scheduled = requireNotNull(deadline())
+            instrumentation.runOnMainSync { assertTrue(activity.moveTaskToBack(true)) }
+            await("переход в фон во время ожидания") { activity.lifecycle.currentState == Lifecycle.State.CREATED }
+            await("часть паузы прошла в фоне") { scheduled - SystemClock.elapsedRealtime() <= 6_000 }
+            launchApp()
+            await("оставшиеся секунды в том же окне") {
+                val seconds = (scheduled - SystemClock.elapsedRealtime() + 999) / 1_000
+                resumedActivity() === activity && seconds in 1L..6L &&
+                    visible("Повторим попытку автоматически через 00:0$seconds")
+            }
+            assertEquals(scheduled, deadline())
+        } finally {
+            packages.setComponentEnabledSetting(service, original, PackageManager.DONT_KILL_APP)
+        }
+        awaitReady()
+        assertEquals(AppDestination.CALENDAR, vm.uiState.value.navigationState?.destination)
     }
 
     @Test fun switchingAwayDuringNativeLoadOfInstalledModelResumesWithoutAnotherTap() {
