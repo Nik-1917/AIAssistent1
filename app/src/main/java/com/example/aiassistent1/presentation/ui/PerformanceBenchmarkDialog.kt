@@ -44,6 +44,7 @@ import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.example.aiassistent1.domain.model.BackendMeasurement
 import com.example.aiassistent1.domain.model.BenchmarkPhase
@@ -81,7 +82,7 @@ internal fun PerformanceBenchmarkDialog(
         properties = DialogProperties(dismissOnClickOutside = false),
         title = {
             ModelDialogTitle("Тест производительности", "Закрыть окно теста",
-                verticalAlignment = Alignment.Top, onClose = onClose)
+                verticalAlignment = Alignment.Top, fontSize = 20.sp, onClose = onClose)
         },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState()),

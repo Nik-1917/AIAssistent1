@@ -1,5 +1,6 @@
 package com.example.aiassistent1.presentation.ui
 
+import android.app.ActivityManager
 import android.content.Context
 import android.os.SystemClock
 import android.text.format.Formatter
@@ -35,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -48,7 +50,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
@@ -61,7 +65,9 @@ import com.example.aiassistent1.presentation.viewmodel.ChatUiState
 import com.example.aiassistent1.presentation.viewmodel.ModelAvailability
 import com.example.aiassistent1.presentation.viewmodel.ModelStartup
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
@@ -127,6 +133,7 @@ internal fun ModelStartupDialog(
                                 "Выбрана модель - $modelLabel",
                                 style = MaterialTheme.typography.bodySmall,
                             )
+                            ModelStartupMemoryStatus()
                         }
                         if (startup is ModelStartup.Failed) {
                             Text(
@@ -191,6 +198,39 @@ internal fun ModelStartupDialog(
 }
 
 @Composable
+private fun ModelStartupMemoryStatus() {
+    val context = LocalContext.current.applicationContext
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val memoryText by produceState<String?>(null, context, lifecycle) {
+        val manager = context.getSystemService(ActivityManager::class.java)
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                value = withContext(Dispatchers.IO) {
+                    try {
+                        val info = ActivityManager.MemoryInfo()
+                        manager?.getMemoryInfo(info)
+                        if (info.totalMem > 0 && info.availMem in 0..info.totalMem) {
+                            String.format(Locale.ROOT, "%.1f ГБ из %.1f ГБ",
+                                info.availMem / 1_000_000_000.0, info.totalMem / 1_000_000_000.0)
+                        } else null
+                    } catch (_: RuntimeException) {
+                        null
+                    }
+                }
+                delay(1_000L)
+            }
+        }
+    }
+    Text(
+        text = "Доступно оперативной памяти: ${memoryText ?: "нет данных"}",
+        modifier = Modifier.fillMaxWidth(),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
+}
+
+@Composable
 private fun ModelRetryCountdown(retryAt: Long, elapsedMillis: () -> Long) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var now by remember(retryAt, elapsedMillis) { mutableLongStateOf(elapsedMillis()) }
@@ -221,11 +261,12 @@ internal fun ModelDialogTitle(
     title: String,
     closeDescription: String,
     verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
+    fontSize: TextUnit = TextUnit.Unspecified,
     onClose: () -> Unit,
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = verticalAlignment) {
-        Text(title, Modifier.weight(1f))
+        Text(title, Modifier.weight(1f), fontSize = fontSize)
         CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
             IconButton(onClick = onClose, modifier = Modifier.size(24.dp)) {
                 Icon(Icons.Default.Close, contentDescription = closeDescription, modifier = Modifier.size(24.dp))
