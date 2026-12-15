@@ -561,6 +561,7 @@ class ChatViewModel(
         benchmarkCompatibilityJob?.cancel()
         try {
             val saved = settingsRepository.openPerformanceBenchmark()
+                ?.takeIf { model.isNotBlank() && it.modelName == model }
             if (settingsRepository.selectedModel.value != model) return
             val available = compatibleBackends
             val report = if (saved != null && saved.priority == null && available != null)
@@ -580,10 +581,10 @@ class ChatViewModel(
         }
     }
 
-    fun openPerformanceBenchmark() {
+    fun openPerformanceBenchmark(): Boolean {
         val state = uiState.value
-        if (!state.benchmarkResolved || state.savingBenchmark || state.isProcessing) return
-        val saved = state.performanceBenchmark ?: PerformanceBenchmark()
+        if (!state.canOpenPerformanceBenchmark) return false
+        val saved = state.performanceBenchmark ?: return false
         val report = compatibleBackends?.let { saved.forAvailableBackends(it) }
             ?: saved.copy(measurements = emptyList(), priority = null, compatibilityChecked = false)
         mutableUiState.update { it.copy(
@@ -592,6 +593,7 @@ class ChatViewModel(
             modelStartupDialogRequestId = it.modelStartupDialogRequestId + 1,
         ) }
         if (!report.compatibilityChecked) checkBenchmarkCompatibility()
+        return true
     }
 
     fun checkBenchmarkCompatibility() {

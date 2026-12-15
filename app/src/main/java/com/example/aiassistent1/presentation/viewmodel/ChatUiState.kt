@@ -95,16 +95,23 @@ data class ChatUiState(
     val benchmarkReport get() = benchmarkDraft ?: performanceBenchmark
     val benchmarkSelection get() = manualBenchmarkChoice ?: benchmarkReport?.priority ?: benchmarkReport?.fastest
     val needsPerformanceBenchmark: Boolean get() = performanceBenchmark?.let { it.priority == null } == true
-    val needsModelLaunchBeforeBenchmark: Boolean get() =
-        showPerformanceBenchmark && !benchmarkReport?.modelName.isNullOrBlank() &&
-            selectedModel.isNotBlank() && modelAvailability != ModelAvailability.Missing &&
-            modelState !is ModelState.Importing && modelStartup != ModelStartup.Ready &&
-            (modelStartup as? ModelStartup.Loading)?.forBenchmark != true
+    private val hasAvailableBenchmarkModel: Boolean get() =
+        benchmarkResolved && modelAvailability == ModelAvailability.Available &&
+            selectedModel.isNotBlank() && benchmarkReport?.modelName == selectedModel &&
+            modelState !is ModelState.Importing
 
-    val canTestModel: Boolean get() = showPerformanceBenchmark && !savingBenchmark &&
-        !benchmarkReport?.measurements.isNullOrEmpty() && modelStartup == ModelStartup.Ready &&
-        selectedModel.isNotBlank() && modelAvailability == ModelAvailability.Available &&
-        modelState !is ModelState.Importing && !isProcessing
+    val canOpenPerformanceBenchmark: Boolean get() = hasAvailableBenchmarkModel &&
+        !isProcessing && !savingBenchmark && modelStartup !is ModelStartup.Loading
+
+    val shouldShowPerformanceBenchmark: Boolean get() =
+        showPerformanceBenchmark && hasAvailableBenchmarkModel && when (modelStartup) {
+            ModelStartup.Ready -> true
+            is ModelStartup.Loading -> modelStartup.forBenchmark && modelStartup.fileName == selectedModel
+            else -> false
+        }
+
+    val canTestModel: Boolean get() = canOpenPerformanceBenchmark && showPerformanceBenchmark &&
+        modelStartup == ModelStartup.Ready && !benchmarkReport?.measurements.isNullOrEmpty()
     val modelProfile: ModelProfile get() = ModelProfile.forCalendarMode(isCalendarMode)
     val modelParams: GenerationParams get() = modelProfiles[modelProfile]
     val isGenerating: Boolean get() = isProcessing && !isCheckingRequest

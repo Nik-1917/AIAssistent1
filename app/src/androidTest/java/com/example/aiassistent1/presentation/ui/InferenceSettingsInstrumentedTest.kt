@@ -15,17 +15,17 @@ import org.junit.Test
 class InferenceSettingsInstrumentedTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun firstSetupWaitsForLaunchAndExplicitTestBeforeShowingResults() {
-        val report = mutableStateOf(PerformanceBenchmark())
+    @Test fun readyModelWaitsForExplicitTestBeforeShowingResults() {
         val file = "calendar-assistant-v12.67-Qwen3-0.6B-Q4_K_M.gguf"
-        val state = mutableStateOf(ChatUiState(modelAvailability = ModelAvailability.Missing, showPerformanceBenchmark = true))
-        var picked = false
+        val report = mutableStateOf(PerformanceBenchmark(modelName = file))
+        val state = mutableStateOf(ChatUiState(selectedModel = file, modelAvailability = ModelAvailability.Available,
+            modelStartup = ModelStartup.Ready, benchmarkResolved = true, showPerformanceBenchmark = true))
         var starts = 0
         var closed = 0
         var confirmed = 0
         compose.setContent { MaterialTheme {
             PerformanceBenchmarkDialog(state.value.copy(performanceBenchmark = report.value),
-                { starts++ }, {}, {}, { picked = true }, { confirmed++ }, {}, { closed++ }, {}, {}, {})
+                { starts++ }, {}, {}, {}, { confirmed++ }, {}, { closed++ }, {}, {}, {})
         } }
         val title = compose.onNodeWithText("Тест производительности").fetchSemanticsNode().boundsInRoot
         val close = compose.onNodeWithContentDescription("Закрыть окно теста")
@@ -37,24 +37,14 @@ class InferenceSettingsInstrumentedTest {
         compose.runOnIdle {
             report.value = report.value.withCandidates(listOf(InferenceBackend.CPU, InferenceBackend.VULKAN))
         }
-        compose.onNodeWithText("CPU · Vulkan").assertIsDisplayed()
+        compose.onNodeWithText("CPU · В очереди").assertExists()
+        compose.onNodeWithText("Vulkan · В очереди").assertExists()
         compose.onNodeWithText("OpenCL", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("Выбрать модель").performClick()
-        compose.runOnIdle {
-            assertEquals(true, picked)
-            report.value = report.value.copy(modelName = file)
-            state.value = state.value.copy(selectedModel = file, modelAvailability = ModelAvailability.Available,
-                modelStartup = ModelStartup.Loading(file))
-            assertEquals(true, state.value.copy(performanceBenchmark = report.value).needsModelLaunchBeforeBenchmark)
-        }
-        compose.onNodeWithText("Тестировать").assertDoesNotExist()
-        compose.runOnIdle { state.value = state.value.copy(modelStartup = ModelStartup.Ready) }
         compose.onNodeWithText("Тестировать").assertIsDisplayed()
         compose.runOnIdle {
             assertEquals(0, starts)
             // A saved checkpoint must also wait for a button press when its model becomes ready again.
-            report.value = report.value.copy(modelName = file)
-                .withMeasurement(BackendMeasurement(InferenceBackend.CPU, BenchmarkPhase.ANSWERED, 800, 20_040, "Hello!"))
+            report.value = report.value.withMeasurement(BackendMeasurement(InferenceBackend.CPU, BenchmarkPhase.ANSWERED, 800, 20_040, "Hello!"))
         }
         compose.runOnIdle { assertEquals(0, starts) }
         compose.onNodeWithText("Тестировать").performClick()
@@ -88,7 +78,7 @@ class InferenceSettingsInstrumentedTest {
     @Test fun rowButtonsRunOnlyTheRequestedDeviceAndManualChoiceOverridesTheFastest() {
         val report = PerformanceBenchmark("a.gguf").withCandidates(InferenceBackend.entries)
             .withMeasurement(BackendMeasurement(InferenceBackend.CPU, BenchmarkPhase.ANSWERED, 100, 500))
-        val state = mutableStateOf(ChatUiState(performanceBenchmark = report, showPerformanceBenchmark = true,
+        val state = mutableStateOf(ChatUiState(performanceBenchmark = report, benchmarkResolved = true, showPerformanceBenchmark = true,
             selectedModel = "a.gguf", modelAvailability = ModelAvailability.Available, modelStartup = ModelStartup.Ready))
         var started: InferenceBackend? = null
         var stopped = false

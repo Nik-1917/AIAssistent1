@@ -170,7 +170,6 @@ import com.example.aiassistent1.domain.model.ModelParameterProfiles
 import com.example.aiassistent1.domain.model.FloatingControlPositions
 import com.example.aiassistent1.domain.model.MessageRole
 import com.example.aiassistent1.domain.model.ModelState
-import com.example.aiassistent1.presentation.viewmodel.ModelStartup
 import com.example.aiassistent1.domain.model.SpeechRate
 import com.example.aiassistent1.domain.model.StoredModel
 import com.example.aiassistent1.presentation.viewmodel.ChatUiState
@@ -1096,11 +1095,9 @@ fun ChatScreen(
                 automaticGeneration = viewModel.automaticGeneration.collectAsStateWithLifecycle().value,
                 inferenceExecution = viewModel.inferenceExecution.collectAsStateWithLifecycle().value,
                 onOpenPerformanceBenchmark = {
-                    showSettingsDialog = false
-                    viewModel.openPerformanceBenchmark()
+                    if (viewModel.openPerformanceBenchmark()) showSettingsDialog = false
                 },
-                benchmarkEnabled = uiState.benchmarkResolved && !uiState.isProcessing &&
-                    uiState.modelStartup !is ModelStartup.Loading && uiState.modelState !is ModelState.Importing,
+                benchmarkEnabled = uiState.canOpenPerformanceBenchmark,
                 chatHistoryPolicy = uiState.chatHistoryPolicy,
                 onChatHistoryPolicyChange = viewModel::setChatHistoryPolicy,
                 keywordControls = viewModel.personalKeywordControls,
