@@ -2329,8 +2329,11 @@ fun ModelSettingsDialog(
                         LastModelRequestBlock(lastRequest)
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = if (editingProfile == ModelProfile.CALENDAR) "Автоматический подбор контекста"
-                                    else "Автоматический подбор контекста и пакета",
+                                text = when {
+                                    editingProfile == ModelProfile.CALENDAR -> "Автоматический подбор контекста"
+                                    modelParams.automaticMemory -> "Автоматический подбор контекста и пакета"
+                                    else -> "Ручной подбор контекста и пакета"
+                                },
                                 modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                             if (editingProfile == ModelProfile.CHAT) {
                                 Switch(
@@ -2434,9 +2437,8 @@ fun ModelSettingsDialog(
                                 "ответ отмечается как незавершённый.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("Для полного запроса, включая историю и системные инструкции, остаётся до " +
-                                "${(modelParams.contextSize - modelParams.maxTokens - AutomaticContextPolicy.TECHNICAL_RESERVE).coerceAtLeast(0)} токенов. " +
-                                "Фактический размер проверяется перед ответом.",
+                            Text("Сейчас для полного запроса, включая историю и системные инструкции, остаётся до " +
+                                "${(modelParams.contextSize - modelParams.maxTokens - AutomaticContextPolicy.TECHNICAL_RESERVE).coerceAtLeast(0)} токенов.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                             val batchOptions = modelParams.batchSizeOptions
