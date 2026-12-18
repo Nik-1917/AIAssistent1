@@ -451,9 +451,63 @@ struct OpenClLoadCache {
     ~OpenClLoadCache() { close(false); }
 };
 
+// Vulkan persists beyond load: additional pipelines are compiled lazily by generate().
+// Only the plugin owns Vulkan handles and cache files; the bridge controls verification.
+struct VulkanCacheOperation {
+    unsigned (*state)() = nullptr;
+    void (*finish)(bool) = nullptr;
+    void bind(GpuPlugin & plugin) {
+        if (!plugin.handle) return;
+        state = reinterpret_cast<decltype(state)>(dlsym(plugin.handle, "assistant_vulkan_cache_state"));
+        finish = reinterpret_cast<decltype(finish)>(dlsym(plugin.handle, "assistant_vulkan_cache_checkpoint"));
+    }
+    void configure(GpuPlugin & plugin, const std::string & dir, const std::string & revision,
+                   const std::string & attempt, bool enabled) {
+        plugin.inspect();
+        if (!plugin.handle || !plugin.error.empty()) return;
+        using Begin = void (*)(const char *, const char *, const char *, bool, bool (*)());
+        auto begin = reinterpret_cast<Begin>(dlsym(plugin.handle, "assistant_vulkan_cache_begin"));
+        if (!begin) return;
+        bind(plugin);
+        begin(dir.c_str(), revision.c_str(), attempt.c_str(), enabled, [] { return cancelled.load(); });
+    }
+    void start() {
+        if (!loaded_plugin || loaded_plugin != &gpu_plugin(1)) return;
+        bind(*loaded_plugin);
+        auto begin = reinterpret_cast<void (*)()>(dlsym(loaded_plugin->handle, "assistant_vulkan_cache_operation"));
+        if (begin) begin();
+    }
+    static void shutdown() {
+        const auto handle = gpu_plugin(1).handle;
+        if (!handle) return;
+        auto close = reinterpret_cast<void (*)()>(dlsym(handle, "assistant_vulkan_cache_shutdown"));
+        if (close) close();
+    }
+    unsigned flags() const { return state ? state() : 0; }
+    void close(bool success) { if (finish) finish(success); finish = nullptr; }
+    ~VulkanCacheOperation() { close(false); }
+};
+
+extern "C" JNIEXPORT jlongArray JNICALL
+Java_com_example_aiassistent1_data_engine_AutomaticLlamaBridge_vulkanCacheStats(JNIEnv * env, jobject) {
+    std::lock_guard<std::mutex> lock(operation_mutex);
+    uint64_t stats[8]{};
+    const auto handle = gpu_plugin(1).handle;
+    if (handle) {
+        auto read = reinterpret_cast<void (*)(uint64_t *, size_t)>(dlsym(handle, "assistant_vulkan_cache_stats"));
+        if (read) read(stats, 8);
+    }
+    jlong values[8];
+    for (size_t i = 0; i < 8; ++i) values[i] = static_cast<jlong>(stats[i]);
+    auto result = env->NewLongArray(8);
+    if (result) env->SetLongArrayRegion(result, 0, 8, values);
+    return result;
+}
+
 extern "C" JNIEXPORT jint JNICALL
 Java_com_example_aiassistent1_data_engine_AutomaticLlamaBridge_load(JNIEnv * env, jobject, jbyteArray path, jint size,
-        jint batch, jint threads, jint gpu, jint backend, jbyteArray cache_directory, jbyteArray cache_revision) {
+        jint batch, jint threads, jint gpu, jint backend, jbyteArray cache_directory, jbyteArray cache_revision,
+        jbyteArray cache_attempt, jboolean cache_enabled) {
     std::lock_guard<std::mutex> lock(operation_mutex);
     try {
         const auto started = InferenceClock::now();
@@ -462,16 +516,28 @@ Java_com_example_aiassistent1_data_engine_AutomaticLlamaBridge_load(JNIEnv * env
         const auto file = bytes(env, path);
         auto plugin = gpu ? &gpu_plugin(backend) : nullptr;
         OpenClLoadCache cache;
+        VulkanCacheOperation vulkan_cache;
         if (backend == 2 && cache_directory && cache_revision)
             cache.open(*plugin, bytes(env, cache_directory), file, bytes(env, cache_revision));
+        if (backend == 1) {
+            vulkan_cache.configure(*plugin, cache_directory ? bytes(env, cache_directory) : "",
+                cache_revision ? bytes(env, cache_revision) : "", cache_attempt ? bytes(env, cache_attempt) : "", cache_enabled);
+        } else VulkanCacheOperation::shutdown();
+        int64_t weights_ns = 0, context_ns = 0, verification_ns = 0;
         auto initialize = [&](bool retry) {
+            auto phase = InferenceClock::now();
             prepare(file, false, gpu, plugin);
+            weights_ns = elapsed_nanos(phase);
             free_sampler(); history.clear(); needs_replay = false;
+            phase = InferenceClock::now();
             if (!allocate_context(size, batch, threads)) {
                 if (gpu != 0) throw std::runtime_error(native_failure("GPU context allocation failed"));
                 return false;
             }
-            verify_gpu_model(retry || cache.flags() != 0);
+            context_ns = elapsed_nanos(phase);
+            phase = InferenceClock::now();
+            verify_gpu_model(retry || cache.flags() != 0 || vulkan_cache.flags() != 0);
+            verification_ns = elapsed_nanos(phase);
             return true;
         };
         try {
@@ -484,7 +550,13 @@ Java_com_example_aiassistent1_data_engine_AutomaticLlamaBridge_load(JNIEnv * env
             if (!initialize(true)) return 0;
         }
         cache.close(!cancelled.load());
+        const auto checkpoint_started = InferenceClock::now();
+        vulkan_cache.close(!cancelled.load());
         initialization_millis = elapsed_nanos(started) / 1000000;
+        if (backend == 1) __android_log_print(ANDROID_LOG_INFO, "AssistantVulkanCache",
+            "startup weights_ms=%.3f context_ms=%.3f verification_ms=%.3f checkpoint_ms=%.3f total_ms=%lld",
+            weights_ns / 1e6, context_ns / 1e6, verification_ns / 1e6,
+            elapsed_nanos(checkpoint_started) / 1e6, static_cast<long long>(initialization_millis));
         return static_cast<jint>(api().llama_n_ctx(context));
     } catch (const std::exception & e) { fail(env, e.what()); return 0; }
 }
@@ -506,6 +578,8 @@ Java_com_example_aiassistent1_data_engine_AutomaticLlamaBridge_generate(
     std::lock_guard<std::mutex> lock(operation_mutex);
     try {
         if (!context) throw std::runtime_error("Context is not loaded");
+        VulkanCacheOperation vulkan_cache;
+        vulkan_cache.start();
         const int capacity = static_cast<int>(api().llama_n_ctx(context));
         if (!continuation) {
             generation_started = InferenceClock::now();
@@ -580,6 +654,7 @@ Java_com_example_aiassistent1_data_engine_AutomaticLlamaBridge_generate(
             prefill_nanos, decode_nanos, first_token_nanos, decode_steps, prefill_tokens};
         auto result = env->NewLongArray(9);
         if (result) env->SetLongArrayRegion(result, 0, 9, values);
+        if (result && !env->ExceptionCheck()) vulkan_cache.close(!cancelled.load());
         return result;
     } catch (const std::exception & e) { fail(env, e.what()); return nullptr; }
 }
@@ -591,5 +666,5 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_example_aiassistent1_data_engine_AutomaticLlamaBridge_shutdown(JNIEnv * env, jobject) {
     cancelled.store(true);
     std::lock_guard<std::mutex> lock(operation_mutex);
-    try { reset(); } catch (const std::exception & e) { fail(env, e.what()); }
+    try { reset(); VulkanCacheOperation::shutdown(); } catch (const std::exception & e) { fail(env, e.what()); }
 }

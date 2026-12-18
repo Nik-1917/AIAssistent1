@@ -56,13 +56,14 @@ internal object NativeLlamaRuntime : LlamaRuntime {
     override fun countTokens(prompt: String): Int = AutomaticLlamaBridge.count(prompt.toByteArray(Charsets.UTF_8))
     override fun load(path: String): Boolean = load(path, null)
 
-    fun load(path: String, openClCache: File?): Boolean {
+    fun load(path: String, startupCache: File?, cacheAttempt: String? = null, cacheEnabled: Boolean = true): Boolean {
         lastTimings = null
         return nativeInference {
             AutomaticLlamaBridge.load(path.toByteArray(Charsets.UTF_8), params.contextSize, batch, threads,
                 params.gpuLayers, params.inferenceBackend.nativeId,
-                openClCache?.absolutePath?.toByteArray(Charsets.UTF_8),
-                openClCache?.let { "${BuildConfig.GPU_RUNTIME_REVISION}|${Build.FINGERPRINT}".toByteArray(Charsets.UTF_8) }
+                startupCache?.absolutePath?.toByteArray(Charsets.UTF_8),
+                startupCache?.let { "${BuildConfig.GPU_RUNTIME_REVISION}|${Build.FINGERPRINT}".toByteArray(Charsets.UTF_8) },
+                cacheAttempt?.toByteArray(Charsets.UTF_8), cacheEnabled
             ) >= params.contextSize
         }
     }

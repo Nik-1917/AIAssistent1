@@ -100,10 +100,13 @@ class LlamaWorkerService : Service() {
                 NativeLlamaRuntime.updateParams(params, threads, batch)
                 when (operation) {
                     "load" -> {
-                        val cache = if (params.inferenceBackend == InferenceBackend.OPENCL) {
-                            File(cacheDir, "llama-opencl")
-                        } else null
-                        reply.putBoolean("loaded", NativeLlamaRuntime.load(requireNotNull(args.getString("path")), cache))
+                        val cache = when (params.inferenceBackend) {
+                            InferenceBackend.OPENCL -> File(cacheDir, "llama-opencl")
+                            InferenceBackend.VULKAN -> File(cacheDir, "llama-vulkan")
+                            InferenceBackend.CPU -> null
+                        }
+                        reply.putBoolean("loaded", NativeLlamaRuntime.load(requireNotNull(args.getString("path")), cache,
+                            args.getString("vulkanCacheAttempt"), !args.getBoolean("disableVulkanCache")))
                     }
                     "resize" -> reply.putBoolean("loaded", NativeLlamaRuntime.resizeContext(params.contextSize, batch, threads))
                     else -> {
@@ -122,6 +125,8 @@ class LlamaWorkerService : Service() {
                 }
                 reply.putStringArray("backend", AutomaticLlamaBridge.backendInfo())
                 reply.putLongArray("timings", NativeLlamaRuntime.lastTimings)
+                if (params.inferenceBackend == InferenceBackend.VULKAN)
+                    reply.putLongArray("vulkanCache", AutomaticLlamaBridge.vulkanCacheStats())
             }
             else -> error("Unknown inference operation")
         }

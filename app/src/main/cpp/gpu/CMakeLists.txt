@@ -149,6 +149,7 @@ file(LOCK "${ASSISTANT_GPU_CACHE}/sources.lock" RELEASE)
 add_subdirectory("${ggml_source}/src/ggml-vulkan" "${CMAKE_CURRENT_BINARY_DIR}/vulkan-961e9a3e")
 target_sources(ggml-vulkan PRIVATE "${CMAKE_CURRENT_LIST_DIR}/driver_info.cpp")
 target_link_libraries(ggml-vulkan PRIVATE SPIRV-Headers::SPIRV-Headers)
+add_subdirectory(vulkan)
 
 if(ANDROID_ABI STREQUAL "arm64-v8a")
     add_subdirectory(opencl)

@@ -178,7 +178,21 @@ internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
 
     private fun executeInference(operation: String, args: Bundle, stream: GenStream? = null): Bundle {
         try {
-            return execute(operation, args, stream).also(::publish)
+            val reply = if (operation == "load" && params.inferenceBackend == InferenceBackend.VULKAN) {
+                VulkanCacheRecovery(File(context.cacheDir, "llama-vulkan")).load(
+                    cancelled = { cancelledAt != 0L || releasingForBackground },
+                    restartWorker = {
+                        android.util.Log.w("AssistantVulkanCache", "Retrying Vulkan startup in a fresh worker without disk cache")
+                        discardGpuWorker()
+                    },
+                ) { attempt, enabled ->
+                    execute(operation, Bundle(args).apply {
+                        putString("vulkanCacheAttempt", attempt)
+                        putBoolean("disableVulkanCache", !enabled)
+                    }, stream)
+                }
+            } else execute(operation, args, stream)
+            return reply.also(::publish)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (declined: ModelWorkerStartDeclined) {
