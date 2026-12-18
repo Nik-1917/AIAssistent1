@@ -11,6 +11,7 @@ import com.example.aiassistent1.calendar.core.domain.*
 import com.example.aiassistent1.calendar.storage.android.RoomCalendarEventRepository
 import com.example.aiassistent1.calendar.storage.android.local.CalendarDatabase
 import com.example.aiassistent1.data.repository.DataStoreCalendarTimeZoneRepository
+import com.example.aiassistent1.data.repository.DataStoreCalendarTimeZoneWatchRepository
 import com.example.aiassistent1.data.repository.DataStoreSettingsRepository
 import com.example.aiassistent1.domain.model.CalendarCreationMode
 import com.example.aiassistent1.presentation.ui.CalendarScreen
@@ -43,6 +44,7 @@ class CalendarTimeZoneAppTest {
             File(context.cacheDir, "calendar-zone-${UUID.randomUUID()}.preferences_pb")
         }
         val zones = DataStoreCalendarTimeZoneRepository(store(), scope) { samara }
+        val watches = DataStoreCalendarTimeZoneWatchRepository(store(), scope)
         val settings = DataStoreSettingsRepository(store(), scope)
         // Actual Room persistence in an isolated database; no production settings, events or models.
         val database = Room.inMemoryDatabaseBuilder(context, CalendarDatabase::class.java).build()
@@ -61,7 +63,7 @@ class CalendarTimeZoneAppTest {
             runBlocking { viewModel.focusSavedEvent(created.id).getOrThrow() }
             compose.setContent {
                 AIAssistent1Theme {
-                    CalendarTimeZoneProvider(zones) {
+                    CalendarTimeZoneProvider(zones, watches) {
                         UserDateTimeProvider(false, false) {
                             CalendarScreen(viewModel, onNavigateBack = {}, onOpenChat = {})
                         }
@@ -78,6 +80,9 @@ class CalendarTimeZoneAppTest {
             compose.waitUntil(10_000) { zones.state.value.selectedZoneId == "Europe/Moscow" }
             compose.onNodeWithText("14:00–15:00").assertIsDisplayed()
             runBlocking {
+                watches.setEnabled(true)
+                watches.addZone("Europe/Moscow")
+                watches.addZone("Asia/Tokyo")
                 zones.selectHomeZone(samara.id)
                 for (mode in CalendarCreationMode.entries) {
                     zones.selectCreationMode(mode)
@@ -85,7 +90,10 @@ class CalendarTimeZoneAppTest {
                     assertEquals(created, after)
                 }
             }
+            compose.onNodeWithTag("calendar_header_zone_Asia/Tokyo").assertIsDisplayed()
+            compose.onAllNodesWithTag("calendar_header_zone_Europe/Moscow").assertCountEquals(1)
             compose.onNodeWithText("14:00–15:00").assertIsDisplayed()
+            screenshot("calendar-watch-calendar.png")
         } finally {
             viewModel.viewModelScope.cancel()
             scope.cancel()

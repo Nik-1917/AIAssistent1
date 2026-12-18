@@ -29,8 +29,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.aiassistent1.di.AppModule
 import com.example.aiassistent1.domain.model.AppDestination
 import com.example.aiassistent1.domain.model.AppNavigationState
 import com.example.aiassistent1.presentation.viewmodel.CalendarViewModel
@@ -77,7 +79,9 @@ fun AIAssistantApp(
     }
 
     ConversationLifecycleEffects(chatViewModel, uiState)
-    CalendarTimeZoneProvider(chatViewModel.calendarTimeZones) {
+    val context = LocalContext.current
+    val timeZoneWatches = remember(context) { AppModule.provideCalendarTimeZoneWatches(context) }
+    CalendarTimeZoneProvider(chatViewModel.calendarTimeZones, timeZoneWatches) {
     UserDateTimeProvider(hideCurrentMonth = uiState.hideCurrentMonth, hideCurrentYear = uiState.hideCurrentYear) {
         AnimatedContent(
             targetState = navigation,

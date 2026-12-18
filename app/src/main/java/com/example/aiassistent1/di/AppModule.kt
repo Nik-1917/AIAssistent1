@@ -34,6 +34,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 
 object AppModule {
+    @Volatile private var calendarTimeZoneWatches: CalendarTimeZoneWatchRepository? = null
+
+    fun provideCalendarTimeZoneWatches(context: Context): CalendarTimeZoneWatchRepository =
+        calendarTimeZoneWatches ?: synchronized(this) {
+            calendarTimeZoneWatches ?: DataStoreCalendarTimeZoneWatchRepository(
+                context.applicationContext.calendarTimeZoneWatchStore(),
+                CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+            ).also { calendarTimeZoneWatches = it }
+        }
+
     @Volatile private var calendarTimeZones: CalendarTimeZoneRepository? = null
 
     fun provideCalendarTimeZones(context: Context): CalendarTimeZoneRepository = calendarTimeZones ?: synchronized(this) {

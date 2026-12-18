@@ -2,11 +2,13 @@ package com.example.aiassistent1.presentation.formatting
 
 import java.time.Instant
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.TimeZone
 
 internal object CalendarTimeZoneLabels {
     private val russian = Locale.forLanguageTag("ru")
+    private val clockFormat = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
     private val locationNames by lazy { runCatching { android.icu.text.TimeZoneNames.getInstance(russian) }.getOrNull() }
     private val russianCities = mapOf(
         "Europe/Kaliningrad" to "Калининград", "Europe/Moscow" to "Москва",
@@ -32,4 +34,6 @@ internal object CalendarTimeZoneLabels {
         "UTC" + zone.rules.getOffset(instant).id.let { if (it == "Z") "+00:00" else it }
 
     fun label(zone: ZoneId, instant: Instant = Instant.now()): String = "${name(zone, instant)} · ${offset(zone, instant)}"
+
+    fun time(zone: ZoneId, instant: Instant): String = clockFormat.format(instant.atZone(zone))
 }

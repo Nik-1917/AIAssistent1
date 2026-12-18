@@ -81,7 +81,7 @@ class VulkanCacheRecoveryTest {
         assertEquals(1, calls)
     }
 
-    @Test funSystemStartDeclineDoesNotRetryEvenWithAMarker() {
+    @Test fun systemStartDeclineDoesNotRetryEvenWithAMarker() {
         assertThrows(ModelWorkerStartDeclined::class.java) {
             VulkanCacheRecovery(temporary.root).load({ false }, { fail("Unexpected restart") }) { attempt, _ ->
                 marker(attempt); throw ModelWorkerStartDeclined()

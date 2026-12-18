@@ -101,6 +101,7 @@ internal fun CalendarTimeModeSettings() {
         }
         state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
+    CalendarTimeZoneWatchSettings()
     if (choosingHome) CalendarTimeZonePicker(repository, state, onDismiss = { choosingHome = false },
         forHome = true, onSelected = { expanded = CalendarCreationMode.HOME_TIME })
     if (choosingDisplay) CalendarTimeZonePicker(repository, state, onDismiss = { choosingDisplay = false })

@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -29,7 +30,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.aiassistent1.calendar.core.domain.CalendarTime
 import com.example.aiassistent1.domain.interfaces.CalendarTimeZoneRepository
+import com.example.aiassistent1.domain.interfaces.CalendarTimeZoneWatchRepository
 import com.example.aiassistent1.domain.model.CalendarTimeZoneState
+import com.example.aiassistent1.domain.model.CalendarTimeZoneWatchState
 import com.example.aiassistent1.presentation.formatting.CalendarTimeZoneLabels
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -39,10 +42,17 @@ import java.time.ZoneId
 internal val LocalCalendarTimeZone = staticCompositionLocalOf { CalendarTimeZoneState() }
 internal val LocalCalendarTimeZones = staticCompositionLocalOf<CalendarTimeZoneRepository?> { null }
 internal val LocalCalendarClock = staticCompositionLocalOf { Instant.now() }
+internal val LocalCalendarTimeZoneWatch = staticCompositionLocalOf { CalendarTimeZoneWatchState() }
+internal val LocalCalendarTimeZoneWatches = staticCompositionLocalOf<CalendarTimeZoneWatchRepository?> { null }
 
 @Composable
-internal fun CalendarTimeZoneProvider(repository: CalendarTimeZoneRepository, content: @Composable () -> Unit) {
+internal fun CalendarTimeZoneProvider(
+    repository: CalendarTimeZoneRepository,
+    watchRepository: CalendarTimeZoneWatchRepository? = null,
+    content: @Composable () -> Unit,
+) {
     val state by repository.state.collectAsStateWithLifecycle()
+    val watchState = watchRepository?.state?.collectAsStateWithLifecycle()?.value ?: CalendarTimeZoneWatchState()
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val scope = rememberCoroutineScope()
@@ -70,6 +80,7 @@ internal fun CalendarTimeZoneProvider(repository: CalendarTimeZoneRepository, co
         onDispose { lifecycle.removeObserver(observer); context.unregisterReceiver(receiver) }
     }
     CompositionLocalProvider(LocalCalendarTimeZone provides state, LocalCalendarTimeZones provides repository,
+        LocalCalendarTimeZoneWatch provides watchState, LocalCalendarTimeZoneWatches provides watchRepository,
         LocalCalendarClock provides now, content = content)
 }
 
@@ -160,13 +171,14 @@ internal fun CalendarTimeZonePicker(repository: CalendarTimeZoneRepository, stat
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 20.dp)) {
                 if (!forHome) item(key = "device") {
                     TimeZoneRow("Часовой пояс телефона", CalendarTimeZoneLabels.label(ZoneId.of(state.deviceZoneId), now),
-                        state.selectedZoneId == null, !saving, Modifier.testTag("calendar_time_zone_device")) { select(null) }
+                        state.selectedZoneId == null, !saving, CalendarTimeZoneLabels.time(ZoneId.of(state.deviceZoneId), now),
+                        Modifier.testTag("calendar_time_zone_device")) { select(null) }
                     HorizontalDivider()
                 }
                 if (filtered.isEmpty()) item { Text("Часовой пояс не найден", Modifier.padding(vertical = 16.dp)) }
                 items(filtered, key = { it.id }) { zone ->
                     TimeZoneRow(CalendarTimeZoneLabels.name(zone, now), "${CalendarTimeZoneLabels.offset(zone, now)} · ${zone.id}",
-                        (if (forHome) state.homeZoneId else state.selectedZoneId) == zone.id, !saving,
+                        (if (forHome) state.homeZoneId else state.selectedZoneId) == zone.id, !saving, CalendarTimeZoneLabels.time(zone, now),
                         Modifier.testTag(if (forHome) "calendar_home_zone_option_${zone.id}" else "calendar_time_zone_option_${zone.id}")) { select(zone.id) }
                 }
             }
@@ -175,13 +187,15 @@ internal fun CalendarTimeZonePicker(repository: CalendarTimeZoneRepository, stat
 }
 
 @Composable
-private fun TimeZoneRow(title: String, subtitle: String, selected: Boolean, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun TimeZoneRow(title: String, subtitle: String, selected: Boolean, enabled: Boolean, time: String,
+    modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick).padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        Text(time, modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
         RadioButton(selected = selected, onClick = null, enabled = enabled)
     }
 }

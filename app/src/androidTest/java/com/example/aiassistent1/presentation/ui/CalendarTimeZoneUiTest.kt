@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
@@ -77,7 +78,9 @@ class CalendarTimeZoneUiTest {
 
         click("Домашний пояс")
         compose.onNodeWithTag("calendar_home_zone_search").assertExists()
-        androidx.test.espresso.Espresso.pressBack()
+        // Exercise sheet cancellation without system key injection (restricted by some devices).
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
+            .performSemanticsAction(SemanticsActions.Dismiss) { it() }
         compose.onNodeWithText("Всегда по местному времени").assertIsSelected()
         click("Домашний пояс")
         compose.onNodeWithTag("calendar_home_zone_search").performTextInput("Самара")
