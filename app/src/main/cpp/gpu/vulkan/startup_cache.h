@@ -15,7 +15,6 @@ void destroy_device(VkDevice device) noexcept;
 #define ASSISTANT_VK_EXPORT extern "C" __attribute__((visibility("default")))
 ASSISTANT_VK_EXPORT void assistant_vulkan_cache_begin(const char * root, const char * revision,
     const char * attempt, bool enabled, bool (*cancelled)()) noexcept;
-ASSISTANT_VK_EXPORT void assistant_vulkan_cache_operation() noexcept;
 ASSISTANT_VK_EXPORT unsigned assistant_vulkan_cache_state() noexcept;
 ASSISTANT_VK_EXPORT void assistant_vulkan_cache_checkpoint(bool success) noexcept;
 ASSISTANT_VK_EXPORT void assistant_vulkan_cache_shutdown() noexcept;

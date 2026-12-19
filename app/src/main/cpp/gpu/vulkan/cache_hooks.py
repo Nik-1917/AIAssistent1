@@ -18,7 +18,7 @@ def integrate(source):
         const auto result = assistant_vulkan_cache::create_pipeline(device->physical_device, device->device,
             &static_cast<const VkComputePipelineCreateInfo &>(compute_pipeline_create_info), &handle);
         if (result != VK_SUCCESS) throw vk::SystemError(vk::make_error_code(static_cast<vk::Result>(result)), "vkCreateComputePipelines");
-        pipeline->pipeline = handle;''')
+        pipeline->pipeline = vk::Pipeline(handle);''')
     return replace_once(source, '        device.destroy();',
         '        assistant_vulkan_cache::destroy_device(device);\n        device.destroy();')
 

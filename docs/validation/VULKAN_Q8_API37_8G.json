@@ -1,0 +1,871 @@
+{
+  "fixture": "q8_8c9c2c613b6e",
+  "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+  "runs": [
+    {
+      "stage": "disabled",
+      "pid": 4301,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 2457,
+      "nativeMs": 2456,
+      "loadPipelineMs": 28.5086,
+      "totalPipelineMs": 30.6851,
+      "pipelineCalls": 15,
+      "importMs": 0,
+      "exportMs": 0,
+      "imported": 0,
+      "rejected": 0,
+      "snapshotsWritten": 0,
+      "payloadBytes": 0,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 140.4144
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 146.8642
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 1825.248,
+      "contextMs": 151.187,
+      "verificationMs": 292.151,
+      "checkpointMs": 0.041,
+      "phase": "timing"
+    },
+    {
+      "stage": "create",
+      "pid": 4334,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 2119,
+      "nativeMs": 2118,
+      "loadPipelineMs": 60.5199,
+      "totalPipelineMs": 74.0307,
+      "pipelineCalls": 15,
+      "importMs": 0.1487,
+      "exportMs": 40.5964,
+      "imported": 0,
+      "rejected": 0,
+      "snapshotsWritten": 3,
+      "payloadBytes": 431763,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 100.921
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 131.2833
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 1611.613,
+      "contextMs": 136.48,
+      "verificationMs": 256.7,
+      "checkpointMs": 13.368,
+      "phase": "timing"
+    },
+    {
+      "stage": "warm",
+      "pid": 4368,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 1997,
+      "nativeMs": 1995,
+      "loadPipelineMs": 16.909,
+      "totalPipelineMs": 18.9715,
+      "pipelineCalls": 15,
+      "importMs": 14.543,
+      "exportMs": 3.7462,
+      "imported": 1,
+      "rejected": 0,
+      "snapshotsWritten": 0,
+      "payloadBytes": 431763,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 95.4589
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 127.599
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 1552.127,
+      "contextMs": 130.64,
+      "verificationMs": 212.344,
+      "checkpointMs": 1.969,
+      "phase": "timing"
+    },
+    {
+      "stage": "disabled",
+      "pid": 4400,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 1977,
+      "nativeMs": 1976,
+      "loadPipelineMs": 25.0046,
+      "totalPipelineMs": 27.86,
+      "pipelineCalls": 15,
+      "importMs": 0,
+      "exportMs": 0,
+      "imported": 0,
+      "rejected": 0,
+      "snapshotsWritten": 0,
+      "payloadBytes": 0,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 93.9268
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 122.705
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 1523.806,
+      "contextMs": 132.268,
+      "verificationMs": 205.519,
+      "checkpointMs": 0.024,
+      "phase": "timing"
+    },
+    {
+      "stage": "warm",
+      "pid": 4432,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 1928,
+      "nativeMs": 1927,
+      "loadPipelineMs": 8.7341,
+      "totalPipelineMs": 11.6202,
+      "pipelineCalls": 15,
+      "importMs": 8.3812,
+      "exportMs": 9.3638,
+      "imported": 1,
+      "rejected": 0,
+      "snapshotsWritten": 0,
+      "payloadBytes": 431763,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 96.5564
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 131.575
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 1518.766,
+      "contextMs": 130.995,
+      "verificationMs": 185.046,
+      "checkpointMs": 6.696,
+      "phase": "timing"
+    },
+    {
+      "stage": "disabled",
+      "pid": 4466,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 2036,
+      "nativeMs": 2034,
+      "loadPipelineMs": 23.5145,
+      "totalPipelineMs": 27.6322,
+      "pipelineCalls": 15,
+      "importMs": 0,
+      "exportMs": 0,
+      "imported": 0,
+      "rejected": 0,
+      "snapshotsWritten": 0,
+      "payloadBytes": 0,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 95.332
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 130.6847
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 1594.585,
+      "contextMs": 141.877,
+      "verificationMs": 201.783,
+      "checkpointMs": 0.027,
+      "phase": "timing"
+    },
+    {
+      "stage": "warm",
+      "pid": 4499,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 1987,
+      "nativeMs": 1986,
+      "loadPipelineMs": 9.7735,
+      "totalPipelineMs": 11.5812,
+      "pipelineCalls": 15,
+      "importMs": 10.2147,
+      "exportMs": 3.7934,
+      "imported": 1,
+      "rejected": 0,
+      "snapshotsWritten": 0,
+      "payloadBytes": 431763,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 99.3569
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 174.6816
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 1538.925,
+      "contextMs": 132.906,
+      "verificationMs": 207.132,
+      "checkpointMs": 1.783,
+      "phase": "timing"
+    },
+    {
+      "stage": "disabled",
+      "pid": 4531,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 2074,
+      "nativeMs": 2073,
+      "loadPipelineMs": 28.0019,
+      "totalPipelineMs": 30.4245,
+      "pipelineCalls": 15,
+      "importMs": 0,
+      "exportMs": 0,
+      "imported": 0,
+      "rejected": 0,
+      "snapshotsWritten": 0,
+      "payloadBytes": 0,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 89.777
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 133.0263
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 1590.493,
+      "contextMs": 146.198,
+      "verificationMs": 227.955,
+      "checkpointMs": 0.03,
+      "phase": "timing"
+    },
+    {
+      "stage": "warm",
+      "pid": 4563,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 2040,
+      "nativeMs": 2039,
+      "loadPipelineMs": 6.7802,
+      "totalPipelineMs": 9.2421,
+      "pipelineCalls": 15,
+      "importMs": 5.8288,
+      "exportMs": 6.5461,
+      "imported": 1,
+      "rejected": 0,
+      "snapshotsWritten": 0,
+      "payloadBytes": 431763,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 133.1631
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 160.3704
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 1621.462,
+      "contextMs": 126.705,
+      "verificationMs": 193.576,
+      "checkpointMs": 5.443,
+      "phase": "timing"
+    },
+    {
+      "stage": "disabled",
+      "pid": 4595,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 1886,
+      "nativeMs": 1885,
+      "loadPipelineMs": 6.1257,
+      "totalPipelineMs": 9.0397,
+      "pipelineCalls": 15,
+      "importMs": 0,
+      "exportMs": 0,
+      "imported": 0,
+      "rejected": 0,
+      "snapshotsWritten": 0,
+      "payloadBytes": 0,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 99.3872
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 124.5633
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 1524.642,
+      "contextMs": 118.172,
+      "verificationMs": 163.24,
+      "checkpointMs": 0.024,
+      "phase": "timing"
+    },
+    {
+      "stage": "warm",
+      "pid": 4627,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 1934,
+      "nativeMs": 1932,
+      "loadPipelineMs": 8.7004,
+      "totalPipelineMs": 11.7639,
+      "pipelineCalls": 15,
+      "importMs": 5.9436,
+      "exportMs": 7.9531,
+      "imported": 1,
+      "rejected": 0,
+      "snapshotsWritten": 0,
+      "payloadBytes": 431763,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 137.6742
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 135.378
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 1517.087,
+      "contextMs": 122.498,
+      "verificationMs": 197.038,
+      "checkpointMs": 6.538,
+      "phase": "timing"
+    },
+    {
+      "stage": "damage",
+      "pid": 4660,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 1988,
+      "nativeMs": 1986,
+      "loadPipelineMs": 59.7286,
+      "totalPipelineMs": 75.781,
+      "pipelineCalls": 15,
+      "importMs": 0.8034,
+      "exportMs": 25.5075,
+      "imported": 0,
+      "rejected": 1,
+      "snapshotsWritten": 3,
+      "payloadBytes": 431763,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 100.9177
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 136.2409
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 1531.181,
+      "contextMs": 128.718,
+      "verificationMs": 232.091,
+      "checkpointMs": 9.034,
+      "phase": "faults"
+    },
+    {
+      "stage": "warm",
+      "pid": 4692,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 1906,
+      "nativeMs": 1905,
+      "loadPipelineMs": 8.9515,
+      "totalPipelineMs": 11.4637,
+      "pipelineCalls": 15,
+      "importMs": 4.5635,
+      "exportMs": 7.3384,
+      "imported": 1,
+      "rejected": 0,
+      "snapshotsWritten": 0,
+      "payloadBytes": 431763,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 97.149
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 125.5285
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 1511.101,
+      "contextMs": 122.315,
+      "verificationMs": 183.65,
+      "checkpointMs": 5.377,
+      "phase": "faults"
+    },
+    {
+      "stage": "revision",
+      "pid": 4726,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 1956,
+      "nativeMs": 1955,
+      "loadPipelineMs": 70.1217,
+      "totalPipelineMs": 86.0033,
+      "pipelineCalls": 15,
+      "importMs": 0.1276,
+      "exportMs": 27.7547,
+      "imported": 0,
+      "rejected": 0,
+      "snapshotsWritten": 3,
+      "payloadBytes": 431763,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 104.1928
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 129.6803
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 1502.475,
+      "contextMs": 122.352,
+      "verificationMs": 239.983,
+      "checkpointMs": 8.719,
+      "phase": "faults"
+    },
+    {
+      "stage": "unavailable",
+      "pid": 4760,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 2042,
+      "nativeMs": 2041,
+      "loadPipelineMs": 22.4246,
+      "totalPipelineMs": 23.9783,
+      "pipelineCalls": 15,
+      "importMs": 0,
+      "exportMs": 0,
+      "imported": 0,
+      "rejected": 0,
+      "snapshotsWritten": 0,
+      "payloadBytes": 0,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 91.6667
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 124.7877
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 1614.126,
+      "contextMs": 141.296,
+      "verificationMs": 193.836,
+      "checkpointMs": 0.024,
+      "phase": "faults"
+    }
+  ],
+  "modelSha256": "88be4f9bf9aef9eef7c4eb785c388997affcd5f65388161869a70addb1eaf0be",
+  "ro.build.version.sdk": "37",
+  "ro.build.fingerprint": "google/sdk_gphone16k_x86_64/emu64xa16k:17/CP31.260623.012/16064790:user/dev-keys",
+  "ro.product.cpu.abi": "x86_64",
+  "median": {
+    "disabled": {
+      "nativeMs": 2034,
+      "loadPipelineMs": 25.0046,
+      "firstTokenMs": 95.332
+    },
+    "warm": {
+      "nativeMs": 1986,
+      "loadPipelineMs": 8.7341,
+      "firstTokenMs": 99.3569
+    }
+  },
+  "passed": true,
+  "environment": {
+    "emulatorAvdMemoryMiB": 8192,
+    "guestMemTotalKiB": 8131008,
+    "pageSizeBytes": 16384,
+    "androidRelease": "17",
+    "debugApkSha256": "aede9c3c25b1a173fa85b34a9af20618c7e934cc6e7828110ff9b4a032dd96f8",
+    "ggufFileType": 7,
+    "modelBytes": 639442784,
+    "contextTokens": 512,
+    "batchTokens": 64,
+    "cpuThreads": 4
+  },
+  "serviceChecks": {
+    "normal": [
+      {
+        "requested": "AUTO",
+        "task": "CALENDAR",
+        "backend": "VULKAN",
+        "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+        "layers": 29,
+        "totalLayers": 29,
+        "workerKilledAfterDelta": false,
+        "restarts": 0,
+        "readyCallbacks": 1,
+        "output": "{\"intent\":\"calendar_add\",\"reply\":\"Создай событие с названием Встреча.\",\"params\":{\"title\":\"Встреча\"}}\n",
+        "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+        "initializationMillis": 8329,
+        "ttftMillis": 262,
+        "prefillTokensPerSecond": 1369.3193665961028,
+        "decodeTokensPerSecond": 42.599331701684264,
+        "generatedTokens": 30
+      },
+      {
+        "requested": "AUTO",
+        "task": "CHAT",
+        "backend": "VULKAN",
+        "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+        "layers": 29,
+        "totalLayers": 29,
+        "workerKilledAfterDelta": false,
+        "restarts": 0,
+        "readyCallbacks": 1,
+        "output": "{\"response\":\"Привет! Спасибо за поддерживаемое внимание.\",\"emoticon\":\"😊\"}\n",
+        "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+        "initializationMillis": 158,
+        "ttftMillis": 97,
+        "prefillTokensPerSecond": 1160.4423524813108,
+        "decodeTokensPerSecond": 40.76468682366289,
+        "generatedTokens": 25
+      },
+      {
+        "requested": "AUTO",
+        "task": "SUMMARY",
+        "backend": "VULKAN",
+        "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+        "layers": 29,
+        "totalLayers": 29,
+        "workerKilledAfterDelta": false,
+        "restarts": 0,
+        "readyCallbacks": 1,
+        "output": "{\"text\":\"Решено провести встречу в пятницу в рамках совещания.\",\"response_type\":\"text\"}\n",
+        "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+        "initializationMillis": 158,
+        "ttftMillis": 81,
+        "prefillTokensPerSecond": 1068.7882547991198,
+        "decodeTokensPerSecond": 41.353811299581565,
+        "generatedTokens": 25
+      },
+      {
+        "requested": "CPU",
+        "task": "CALENDAR",
+        "backend": "CPU",
+        "device": "CPU",
+        "layers": 0,
+        "totalLayers": 29,
+        "workerKilledAfterDelta": false,
+        "restarts": 0,
+        "readyCallbacks": 1,
+        "output": "{\"intent\":\"calendar_add\",\"reply\":\"Создай событие с названием Встреча.\",\"params\":{\"title\":\"Встреча\"}}\n",
+        "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+        "initializationMillis": 565,
+        "ttftMillis": 13019,
+        "prefillTokensPerSecond": 22.117408985115915,
+        "decodeTokensPerSecond": 9.15808111825299,
+        "generatedTokens": 30
+      },
+      {
+        "requested": "CPU",
+        "task": "CHAT",
+        "backend": "CPU",
+        "device": "CPU",
+        "layers": 0,
+        "totalLayers": 29,
+        "workerKilledAfterDelta": false,
+        "restarts": 0,
+        "readyCallbacks": 1,
+        "output": "{\"response\": \"Привет! Спасибо за внимание. Я готов помочь с локом или подготовкой для локового мероприятия. Пожалуйста, укажите конкретные детали о мероприятии или локе, если есть.\",\"emote\":\"✈️\"}\n",
+        "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+        "initializationMillis": 168,
+        "ttftMillis": 2667,
+        "prefillTokensPerSecond": 22.367801291045946,
+        "decodeTokensPerSecond": 11.992915859557483,
+        "generatedTokens": 64
+      },
+      {
+        "requested": "CPU",
+        "task": "SUMMARY",
+        "backend": "CPU",
+        "device": "CPU",
+        "layers": 0,
+        "totalLayers": 29,
+        "workerKilledAfterDelta": false,
+        "restarts": 0,
+        "readyCallbacks": 1,
+        "output": "{\"text\":\"Решено провести встречу в пятницу в рамках совещания.\",\"response_type\":\"text\"}\n",
+        "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+        "initializationMillis": 168,
+        "ttftMillis": 1842,
+        "prefillTokensPerSecond": 23.7069136240915,
+        "decodeTokensPerSecond": 12.466421693169448,
+        "generatedTokens": 25
+      }
+    ],
+    "afterInterruptedImport": [
+      {
+        "requested": "AUTO",
+        "task": "CALENDAR",
+        "backend": "VULKAN",
+        "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+        "layers": 29,
+        "totalLayers": 29,
+        "workerKilledAfterDelta": false,
+        "restarts": 0,
+        "readyCallbacks": 1,
+        "output": "{\"intent\":\"calendar_add\",\"reply\":\"Создай событие с названием Встреча.\",\"params\":{\"title\":\"Встреча\"}}\n",
+        "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+        "initializationMillis": 2439,
+        "ttftMillis": 230,
+        "prefillTokensPerSecond": 1586.5487387772553,
+        "decodeTokensPerSecond": 45.77842783145299,
+        "generatedTokens": 30
+      },
+      {
+        "requested": "AUTO",
+        "task": "CHAT",
+        "backend": "VULKAN",
+        "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+        "layers": 29,
+        "totalLayers": 29,
+        "workerKilledAfterDelta": false,
+        "restarts": 0,
+        "readyCallbacks": 1,
+        "output": "{\"response\":\"Привет! Спасибо за поддерживаемое внимание.\",\"emoticon\":\"😊\"}\n",
+        "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+        "initializationMillis": 142,
+        "ttftMillis": 85,
+        "prefillTokensPerSecond": 1403.4292917852606,
+        "decodeTokensPerSecond": 45.896967183484875,
+        "generatedTokens": 25
+      },
+      {
+        "requested": "AUTO",
+        "task": "SUMMARY",
+        "backend": "VULKAN",
+        "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+        "layers": 29,
+        "totalLayers": 29,
+        "workerKilledAfterDelta": false,
+        "restarts": 0,
+        "readyCallbacks": 1,
+        "output": "{\"text\":\"Решено провести встречу в пятницу в рамках совещания.\",\"response_type\":\"text\"}\n",
+        "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+        "initializationMillis": 142,
+        "ttftMillis": 76,
+        "prefillTokensPerSecond": 1252.1530925127354,
+        "decodeTokensPerSecond": 45.870322396808746,
+        "generatedTokens": 25
+      },
+      {
+        "requested": "CPU",
+        "task": "CALENDAR",
+        "backend": "CPU",
+        "device": "CPU",
+        "layers": 0,
+        "totalLayers": 29,
+        "workerKilledAfterDelta": false,
+        "restarts": 0,
+        "readyCallbacks": 1,
+        "output": "{\"intent\":\"calendar_add\",\"reply\":\"Создай событие с названием Встреча.\",\"params\":{\"title\":\"Встреча\"}}\n",
+        "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+        "initializationMillis": 608,
+        "ttftMillis": 12453,
+        "prefillTokensPerSecond": 23.123990414692177,
+        "decodeTokensPerSecond": 8.766421845829731,
+        "generatedTokens": 30
+      },
+      {
+        "requested": "CPU",
+        "task": "CHAT",
+        "backend": "CPU",
+        "device": "CPU",
+        "layers": 0,
+        "totalLayers": 29,
+        "workerKilledAfterDelta": false,
+        "restarts": 0,
+        "readyCallbacks": 1,
+        "output": "{\"response\": \"Привет! Спасибо за внимание. Я готов помочь с локом или подготовкой для локового мероприятия. Пожалуйста, укажите конкретные детали о мероприятии или локе, если есть.\",\"emote\":\"✈️\"}\n",
+        "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+        "initializationMillis": 168,
+        "ttftMillis": 2540,
+        "prefillTokensPerSecond": 23.467724344651447,
+        "decodeTokensPerSecond": 12.646004794139936,
+        "generatedTokens": 64
+      },
+      {
+        "requested": "CPU",
+        "task": "SUMMARY",
+        "backend": "CPU",
+        "device": "CPU",
+        "layers": 0,
+        "totalLayers": 29,
+        "workerKilledAfterDelta": false,
+        "restarts": 0,
+        "readyCallbacks": 1,
+        "output": "{\"text\":\"Решено провести встречу в пятницу в рамках совещания.\",\"response_type\":\"text\"}\n",
+        "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+        "initializationMillis": 168,
+        "ttftMillis": 1926,
+        "prefillTokensPerSecond": 22.598532495394448,
+        "decodeTokensPerSecond": 12.384121772574025,
+        "generatedTokens": 25
+      }
+    ],
+    "controlOutputsMatched": true,
+    "interrupt": "Stopped test worker 4152 at cache/llama-vulkan/inflight-370a49cc82a84bbc86a8513fd59a198b-70019e2610d11476de89205ad91fc5f7",
+    "killedWorkerPid": 4152,
+    "recoveryWorkerPid": 4227,
+    "startupRetryLog": [
+      "12-19 23:24:13.293  4004  4141 W AssistantVulkanCache: Retrying Vulkan startup in a fresh worker without disk cache"
+    ],
+    "workerLog": [
+      "12-19 23:24:13.293  4004  4141 W AssistantVulkanCache: Retrying Vulkan startup in a fresh worker without disk cache",
+      "12-19 23:24:10.802  4152  4162 I AssistantLlama: Checking Vulkan driver compatibility",
+      "12-19 23:24:12.973  4152  4162 I AssistantLlama: Loaded model weights on VULKAN, GPU layers: 29",
+      "12-19 23:24:13.865  4227  4238 I AssistantLlama: Checking Vulkan driver compatibility",
+      "12-19 23:24:15.803  4227  4238 I AssistantLlama: Loaded model weights on VULKAN, GPU layers: 29",
+      "12-19 23:24:16.305  4227  4238 I AssistantVulkanCache: startup weights_ms=1854.664 context_ms=246.440 verification_ms=254.714 checkpoint_ms=0.025 total_ms=2439",
+      "12-19 23:24:17.739  4227  4238 I AssistantVulkanCache: verified=1 imported=0 rejected=0 pipelines=0 pipeline_ms=0.000 import_ms=0.000 export_ms=0.000 snapshots=0 bytes=0",
+      "12-19 23:24:17.739  4227  4238 I AssistantVulkanCache: startup weights_ms=0.082 context_ms=141.762 verification_ms=0.024 checkpoint_ms=0.114 total_ms=142",
+      "12-19 23:24:18.433  4227  4238 I AssistantVulkanCache: verified=1 imported=0 rejected=0 pipelines=0 pipeline_ms=0.000 import_ms=0.000 export_ms=0.000 snapshots=0 bytes=0",
+      "12-19 23:24:19.291  4227  4238 I AssistantVulkanCache: verified=1 imported=0 rejected=0 pipelines=0 pipeline_ms=0.000 import_ms=0.000 export_ms=0.000 snapshots=0 bytes=0",
+      "12-19 23:24:19.391  4227  4236 I AssistantLlama: Released model weights on VULKAN",
+      "12-19 23:24:20.551  4227  4238 I AssistantLlama: Loaded model weights on CPU, GPU layers: 0",
+      "12-19 23:24:48.861  4227  4237 I AssistantLlama: Released model weights on CPU"
+    ],
+    "directoryAfterRecovery": [
+      "owner.lock"
+    ]
+  },
+  "nativeFaultTests": [
+    "PASS header-only export skipped until a pipeline produces reusable data",
+    "PASS restore, lazy pipeline checkpoint, no redundant export",
+    "PASS checksum, truncation, oversized header, identity rejection",
+    "PASS rejected driver import, incomplete export keeps last snapshot",
+    "PASS storage reserve, ENOSPC and cancellation during write preserve the verified snapshot",
+    "PASS process death after partial write preserves the last verified snapshot on restart",
+    "PASS cancellation preserves data, failure marker, uncached recovery",
+    "PASS process death during cached initialization",
+    "PASS engine/driver invalidation and bounded snapshot count",
+    "PASS contended lock, cache allocation failure and cold cache refusal keep ordinary pipelines working",
+    "PASS concurrent pipeline creation, exclusive export, device cleanup",
+    "ALL VULKAN CACHE NATIVE TESTS PASSED"
+  ],
+  "jvm": {
+    "app": {
+      "tests": 911,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1
+    },
+    "calendar-core": {
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "calendar-storage-android": {
+      "tests": 20,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  }
+}

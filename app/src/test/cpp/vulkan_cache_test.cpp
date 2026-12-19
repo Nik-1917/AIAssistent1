@@ -5,6 +5,7 @@
 #include <array>
 #include <atomic>
 #include <cassert>
+#include <cerrno>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -15,10 +16,14 @@
 #include <string>
 #include <sys/file.h>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
 #include <sys/wait.h>
 #include <thread>
 #include <unistd.h>
 #include <vector>
+#ifdef NDEBUG
+#error Run the standalone cache test with assertions enabled
+#endif
 
 namespace {
 std::mutex driver_lock;
@@ -28,6 +33,10 @@ VkPhysicalDevice physical = reinterpret_cast<VkPhysicalDevice>(1);
 VkDevice device = reinterpret_cast<VkDevice>(2);
 VkPhysicalDeviceProperties properties{};
 bool cancelled = false, reject_import = false, reject_empty = false, incomplete_export = false;
+bool reuse_contents = false, reject_cached_pipeline = false, low_space = false;
+enum class WriteFault { none, no_space, cancel, process_death };
+WriteFault next_write = WriteFault::none;
+bool writing_snapshot = false;
 std::atomic<bool> export_overlap{false};
 std::atomic<unsigned> compiling{0};
 std::string root;
@@ -80,6 +89,29 @@ void clear_test_files() {
 }
 }
 
+// Link wrappers affect only this test executable. Trigger faults after the real code
+// has exported a complete driver blob and opened its private pending file.
+extern "C" ssize_t __real_write(int, const void *, size_t);
+extern "C" ssize_t __wrap_write(int fd, const void * bytes, size_t count) {
+    if (writing_snapshot && next_write != WriteFault::none) {
+        const auto fault = next_write;
+        next_write = WriteFault::none;
+        if (fault == WriteFault::no_space) { errno = ENOSPC; return -1; }
+        if (fault == WriteFault::cancel) cancelled = true;
+        if (fault == WriteFault::process_death) {
+            __real_write(fd, bytes, std::min(count, size_t{8}));
+            _exit(73);
+        }
+    }
+    return __real_write(fd, bytes, count);
+}
+extern "C" int __real_statvfs(const char *, struct statvfs *);
+extern "C" int __wrap_statvfs(const char * path, struct statvfs * value) {
+    const int result = __real_statvfs(path, value);
+    if (result == 0 && low_space) value->f_bavail = 0;
+    return result;
+}
+
 extern "C" VKAPI_ATTR void VKAPI_CALL vkGetPhysicalDeviceProperties(VkPhysicalDevice, VkPhysicalDeviceProperties * value) { *value = properties; }
 extern "C" VKAPI_ATTR VkResult VKAPI_CALL vkCreatePipelineCache(VkDevice, const VkPipelineCacheCreateInfo * info,
     const VkAllocationCallbacks *, VkPipelineCache * result) {
@@ -100,7 +132,13 @@ extern "C" VKAPI_ATTR VkResult VKAPI_CALL vkCreateComputePipelines(VkDevice, VkP
     std::this_thread::yield();
     {
         std::lock_guard<std::mutex> lock(driver_lock);
-        if (cache) { assert(blobs.count(cache)); blobs[cache].push_back(42); }
+        if (cache && reject_cached_pipeline) {
+            --compiling; *result = VK_NULL_HANDLE; return VK_ERROR_UNKNOWN;
+        }
+        if (cache) {
+            assert(blobs.count(cache));
+            if (!reuse_contents) blobs[cache].push_back(42);
+        }
         *result = (VkPipeline)next_handle++;
     }
     --compiling;
@@ -113,6 +151,7 @@ extern "C" VKAPI_ATTR VkResult VKAPI_CALL vkGetPipelineCacheData(VkDevice, VkPip
     if (!data) { *size = bytes.size(); return VK_SUCCESS; }
     const auto available = *size;
     *size = std::min(available, bytes.size()); memcpy(data, bytes.data(), *size);
+    writing_snapshot = next_write != WriteFault::none;
     return incomplete_export || available < bytes.size() ? VK_INCOMPLETE : VK_SUCCESS;
 }
 
@@ -120,7 +159,16 @@ int main() {
     properties.apiVersion = VK_API_VERSION_1_2; properties.vendorID = 0x13b5; properties.deviceID = 7; properties.driverVersion = 12;
     memset(properties.pipelineCacheUUID, 0x73, 16);
     char path[] = "/data/local/tmp/assistant-vulkan-cache-test-XXXXXX";
-    root = mkdtemp(path); assert(!root.empty());
+    assert(mkdtemp(path) != nullptr);
+    root = path;
+    reuse_contents = true;
+    begin(); pipeline(); assistant_vulkan_cache_checkpoint(true);
+    assert(stat_at(6) == 0 && files("p-").empty());
+    reuse_contents = false;
+    pipeline(); assistant_vulkan_cache_checkpoint(true);
+    assert(stat_at(6) == 1);
+    clear_test_files();
+    puts("PASS header-only export skipped until a pipeline produces reusable data");
     cold_snapshot();
     const auto snapshot = files("p-").at(0);
     const auto original = read_file(snapshot);
@@ -128,10 +176,14 @@ int main() {
     begin(); pipeline(); assert(stat_at(0) == 1); assert(files("inflight-").size() == 1);
     assistant_vulkan_cache_checkpoint(true); assert(stat_at(6) == 1); assert(files("inflight-").empty());
     auto first = read_file(snapshot);
-    assistant_vulkan_cache_operation(); pipeline(); assistant_vulkan_cache_checkpoint(true);
+    pipeline(); assistant_vulkan_cache_checkpoint(true);
     assert(stat_at(6) == 2); assert(read_file(snapshot).size() > first.size());
     assistant_vulkan_cache_checkpoint(true); assert(stat_at(6) == 2); // no writes without new pipelines
     assistant_vulkan_cache_shutdown();
+    reuse_contents = true;
+    begin(); pipeline(); assistant_vulkan_cache_checkpoint(true);
+    assert(stat_at(0) == 1 && stat_at(6) == 0);
+    assistant_vulkan_cache_shutdown(); reuse_contents = false;
     puts("PASS restore, lazy pipeline checkpoint, no redundant export");
 
     for (int fault = 0; fault < 4; ++fault) {
@@ -155,6 +207,28 @@ int main() {
     assistant_vulkan_cache_shutdown();
     puts("PASS rejected driver import, incomplete export keeps last snapshot");
 
+    low_space = true;
+    begin(); pipeline(); assistant_vulkan_cache_checkpoint(true);
+    assert(stat_at(6) == 0 && read_file(snapshot) == first);
+    low_space = false; assistant_vulkan_cache_shutdown();
+    for (auto fault : {WriteFault::no_space, WriteFault::cancel}) {
+        begin(); pipeline(); next_write = fault; assistant_vulkan_cache_checkpoint(true);
+        assert(next_write == WriteFault::none && stat_at(6) == 0);
+        assert(read_file(snapshot) == first && files("pending-").empty() && files("inflight-").empty());
+        assistant_vulkan_cache_shutdown();
+    }
+    puts("PASS storage reserve, ENOSPC and cancellation during write preserve the verified snapshot");
+
+    pid_t writer = fork(); assert(writer >= 0);
+    if (writer == 0) { begin(); pipeline(); next_write = WriteFault::process_death; assistant_vulkan_cache_checkpoint(true); _exit(1); }
+    int exit_status = 0;
+    assert(waitpid(writer, &exit_status, 0) == writer && WIFEXITED(exit_status) && WEXITSTATUS(exit_status) == 73);
+    assert(files("pending-").size() == 1 && read_file(snapshot) == first);
+    begin(); pipeline(); assert(stat_at(0) == 1 && files("pending-").empty());
+    assistant_vulkan_cache_checkpoint(true); assistant_vulkan_cache_shutdown();
+    first = read_file(snapshot);
+    puts("PASS process death after partial write preserves the last verified snapshot on restart");
+
     begin(); pipeline(); cancelled = true; assistant_vulkan_cache_checkpoint(false);
     assert(read_file(snapshot) == first && files("inflight-").empty());
     begin(); pipeline(); assistant_vulkan_cache_checkpoint(false);
@@ -171,12 +245,11 @@ int main() {
     begin(); pipeline(); assert(stat_at(0) == 0); assistant_vulkan_cache_checkpoint(true); assistant_vulkan_cache_shutdown();
     puts("PASS process death during cached initialization");
 
-    const auto before = files("p-").at(0);
     begin(true, "new engine"); pipeline(); assert(stat_at(0) == 0); assistant_vulkan_cache_checkpoint(true);
+    assert(files("p-").size() == 2);
     assistant_vulkan_cache_shutdown();
     ++properties.driverVersion; begin(); pipeline(); assert(stat_at(0) == 0); assistant_vulkan_cache_checkpoint(true);
-    assistant_vulkan_cache_shutdown(); assert(files("p-").size() <= 2);
-    assert(std::find(files("p-").begin(), files("p-").end(), before) == files("p-").end() || files("p-").size() <= 2);
+    assistant_vulkan_cache_shutdown(); assert(files("p-").size() == 2);
     puts("PASS engine/driver invalidation and bounded snapshot count");
 
     clear_test_files();
@@ -184,7 +257,9 @@ int main() {
     begin(); pipeline(); assistant_vulkan_cache_checkpoint(true); assert(files("p-").empty()); close(held);
     reject_empty = true; begin(); pipeline(); assistant_vulkan_cache_checkpoint(true); assert(files("p-").empty()); reject_empty = false;
     assistant_vulkan_cache_shutdown();
-    puts("PASS contended lock and cache allocation failure preserve ordinary pipeline creation");
+    reject_cached_pipeline = true; begin(); pipeline(); pipeline(); assistant_vulkan_cache_checkpoint(true);
+    assert(files("p-").empty()); reject_cached_pipeline = false; assistant_vulkan_cache_shutdown();
+    puts("PASS contended lock, cache allocation failure and cold cache refusal keep ordinary pipelines working");
 
     begin();
     std::vector<std::thread> workers;

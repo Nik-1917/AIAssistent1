@@ -22,6 +22,8 @@ class LlamaWorkerService : Service() {
         // JNI state is process-wide. A new binding may arrive while an old instance is releasing it.
         val operationLock = Any()
         @Volatile var nativeService: LlamaWorkerService? = null
+        // Kept across Service instances in this PID, under operationLock.
+        var lastVulkanStartupAttempt: String? = null
     }
 
     private val binder = object : ILlamaWorker.Stub() {
@@ -100,13 +102,21 @@ class LlamaWorkerService : Service() {
                 NativeLlamaRuntime.updateParams(params, threads, batch)
                 when (operation) {
                     "load" -> {
+                        val cacheAttempt = args.getString("vulkanCacheAttempt")
+                        val cacheEnabled = !args.getBoolean("disableVulkanCache")
+                        if (params.inferenceBackend == InferenceBackend.VULKAN && cacheAttempt != null) {
+                            check(cacheEnabled || lastVulkanStartupAttempt != cacheAttempt) {
+                                "Для повтора запуска Vulkan требуется новый рабочий процесс"
+                            }
+                            lastVulkanStartupAttempt = cacheAttempt
+                        }
                         val cache = when (params.inferenceBackend) {
                             InferenceBackend.OPENCL -> File(cacheDir, "llama-opencl")
                             InferenceBackend.VULKAN -> File(cacheDir, "llama-vulkan")
                             InferenceBackend.CPU -> null
                         }
                         reply.putBoolean("loaded", NativeLlamaRuntime.load(requireNotNull(args.getString("path")), cache,
-                            args.getString("vulkanCacheAttempt"), !args.getBoolean("disableVulkanCache")))
+                            cacheAttempt, cacheEnabled))
                     }
                     "resize" -> reply.putBoolean("loaded", NativeLlamaRuntime.resizeContext(params.contextSize, batch, threads))
                     else -> {
@@ -125,8 +135,6 @@ class LlamaWorkerService : Service() {
                 }
                 reply.putStringArray("backend", AutomaticLlamaBridge.backendInfo())
                 reply.putLongArray("timings", NativeLlamaRuntime.lastTimings)
-                if (params.inferenceBackend == InferenceBackend.VULKAN)
-                    reply.putLongArray("vulkanCache", AutomaticLlamaBridge.vulkanCacheStats())
             }
             else -> error("Unknown inference operation")
         }

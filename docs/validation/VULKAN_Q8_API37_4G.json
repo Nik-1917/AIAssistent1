@@ -1,0 +1,578 @@
+{
+  "fixture": "q8_51b0250cd951",
+  "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+  "runs": [
+    {
+      "stage": "disabled",
+      "pid": 7292,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 7389,
+      "nativeMs": 7387,
+      "loadPipelineMs": 3641.6411,
+      "totalPipelineMs": 4654.2409,
+      "pipelineCalls": 15,
+      "importMs": 0,
+      "exportMs": 0,
+      "imported": 0,
+      "rejected": 0,
+      "snapshotsWritten": 0,
+      "payloadBytes": 0,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 827.4176
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 482.255
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 3156.129,
+      "contextMs": 231.459,
+      "verificationMs": 3925.884,
+      "checkpointMs": 0.024,
+      "phase": "timing"
+    },
+    {
+      "stage": "create",
+      "pid": 7473,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 2396,
+      "nativeMs": 2395,
+      "loadPipelineMs": 47.33,
+      "totalPipelineMs": 67.7276,
+      "pipelineCalls": 15,
+      "importMs": 0.5482,
+      "exportMs": 33.5441,
+      "imported": 0,
+      "rejected": 0,
+      "snapshotsWritten": 3,
+      "payloadBytes": 431763,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 108.8652
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 124.7485
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 1940.356,
+      "contextMs": 114.309,
+      "verificationMs": 234.477,
+      "checkpointMs": 10.935,
+      "phase": "timing"
+    },
+    {
+      "stage": "warm",
+      "pid": 7623,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 2559,
+      "nativeMs": 2558,
+      "loadPipelineMs": 7.5853,
+      "totalPipelineMs": 9.2408,
+      "pipelineCalls": 15,
+      "importMs": 22.8347,
+      "exportMs": 3.9417,
+      "imported": 1,
+      "rejected": 0,
+      "snapshotsWritten": 0,
+      "payloadBytes": 431763,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 113.1808
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 181.1539
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 2064.005,
+      "contextMs": 108.075,
+      "verificationMs": 275.461,
+      "checkpointMs": 3.021,
+      "phase": "timing"
+    },
+    {
+      "stage": "disabled",
+      "pid": 7700,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 2416,
+      "nativeMs": 2414,
+      "loadPipelineMs": 15.763,
+      "totalPipelineMs": 21.2097,
+      "pipelineCalls": 15,
+      "importMs": 0,
+      "exportMs": 0,
+      "imported": 0,
+      "rejected": 0,
+      "snapshotsWritten": 0,
+      "payloadBytes": 0,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 107.674
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 188.7285
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 1966.656,
+      "contextMs": 107.653,
+      "verificationMs": 254.493,
+      "checkpointMs": 0.039,
+      "phase": "timing"
+    },
+    {
+      "stage": "warm",
+      "pid": 7763,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 2245,
+      "nativeMs": 2244,
+      "loadPipelineMs": 6.983,
+      "totalPipelineMs": 8.5225,
+      "pipelineCalls": 15,
+      "importMs": 12.8688,
+      "exportMs": 4.1787,
+      "imported": 1,
+      "rejected": 0,
+      "snapshotsWritten": 0,
+      "payloadBytes": 431763,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 93.3259
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 160.8436
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 1860.213,
+      "contextMs": 106.04,
+      "verificationMs": 207.274,
+      "checkpointMs": 2.015,
+      "phase": "timing"
+    },
+    {
+      "stage": "disabled",
+      "pid": 7893,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 2369,
+      "nativeMs": 2367,
+      "loadPipelineMs": 10.5045,
+      "totalPipelineMs": 12.1036,
+      "pipelineCalls": 15,
+      "importMs": 0,
+      "exportMs": 0,
+      "imported": 0,
+      "rejected": 0,
+      "snapshotsWritten": 0,
+      "payloadBytes": 0,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 95.955
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 132.549
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 1871.331,
+      "contextMs": 140.363,
+      "verificationMs": 240.271,
+      "checkpointMs": 0.021,
+      "phase": "timing"
+    },
+    {
+      "stage": "warm",
+      "pid": 8019,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 2292,
+      "nativeMs": 2290,
+      "loadPipelineMs": 8.5243,
+      "totalPipelineMs": 10.5441,
+      "pipelineCalls": 15,
+      "importMs": 9.7728,
+      "exportMs": 4.5005,
+      "imported": 1,
+      "rejected": 0,
+      "snapshotsWritten": 0,
+      "payloadBytes": 431763,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 96.3798
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 128.187
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 1863.123,
+      "contextMs": 125.93,
+      "verificationMs": 208.368,
+      "checkpointMs": 2.474,
+      "phase": "timing"
+    },
+    {
+      "stage": "disabled",
+      "pid": 8063,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 1966,
+      "nativeMs": 1965,
+      "loadPipelineMs": 12.3287,
+      "totalPipelineMs": 13.9978,
+      "pipelineCalls": 15,
+      "importMs": 0,
+      "exportMs": 0,
+      "imported": 0,
+      "rejected": 0,
+      "snapshotsWritten": 0,
+      "payloadBytes": 0,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 88.1799
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 130.1494
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 1557.074,
+      "contextMs": 93.714,
+      "verificationMs": 242.984,
+      "checkpointMs": 0.021,
+      "phase": "timing"
+    },
+    {
+      "stage": "warm",
+      "pid": 8117,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 2177,
+      "nativeMs": 2176,
+      "loadPipelineMs": 9.698,
+      "totalPipelineMs": 12.6574,
+      "pipelineCalls": 15,
+      "importMs": 18.2148,
+      "exportMs": 8.8892,
+      "imported": 1,
+      "rejected": 0,
+      "snapshotsWritten": 0,
+      "payloadBytes": 431763,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 97.8742
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 140.2993
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 1738.325,
+      "contextMs": 131.446,
+      "verificationMs": 229.463,
+      "checkpointMs": 7.106,
+      "phase": "timing"
+    },
+    {
+      "stage": "disabled",
+      "pid": 8233,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 2056,
+      "nativeMs": 2053,
+      "loadPipelineMs": 11.5195,
+      "totalPipelineMs": 13.8547,
+      "pipelineCalls": 15,
+      "importMs": 0,
+      "exportMs": 0,
+      "imported": 0,
+      "rejected": 0,
+      "snapshotsWritten": 0,
+      "payloadBytes": 0,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 93.8228
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 113.1233
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 1645.677,
+      "contextMs": 124.803,
+      "verificationMs": 178.671,
+      "checkpointMs": 0.024,
+      "phase": "timing"
+    },
+    {
+      "stage": "warm",
+      "pid": 8270,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 2070,
+      "nativeMs": 2068,
+      "loadPipelineMs": 8.2028,
+      "totalPipelineMs": 9.9327,
+      "pipelineCalls": 15,
+      "importMs": 16.7491,
+      "exportMs": 3.9303,
+      "imported": 1,
+      "rejected": 0,
+      "snapshotsWritten": 0,
+      "payloadBytes": 431763,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 92.103
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 120.7065
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 1640.031,
+      "contextMs": 109.99,
+      "verificationMs": 212.406,
+      "checkpointMs": 2.088,
+      "phase": "timing"
+    },
+    {
+      "stage": "damage",
+      "pid": 8302,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 2166,
+      "nativeMs": 2165,
+      "loadPipelineMs": 63.7809,
+      "totalPipelineMs": 86.3877,
+      "pipelineCalls": 15,
+      "importMs": 1.2392,
+      "exportMs": 41.6783,
+      "imported": 0,
+      "rejected": 1,
+      "snapshotsWritten": 3,
+      "payloadBytes": 431763,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 105.9591
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 122.2649
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 1668.228,
+      "contextMs": 113.615,
+      "verificationMs": 264.176,
+      "checkpointMs": 14.098,
+      "phase": "faults"
+    },
+    {
+      "stage": "warm",
+      "pid": 8336,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 2045,
+      "nativeMs": 2044,
+      "loadPipelineMs": 9.1896,
+      "totalPipelineMs": 11.0944,
+      "pipelineCalls": 15,
+      "importMs": 8.0193,
+      "exportMs": 3.8681,
+      "imported": 1,
+      "rejected": 0,
+      "snapshotsWritten": 0,
+      "payloadBytes": 431763,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 88.8893
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 118.1911
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 1642.048,
+      "contextMs": 104.844,
+      "verificationMs": 188.418,
+      "checkpointMs": 2.109,
+      "phase": "faults"
+    },
+    {
+      "stage": "revision",
+      "pid": 8368,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 2085,
+      "nativeMs": 2082,
+      "loadPipelineMs": 56.8174,
+      "totalPipelineMs": 73.8442,
+      "pipelineCalls": 15,
+      "importMs": 0.1364,
+      "exportMs": 34.1048,
+      "imported": 0,
+      "rejected": 0,
+      "snapshotsWritten": 3,
+      "payloadBytes": 431763,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 94.999
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 120.1298
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 1628.692,
+      "contextMs": 100.685,
+      "verificationMs": 233.759,
+      "checkpointMs": 10.309,
+      "phase": "faults"
+    },
+    {
+      "stage": "unavailable",
+      "pid": 8400,
+      "backend": "VULKAN",
+      "device": "Goldfish GFXStream (NVIDIA GeForce GTX 1080 Ti)",
+      "layers": 29,
+      "loadWallMs": 1927,
+      "nativeMs": 1926,
+      "loadPipelineMs": 11.2477,
+      "totalPipelineMs": 12.9294,
+      "pipelineCalls": 15,
+      "importMs": 0,
+      "exportMs": 0,
+      "imported": 0,
+      "rejected": 0,
+      "snapshotsWritten": 0,
+      "payloadBytes": 0,
+      "generations": [
+        {
+          "promptTokens": 16,
+          "firstTokenMs": 82.6708
+        },
+        {
+          "promptTokens": 125,
+          "firstTokenMs": 111.0098
+        }
+      ],
+      "answers": [
+        "2 + 2 = 4",
+        "The example text is repeated multiple times, but the calculation is straightforward: 2"
+      ],
+      "modelLoadMs": 1539.7,
+      "contextMs": 94.174,
+      "verificationMs": 183.026,
+      "checkpointMs": 0.028,
+      "phase": "faults"
+    }
+  ],
+  "modelSha256": "88be4f9bf9aef9eef7c4eb785c388997affcd5f65388161869a70addb1eaf0be",
+  "ro.build.version.sdk": "37",
+  "ro.build.fingerprint": "google/sdk_gphone16k_x86_64/emu64xa16k:17/CP31.260623.012/16064790:user/dev-keys",
+  "ro.product.cpu.abi": "x86_64",
+  "median": {
+    "disabled": {
+      "nativeMs": 2367,
+      "loadPipelineMs": 12.3287,
+      "firstTokenMs": 95.955
+    },
+    "warm": {
+      "nativeMs": 2244,
+      "loadPipelineMs": 8.2028,
+      "firstTokenMs": 96.3798
+    }
+  },
+  "passed": true
+}

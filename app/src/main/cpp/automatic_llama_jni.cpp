@@ -474,8 +474,6 @@ struct VulkanCacheOperation {
     void start() {
         if (!loaded_plugin || loaded_plugin != &gpu_plugin(1)) return;
         bind(*loaded_plugin);
-        auto begin = reinterpret_cast<void (*)()>(dlsym(loaded_plugin->handle, "assistant_vulkan_cache_operation"));
-        if (begin) begin();
     }
     static void shutdown() {
         const auto handle = gpu_plugin(1).handle;

@@ -9,5 +9,6 @@ set_source_files_properties("${upstream}" TARGET_DIRECTORY ggml-vulkan PROPERTIE
 target_sources(ggml-vulkan PRIVATE "${patched}" startup_cache.cpp)
 target_include_directories(ggml-vulkan PRIVATE "${CMAKE_CURRENT_LIST_DIR}" "${ggml_source}/src/ggml-vulkan"
     "${assistant_ggml_SOURCE_DIR}/examples/gguf-hash/deps/xxhash")
-set_source_files_properties(startup_cache.cpp TARGET_DIRECTORY ggml-vulkan PROPERTIES COMPILE_OPTIONS "-O2")
+set_source_files_properties(startup_cache.cpp TARGET_DIRECTORY ggml-vulkan PROPERTIES
+    COMPILE_OPTIONS "-O2" COMPILE_DEFINITIONS "ASSISTANT_VULKAN_ABI=\"${ANDROID_ABI}\"")
 target_link_libraries(ggml-vulkan PRIVATE log)
