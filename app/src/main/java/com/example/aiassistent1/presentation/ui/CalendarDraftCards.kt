@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -129,7 +130,7 @@ internal fun CalendarDraftCard(
                     IconButton(
                         onClick = onDelete,
                         enabled = draft.isEditable,
-                        colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        colors = IconButtonDefaults.iconButtonColors(contentColor = Color(0xFF2196F3)),
                     ) {
                         Icon(Icons.Default.DeleteOutline, contentDescription = "Удалить черновик")
                     }
@@ -149,22 +150,39 @@ internal fun CalendarDraftListSheet(
     onDelete: (String) -> Unit,
 ) {
     var deleteRequestId by remember { mutableStateOf<String?>(null) }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth().fillMaxHeight(0.8f).padding(horizontal = 16.dp),
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetGesturesEnabled = false,
+        dragHandle = null,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().fillMaxHeight(0.8f).padding(start = 16.dp, top = 16.dp, end = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item { Text("Черновики · ${drafts.size}", style = MaterialTheme.typography.headlineSmall) }
-            if (drafts.isEmpty()) item { Text("Нет незавершённых событий") }
-            items(drafts, key = { it.requestId }) { draft ->
-                CalendarDraftCard(
-                    draft,
-                    onOpen = { onOpen(draft.requestId) },
-                    onOpenSavedEvent = onOpenSavedEvent,
-                    onDelete = { deleteRequestId = draft.requestId },
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Черновики · ${drafts.size}",
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.weight(1f),
                 )
+                IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, "Закрыть список черновиков") }
             }
-            item { TextButton(onClick = onDismiss) { Text("Закрыть") } }
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (drafts.isEmpty()) item { Text("Нет незавершённых событий") }
+                items(drafts, key = { it.requestId }) { draft ->
+                    CalendarDraftCard(
+                        draft,
+                        onOpen = { onOpen(draft.requestId) },
+                        onOpenSavedEvent = onOpenSavedEvent,
+                        onDelete = { deleteRequestId = draft.requestId },
+                    )
+                }
+                item { TextButton(onClick = onDismiss) { Text("Закрыть") } }
+            }
         }
     }
     drafts.firstOrNull { it.requestId == deleteRequestId }?.let { draft ->
@@ -209,8 +227,13 @@ internal fun CalendarDraftEditorSheet(
     val dateLabel = if (dateInput.isEmpty()) "Не заполнено" else runCatching {
         dateFormatter.eventEditorDate(CalendarTime.date(dateInput))
     }.getOrDefault("Проверьте дату")
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().fillMaxHeight(0.92f).imePadding().padding(horizontal = 16.dp)) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetGesturesEnabled = false,
+        dragHandle = null,
+    ) {
+        Column(Modifier.fillMaxWidth().fillMaxHeight(0.92f).imePadding().padding(start = 16.dp, top = 16.dp, end = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Дата: $dateLabel", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
                 IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, "Закрыть редактор") }
