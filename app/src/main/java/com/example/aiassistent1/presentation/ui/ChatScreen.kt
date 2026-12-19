@@ -1140,6 +1140,7 @@ fun ChatScreen(
             onOpen = viewModel::openCalendarDraft,
             onOpenSavedEvent = onOpenSavedCalendarEvent,
             onDismiss = viewModel::closeCalendarDraftEditor,
+            onDelete = viewModel::discardCalendarDraft,
         )
     }
 

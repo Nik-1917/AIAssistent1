@@ -111,6 +111,7 @@ class CalendarDraftCardsTest {
                     }
                     if (state.showList) CalendarDraftListSheet(
                         state.drafts.filter { it.savedEventId == null }, controller::open, {}, controller::close,
+                        onDelete = controller::discard,
                     )
                 }
             }

@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material3.AlertDialog
@@ -24,6 +25,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -58,6 +60,7 @@ internal fun CalendarDraftCard(
     modifier: Modifier = Modifier,
     savedEventState: SavedCalendarEventCardState = SavedCalendarEventCardState.Loading,
     onRetrySavedEvent: () -> Unit = {},
+    onDelete: (() -> Unit)? = null,
 ) {
     val savedEventId = draft.savedEventId
     if (savedEventId != null) {
@@ -110,12 +113,27 @@ internal fun CalendarDraftCard(
             if (draft.isSaving) Text("Сохранение события…", style = MaterialTheme.typography.bodySmall)
             else if (draft.saveRequested) Text("Сохранение требует проверки", style = MaterialTheme.typography.bodySmall)
             draft.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-            TextButton(onClick = onOpen) {
-                Text(when {
-                    draft.saveRequested -> "Проверить сохранение"
-                    draft.missingFields.isNotEmpty() -> "Дополнить"
-                    else -> "Проверить и создать"
-                })
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(onClick = onOpen, modifier = Modifier.weight(1f, fill = false)) {
+                    Text(when {
+                        draft.saveRequested -> "Проверить сохранение"
+                        draft.missingFields.isNotEmpty() -> "Дополнить"
+                        else -> "Проверить и создать"
+                    })
+                }
+                if (onDelete != null) {
+                    IconButton(
+                        onClick = onDelete,
+                        enabled = draft.isEditable,
+                        colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    ) {
+                        Icon(Icons.Default.DeleteOutline, contentDescription = "Удалить черновик")
+                    }
+                }
             }
         }
     }
@@ -128,7 +146,9 @@ internal fun CalendarDraftListSheet(
     onOpen: (String) -> Unit,
     onOpenSavedEvent: (String) -> Unit,
     onDismiss: () -> Unit,
+    onDelete: (String) -> Unit,
 ) {
+    var deleteRequestId by remember { mutableStateOf<String?>(null) }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         LazyColumn(
             modifier = Modifier.fillMaxWidth().fillMaxHeight(0.8f).padding(horizontal = 16.dp),
@@ -141,10 +161,21 @@ internal fun CalendarDraftListSheet(
                     draft,
                     onOpen = { onOpen(draft.requestId) },
                     onOpenSavedEvent = onOpenSavedEvent,
+                    onDelete = { deleteRequestId = draft.requestId },
                 )
             }
             item { TextButton(onClick = onDismiss) { Text("Закрыть") } }
         }
+    }
+    drafts.firstOrNull { it.requestId == deleteRequestId }?.let { draft ->
+        CalendarDraftDeleteDialog(
+            enabled = draft.isEditable,
+            onDelete = {
+                deleteRequestId = null
+                onDelete(draft.requestId)
+            },
+            onDismiss = { deleteRequestId = null },
+        )
     }
 }
 
@@ -285,13 +316,23 @@ internal fun CalendarDraftEditorSheet(
         }
     }
     if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false }, title = { Text("Удалить черновик?") },
-            text = { Text("Черновик и связанный ответ ассистента будут удалены из чата. Ваш запрос останется.") },
-            confirmButton = { TextButton(onClick = { confirmDelete = false; onDelete() }) { Text("Удалить") } },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Оставить") } },
+        CalendarDraftDeleteDialog(
+            enabled = draft.isEditable,
+            onDelete = { confirmDelete = false; onDelete() },
+            onDismiss = { confirmDelete = false },
         )
     }
+}
+
+@Composable
+private fun CalendarDraftDeleteDialog(enabled: Boolean, onDelete: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Удалить черновик?") },
+        text = { Text("Черновик и связанный ответ ассистента будут удалены из чата. Ваш запрос останется.") },
+        confirmButton = { TextButton(onClick = onDelete, enabled = enabled) { Text("Удалить") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Оставить") } },
+    )
 }
 
 private fun CalendarEventField.shortLabel(): String = when (this) {
