@@ -1,5 +1,6 @@
 #include <jni.h>
 #include <dlfcn.h>
+#include <malloc.h>
 #include <atomic>
 #include <algorithm>
 #include <climits>
@@ -718,5 +719,16 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_example_aiassistent1_data_engine_AutomaticLlamaBridge_shutdown(JNIEnv * env, jobject) {
     cancelled.store(true);
     std::lock_guard<std::mutex> lock(operation_mutex);
-    try { reset(); VulkanCacheOperation::shutdown(); } catch (const std::exception & e) { fail(env, e.what()); }
+    try {
+        const bool had_weights = model != nullptr && !vocabulary_only;
+        reset();
+        VulkanCacheOperation::shutdown();
+        // Purge only on full unload. Internal resets during loading and retries reuse the heap.
+        if (had_weights) {
+            const auto started = InferenceClock::now();
+            const int result = mallopt(M_PURGE, 0);
+            __android_log_print(result ? ANDROID_LOG_DEBUG : ANDROID_LOG_WARN, "AssistantLlama",
+                "M_PURGE result=%d duration_us=%lld", result, static_cast<long long>(elapsed_nanos(started) / 1000));
+        }
+    } catch (const std::exception & e) { fail(env, e.what()); }
 }

@@ -271,6 +271,9 @@ class CalendarNavigationInstrumentedTest {
     }
 
     @Test fun repeatedHomeReleasesReadyModelBeforeStopAndAllowsRestart() {
+        // Keep long runs in one instrumentation session so the runner doesn't stop :llm midway.
+        val cycles = InstrumentationRegistry.getArguments().getString("homeCycles")?.toInt() ?: 5
+        require(cycles > 0)
         val page = AppNavigationState(AppDestination.CALENDAR, isCalendarMode = true)
         openPage(page)
         startModel()
@@ -280,7 +283,7 @@ class CalendarNavigationInstrumentedTest {
         }
         instrumentation.runOnMainSync { activity.lifecycle.addObserver(observer) }
         try {
-            repeat(5) { index ->
+            repeat(cycles) { index ->
                 val pid = workerPid()
                 instrumentation.runOnMainSync { stateAtPause = null }
                 pressHome()
