@@ -1,12 +1,15 @@
 package com.example.aiassistent1.presentation.ui
 
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.example.aiassistent1.domain.model.*
 import org.junit.Rule
 import org.junit.Test
@@ -17,7 +20,36 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.text.AnnotatedString
 
 class AutomaticMemorySettingsTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test fun changingMemoryWarningAboveViewportKeepsCurrentSettingInPlace() {
+        val available = DeviceContextLimit(4096, MemoryLimitStatus.ESTIMATED)
+        val blocked = DeviceContextLimit(0, MemoryLimitStatus.INSUFFICIENT_MEMORY)
+        var limit by mutableStateOf(available)
+        compose.setContent {
+            MaterialTheme {
+                ModelSettingsDialog(
+                    profiles = ModelParameterProfiles(chat = ModelProfile.CHAT.defaults.copy(deviceContextLimit = limit)),
+                    initialProfile = ModelProfile.CHAT, paramsLoaded = true,
+                    hideCurrentMonth = true, onHideCurrentMonthChange = {},
+                    hideCurrentYear = false, onHideCurrentYearChange = {}, smoothResponseEnabled = true,
+                    dialogueModeEnabled = false, autoPlaybackEnabled = false, speechRate = 1f,
+                    onDismiss = {}, onParamsChange = { _, _ -> }, onSmoothResponseChange = {},
+                    onDialogueModeChange = {}, onAutoPlaybackChange = {}, onSpeechRateChange = {},
+                )
+            }
+        }
+        compose.onNodeWithText("Модель").performClick()
+        val threads = compose.onNodeWithText("Потоки CPU")
+        val position = threads.performScrollTo().assertIsDisplayed().fetchSemanticsNode().positionInRoot
+        compose.runOnIdle { limit = blocked }
+        compose.onNodeWithText(blocked.explanation).assertExists()
+        assertEquals(position, threads.fetchSemanticsNode().positionInRoot)
+        compose.runOnIdle { limit = available }
+        compose.onNodeWithText(blocked.explanation).assertDoesNotExist()
+        assertEquals(position, threads.fetchSemanticsNode().positionInRoot)
+    }
+
     @Test fun actualAllocationIsVisibleWithoutManualMemoryControls() {
         compose.setContent {
             MaterialTheme {
@@ -88,6 +120,7 @@ class AutomaticMemorySettingsTest {
         compose.onNodeWithText("Размер пакета: 64 токенов").assertExists()
     }
     @Test fun pastedLongChatTextReachesSendWithoutTruncation() {
+        matchChatWindow()
         val text = "Длинный текст 🙂 12345. ".repeat(180)
         var sent: String? = null
         compose.setContent {
@@ -104,6 +137,7 @@ class AutomaticMemorySettingsTest {
         compose.runOnIdle { assertEquals(text, sent) }
     }
     @Test fun oversizedDraftRemainsWholeAndCannotBeSent() {
+        matchChatWindow()
         val text = "01234567890123456"
         var sent: String? = null
         compose.setContent {
@@ -120,6 +154,15 @@ class AutomaticMemorySettingsTest {
         compose.onNode(hasSetTextAction()).assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(text)))
         compose.onNodeWithText("Не более 16 символов. Текст сохранён в поле.").assertExists()
         compose.runOnIdle { assertNull(sent) }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun matchChatWindow() {
+        // InputPanel reads IME insets. Match MainActivity and its manifest in the test host.
+        compose.runOnUiThread {
+            compose.activity.enableEdgeToEdge()
+            compose.activity.window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        }
     }
 
     private fun showKeyboardForSending() {

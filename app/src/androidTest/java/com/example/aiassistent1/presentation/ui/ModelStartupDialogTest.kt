@@ -19,6 +19,8 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.aiassistent1.domain.model.ModelAllocationException
+import com.example.aiassistent1.domain.model.ModelAllocationFailure
 import com.example.aiassistent1.domain.model.StoredModel
 import com.example.aiassistent1.domain.model.ModelLoadStage
 import com.example.aiassistent1.presentation.viewmodel.ChatUiState
@@ -32,6 +34,27 @@ import org.junit.Test
 
 class ModelStartupDialogTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun allocationFailureDuringSettingsWaitsUntilDismissalAndAllowsRetry() {
+        val message = requireNotNull(ModelAllocationException(ModelAllocationFailure.INSUFFICIENT_MEMORY, null).message)
+        val state = mutableStateOf(ChatUiState(selectedModel = "model.gguf", modelAvailability = ModelAvailability.Available,
+            modelStartup = ModelStartup.Loading("model.gguf")))
+        var starts = 0
+        compose.setContent {
+            MaterialTheme {
+                ModelStartupDialog(state.value, onStart = { starts++ }, onSelect = {}, onDelete = {}, onImport = {})
+            }
+        }
+        compose.onNodeWithContentDescription("Закрыть окно запуска ИИ").performClick()
+        compose.runOnIdle { state.value = state.value.copy(showModelSettings = true) }
+        compose.runOnIdle { state.value = state.value.copy(modelStartup = ModelStartup.Failed(message)) }
+        compose.onAllNodes(isDialog()).assertCountEquals(0)
+        compose.runOnIdle { state.value = state.value.copy(showModelSettings = false) }
+        compose.onAllNodes(isDialog()).assertCountEquals(1)
+        compose.onNodeWithText(message).assertIsDisplayed()
+        compose.onNodeWithText("Запустить").performClick()
+        compose.runOnIdle { assertEquals(1, starts) }
+    }
 
     @Test fun liveStagesReplaceOneAnotherAndDoNotReopenADismissedDialog() {
         val request = ModelStartup.Loading("model.gguf")

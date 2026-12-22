@@ -155,12 +155,16 @@ fun AIAssistantApp(
             onStop = chatViewModel::stopPerformanceBenchmark, onChoose = chatViewModel::chooseBenchmarkBackend,
             onCheckCompatibility = chatViewModel::checkBenchmarkCompatibility,
         )
-    } else if (uiState.modelAvailability == ModelAvailability.Available && uiState.benchmarkResolved &&
-        !uiState.startupDialogDismissedAfterBenchmark) ModelStartupDialog(
-        state = uiState, onStart = chatViewModel::startModel, onCancelWait = chatViewModel::cancelModelWait,
-        onSelect = chatViewModel::selectModel, onDelete = chatViewModel::deleteModel,
-        onImport = { modelFilePicker.launch("*/*") },
-    )
+    } else if (uiState.modelAvailability != ModelAvailability.Missing && uiState.benchmarkResolved &&
+        !uiState.startupDialogDismissedAfterBenchmark
+    ) {
+        // Keep dismissal state during the file check on resume. The dialog waits for Available.
+        ModelStartupDialog(
+            state = uiState, onStart = chatViewModel::startModel, onCancelWait = chatViewModel::cancelModelWait,
+            onSelect = chatViewModel::selectModel, onDelete = chatViewModel::deleteModel,
+            onImport = { modelFilePicker.launch("*/*") },
+        )
+    }
     SideEffect(onContentReady)
 }
 

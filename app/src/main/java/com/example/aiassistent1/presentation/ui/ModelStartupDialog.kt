@@ -93,7 +93,7 @@ internal fun ModelStartupDialog(
     var dismissed by rememberSaveable(dialogState, state.selectedModel, state.modelStartupDialogRequestId) {
         mutableStateOf(false)
     }
-    if (startup == ModelStartup.Ready || state.isProcessing || dismissed ||
+    if (state.showModelSettings || startup == ModelStartup.Ready || state.isProcessing || dismissed ||
         state.modelAvailability != ModelAvailability.Available
     ) return
     val importing = state.modelState as? ModelState.Importing

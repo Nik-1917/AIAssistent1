@@ -9,17 +9,21 @@ import android.os.Process
 import android.os.SystemClock
 import android.util.Log
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModelProvider
+import androidx.test.espresso.Espresso.pressBack
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleCallback
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
@@ -264,6 +268,96 @@ class CalendarNavigationInstrumentedTest {
     @Suppress("DEPRECATION")
     private fun workerDetached() = app.getSystemService(ActivityManager::class.java).getRunningServices(Int.MAX_VALUE)
         .none { it.service.className.endsWith(".LlamaWorkerService") }
+
+    private fun returnToOpenSettings() {
+        pressHome()
+        await("настройки в фоне") { activity.lifecycle.currentState == Lifecycle.State.CREATED }
+        launchApp()
+        await("возврат в настройки") {
+            resumedActivity() === activity && vm.uiState.value.modelAvailability == ModelAvailability.Available &&
+                visible("Настройки")
+        }
+        compose.onAllNodes(isDialog()).assertCountEquals(1)
+        compose.onNodeWithText("ИИ не запущен").assertDoesNotExist()
+    }
+
+    @Test fun returnKeepsSettingsScrollAndShowsDismissedStartupOnlyAfterBack() {
+        val page = AppNavigationState(AppDestination.CHAT, isCalendarMode = false)
+        openPage(page)
+        click("Закрыть окно запуска ИИ")
+        click("Настройки модели")
+        click("Модель")
+        await("параметры чата") { visible("Потоки CPU") }
+        val threads = compose.onNodeWithText("Потоки CPU")
+        val position = threads.performScrollTo().assertIsDisplayed().fetchSemanticsNode().positionInRoot
+
+        returnToOpenSettings()
+        assertEquals(position, threads.fetchSemanticsNode().positionInRoot)
+        threads.assertIsDisplayed()
+        pressBack()
+        compose.onNodeWithText("ИИ не запущен").assertIsDisplayed()
+        compose.onAllNodes(isDialog()).assertCountEquals(1)
+        click("Закрыть окно запуска ИИ")
+        assertEquals(page, vm.uiState.value.navigationState)
+
+        click("Настройки модели")
+        compose.onNodeWithText("Настройки").assertIsDisplayed()
+        pressBack()
+        compose.onAllNodes(isDialog()).assertCountEquals(0)
+    }
+
+    @Test fun releasedModelWaitsForSettingsToCloseInCalendarChat() {
+        val page = AppNavigationState(AppDestination.CHAT, isCalendarMode = true)
+        openPage(page)
+        startModel()
+        if (vm.uiState.value.shouldShowPerformanceBenchmark) click("Закрыть окно теста")
+        click("Настройки модели")
+        click("Экран")
+        returnToOpenSettings()
+        assertEquals(ModelStartup.Idle, vm.uiState.value.modelStartup)
+        assertTrue(visible("Фиксация ориентации экрана"))
+        pressBack()
+        compose.onNodeWithText("ИИ не запущен").assertIsDisplayed()
+        assertEquals(page, vm.uiState.value.navigationState)
+    }
+
+    @Test fun recreatingOpenSettingsKeepsSectionWithoutRequestingStartup() {
+        openPage(AppNavigationState(AppDestination.CHAT, isCalendarMode = false))
+        click("Закрыть окно запуска ИИ")
+        click("Настройки модели")
+        click("Экран")
+        await("раздел экрана") { visible("Фиксация ориентации экрана") }
+        val previous = activity
+        instrumentation.runOnMainSync { previous.recreate() }
+        await("восстановление настроек") {
+            val current = resumedActivity()
+            current != null && current !== previous && visible("Фиксация ориентации экрана")
+        }
+        activity = requireNotNull(resumedActivity())
+        compose.onAllNodes(isDialog()).assertCountEquals(1)
+        pressBack()
+        compose.onAllNodes(isDialog()).assertCountEquals(0)
+    }
+
+    @Test fun returningToSettingsDoesNotReopenDismissedLoadingProgress() {
+        val page = AppNavigationState(AppDestination.CHAT, isCalendarMode = false)
+        openPage(page)
+        val queue = RemoteLlamaRuntime(app).requestMutex
+        runBlocking { queue.lock() }
+        try {
+            click("Запустить")
+            await("загрузка") { vm.uiState.value.modelStartup is ModelStartup.Loading }
+            click("Закрыть окно запуска ИИ")
+            click("Настройки модели")
+            click("Экран")
+            returnToOpenSettings()
+            pressBack()
+            assertTrue(vm.uiState.value.modelStartup is ModelStartup.Loading)
+            compose.onAllNodes(isDialog()).assertCountEquals(0)
+        } finally { queue.unlock() }
+        awaitReady()
+        assertEquals(page, vm.uiState.value.navigationState)
+    }
 
     // Moving a task programmatically can skip the user-leaving signal.
     private fun pressHome() {

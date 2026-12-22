@@ -15,6 +15,13 @@ class ModelBenchmarkDialogStateTest {
         benchmarkResolved = true, performanceBenchmark = report, showPerformanceBenchmark = true,
     )
 
+    @Test fun pendingBenchmarkWaitsForSettingsToClose() {
+        val settings = ready.copy(showModelSettings = true)
+        assertFalse(settings.shouldShowPerformanceBenchmark)
+        assertTrue(settings.canOpenPerformanceBenchmark)
+        assertTrue(settings.copy(showModelSettings = false).shouldShowPerformanceBenchmark)
+    }
+
     @Test fun unavailableFilesAndReportsCannotOpenOrRunTests() {
         for (state in listOf(
             ready.copy(modelAvailability = ModelAvailability.Checking),

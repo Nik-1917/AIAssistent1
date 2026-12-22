@@ -95,7 +95,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 class ChatViewModel(
-    savedState: SavedStateHandle,
+    private val savedState: SavedStateHandle,
     private val context: Context,
     private val chatRepository: ChatRepository,
     private val sendMessage: SendMessageUseCase,
@@ -118,7 +118,9 @@ class ChatViewModel(
     val calendarTimeZones: com.example.aiassistent1.domain.interfaces.CalendarTimeZoneRepository =
         com.example.aiassistent1.domain.interfaces.SystemCalendarTimeZoneRepository(),
 ) : ViewModel() {
-    private val mutableUiState = MutableStateFlow(ChatUiState())
+    // Restoring a stopped task can create a new ViewModel without a matching onAppBackgrounded call.
+    private var checkStartupAfterSettings = savedState.get<Boolean>(MODEL_SETTINGS_OPEN) == true
+    private val mutableUiState = MutableStateFlow(ChatUiState(showModelSettings = checkStartupAfterSettings))
     private val calendarDraftController = CalendarDraftController(calendarDraftRepository, viewModelScope) { id ->
         withContext(Dispatchers.IO) { chatRepository.deleteCalendarDraftReply(id) }
     }
@@ -465,6 +467,34 @@ class ChatViewModel(
 
     fun refreshModelMemory() = settingsRepository.refreshModelMemory()
 
+    fun openModelSettings() {
+        savedState[MODEL_SETTINGS_OPEN] = true
+        mutableUiState.update { it.copy(showModelSettings = true) }
+    }
+
+    fun closeModelSettings() {
+        val afterReturn = checkStartupAfterSettings
+        clearSavedModelSettings()
+        mutableUiState.update { state ->
+            if (!afterReturn || state.modelStartup == ModelStartup.Ready || state.modelStartup is ModelStartup.Loading ||
+                state.modelState is ModelState.Importing || state.modelState == ModelState.Loading
+            ) {
+                state.copy(showModelSettings = false)
+            } else {
+                state.copy(
+                    showModelSettings = false,
+                    modelStartupDialogRequestId = state.modelStartupDialogRequestId + 1,
+                    startupDialogDismissedAfterBenchmark = false,
+                )
+            }
+        }
+    }
+
+    private fun clearSavedModelSettings() {
+        checkStartupAfterSettings = false
+        savedState.remove<Boolean>(MODEL_SETTINGS_OPEN)
+    }
+
     private fun applyCurrentModelParamsIfIdle() {
         modelParamsController.applyWhenIdle(uiState.value, summarizing)
     }
@@ -596,19 +626,20 @@ class ChatViewModel(
         }
     }
 
-    fun openPerformanceBenchmark(): Boolean {
+    fun openPerformanceBenchmark() {
         val state = uiState.value
-        if (!state.canOpenPerformanceBenchmark) return false
-        val saved = state.performanceBenchmark ?: return false
+        if (!state.canOpenPerformanceBenchmark) return
+        val saved = state.performanceBenchmark ?: return
         val report = compatibleBackends?.let { saved.forAvailableBackends(it) }
             ?: saved.copy(measurements = emptyList(), priority = null, compatibilityChecked = false)
+        clearSavedModelSettings()
         mutableUiState.update { it.copy(
+            showModelSettings = false,
             benchmarkDraft = report, manualBenchmarkChoice = null, showPerformanceBenchmark = true,
             startupDialogDismissedAfterBenchmark = false,
             modelStartupDialogRequestId = it.modelStartupDialogRequestId + 1,
         ) }
         if (!report.compatibilityChecked) checkBenchmarkCompatibility()
-        return true
     }
 
     fun checkBenchmarkCompatibility() {
@@ -1556,6 +1587,7 @@ class ChatViewModel(
 
     fun onAppBackgrounded(isChangingConfigurations: Boolean) {
         if (!isChangingConfigurations) {
+            checkStartupAfterSettings = uiState.value.showModelSettings
             inputDraftController.retryStorage()
             modelStartup.onBackgrounded()
         }
@@ -2557,6 +2589,7 @@ class ChatViewModel(
     private fun Throwable.userMessage(): String = message ?: "Не удалось сгенерировать ответ"
 
     private companion object {
+        const val MODEL_SETTINGS_OPEN = "modelSettingsOpen"
         val benchmarkMutex = Mutex()
         const val TAG = "ChatViewModel"
         const val MAX_LOGCAT_PAYLOAD_LENGTH = 3500

@@ -17,6 +17,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -109,6 +110,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
@@ -147,7 +149,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.repeatOnLifecycle
@@ -210,7 +215,6 @@ fun ChatScreen(
     var pendingCalendarMicrophoneConversation by remember {
         mutableStateOf<com.example.aiassistent1.presentation.viewmodel.ConversationVoiceSession.Ticket?>(null)
     }
-    var showSettingsDialog by rememberSaveable { mutableStateOf(false) }
     var showConferences by rememberSaveable { mutableStateOf(false) }
     val audioActivity by viewModel.audioActivity.collectAsStateWithLifecycle()
     var messageToDelete by remember { mutableStateOf<ChatMessage?>(null) }
@@ -432,7 +436,7 @@ fun ChatScreen(
                 onLoadModel = { filePickerLauncher.launch("*/*") },
                 onSelectModel = viewModel::selectModel,
                 onDeleteModel = viewModel::deleteModel,
-                onOpenSettings = { showSettingsDialog = true },
+                onOpenSettings = viewModel::openModelSettings,
                 onOpenConferences = { viewModel.prepareForConference(); showConferences = true },
                 audioStatus = audioActivity.takeUnless { it == com.example.aiassistent1.domain.model.AudioSessionState.Idle }?.label,
                 isCalendarMode = uiState.isCalendarMode,
@@ -1063,7 +1067,7 @@ fun ChatScreen(
 
     if (showConferences) ConferenceScreen(viewModel, onClose = { showConferences = false })
 
-    if (showSettingsDialog) {
+    if (uiState.showModelSettings) {
         val settingsModel = uiState.selectedModel
         key(settingsModel) {
             ModelSettingsDialog(
@@ -1084,7 +1088,7 @@ fun ChatScreen(
                 dialogueModeEnabled = uiState.dialogueModeEnabled,
                 autoPlaybackEnabled = uiState.autoPlaybackEnabled,
                 speechRate = uiState.speechRate,
-                onDismiss = { showSettingsDialog = false },
+                onDismiss = viewModel::closeModelSettings,
                 onParamsChange = { profile, params -> viewModel.updateModelParams(settingsModel, profile, params) },
                 onComputeModeChange = viewModel::setComputeMode,
                 onSmoothResponseChange = viewModel::setSmoothResponseEnabled,
@@ -1094,9 +1098,7 @@ fun ChatScreen(
                 onRefreshMemory = viewModel::refreshModelMemory,
                 automaticGeneration = viewModel.automaticGeneration.collectAsStateWithLifecycle().value,
                 inferenceExecution = viewModel.inferenceExecution.collectAsStateWithLifecycle().value,
-                onOpenPerformanceBenchmark = {
-                    if (viewModel.openPerformanceBenchmark()) showSettingsDialog = false
-                },
+                onOpenPerformanceBenchmark = viewModel::openPerformanceBenchmark,
                 benchmarkEnabled = uiState.canOpenPerformanceBenchmark,
                 chatHistoryPolicy = uiState.chatHistoryPolicy,
                 onChatHistoryPolicyChange = viewModel::setChatHistoryPolicy,
@@ -2211,6 +2213,7 @@ fun ModelSettingsDialog(
         deviceContextLimit = modelParams.deviceContextLimit,
         contextResponseRatio = modelParams.contextResponseRatio).normalizedForAutomaticSettings()
     var modelExpanded by rememberSaveable { mutableStateOf(false) }
+    val settingsScroll = rememberScrollState()
     val lifecycleOwner = LocalLifecycleOwner.current
     val saveModelParams by rememberUpdatedState(onParamsChange)
     val refreshMemory by rememberUpdatedState(onRefreshMemory)
@@ -2243,7 +2246,7 @@ fun ModelSettingsDialog(
         }
     }
 
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+    ModelSettingsWindow(onDismiss) {
         val settingsColors = CardDefaults.cardColors()
         Card(
             modifier = Modifier
@@ -2257,7 +2260,7 @@ fun ModelSettingsDialog(
             Column(
                 modifier = Modifier
                     .padding(16.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(settingsScroll),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
@@ -2461,7 +2464,7 @@ fun ModelSettingsDialog(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        ModelSettingBlock {
+                        ModelSettingBlock(remember(settingsScroll) { preservePositionBelowMemory(settingsScroll) }) {
                             Text(
                                 text = modelParams.trainedContextLength?.let { "Предел контекста модели: $it токенов" }
                                     ?: "Предел контекста модели не определён. Потолок приложения: ${ModelContextLimits.FALLBACK_CONTEXT_SIZE} токенов.",
@@ -2764,6 +2767,15 @@ fun ModelSettingsDialog(
 }
 
 @Composable
+private fun ModelSettingsWindow(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    // Keep expanded sections with the parent screen when the dialog window is recreated.
+    val sections = rememberSaveableStateHolder()
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        sections.SaveableStateProvider("settings", content)
+    }
+}
+
+@Composable
 private fun SettingsSection(
     title: String,
     content: @Composable () -> Unit,
@@ -2839,10 +2851,26 @@ private fun LastModelRequestBlock(lastRequest: com.example.aiassistent1.domain.m
     }
 }
 
+// RAM warnings can appear or disappear on resume. Only compensate when the whole block
+// was already above the viewport. The scroll range may already have clamped the old offset.
+private fun preservePositionBelowMemory(scroll: ScrollState): Modifier {
+    var heightAbove = 0
+    var previousOffset = 0
+    return Modifier.onGloballyPositioned { block ->
+        val height = block.size.height
+        if (heightAbove > 0 && height != heightAbove && !scroll.isScrollInProgress) {
+            val target = previousOffset + height - heightAbove
+            scroll.dispatchRawDelta((target - scroll.value).toFloat())
+        }
+        heightAbove = if (block.positionInRoot().y < 0 && block.boundsInRoot().isEmpty) height else 0
+        previousOffset = scroll.value
+    }
+}
+
 @Composable
-private fun ModelSettingBlock(content: @Composable () -> Unit) {
+private fun ModelSettingBlock(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
             .padding(12.dp),
