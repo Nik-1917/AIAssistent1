@@ -68,8 +68,17 @@ class GpuAutomaticInstrumentedTest {
                         engine.updateParams(GenerationParams(computeMode = mode, temperature = 0f, topK = 1,
                             contextSize = GenerationParams.MIN_CONTEXT_SIZE, maxTokens = AutomaticContextPolicy.MINIMUM_ANSWER,
                             batchSizeAuto = false, batchSize = AutomaticContextPolicy.MINIMUM_BATCH))
-                        engine.ensureLoaded().getOrThrow()
+                        val stages = mutableListOf<ModelLoadStage>()
+                        engine.ensureLoaded { stages.add(it) }.getOrThrow()
                         assertTrue(engine.isModelReady)
+                        assertTrue(ModelLoadStage.LOADING_MODEL in stages)
+                        assertTrue(ModelLoadStage.PREPARING_CONTEXT in stages)
+                        assertTrue(ModelLoadStage.VERIFYING in stages)
+                        if (mode == ComputeMode.CPU) assertEquals(listOf(
+                            ModelLoadStage.INITIALIZING, ModelLoadStage.LOADING_MODEL,
+                            ModelLoadStage.PREPARING_CONTEXT, ModelLoadStage.VERIFYING,
+                        ), stages)
+                        instrumentation.addResults(Bundle().apply { putString("startup$mode", stages.joinToString()) })
                     }
                     suspend fun generate(task: GenerationTask, interruptGpu: Boolean = false) {
                         val calendar = task == GenerationTask.CALENDAR

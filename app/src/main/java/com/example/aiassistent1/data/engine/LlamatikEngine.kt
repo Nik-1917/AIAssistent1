@@ -11,6 +11,7 @@ import com.example.aiassistent1.domain.model.ChatMessage
 import com.example.aiassistent1.domain.model.CpuThreadSettings
 import com.example.aiassistent1.domain.model.GenerationParams
 import com.example.aiassistent1.domain.model.ModelState
+import com.example.aiassistent1.domain.model.ModelLoadStage
 import com.example.aiassistent1.domain.model.AutomaticContextPolicy
 import com.example.aiassistent1.domain.model.AutomaticGenerationState
 import com.example.aiassistent1.domain.model.GenerationTask
@@ -113,7 +114,10 @@ class LlamatikEngine internal constructor(
         }
     }
 
-    override suspend fun ensureLoaded(): Result<Unit> = modelMutex.withLock {
+    override suspend fun ensureLoaded() = ensureLoadedInternal(null)
+    override suspend fun ensureLoaded(onStage: (ModelLoadStage) -> Unit) = ensureLoadedInternal(onStage)
+
+    private suspend fun ensureLoadedInternal(onStage: ((ModelLoadStage) -> Unit)?): Result<Unit> = modelMutex.withLock {
         if (closed) return Result.failure(IllegalStateException("Движок закрыт"))
         withContext(engineDispatcher) {
             val request = currentCoroutineContext()
@@ -137,7 +141,7 @@ class LlamatikEngine internal constructor(
                         checkCancellation(cancellation)
                         if (runtime is RemoteLlamaRuntime) runtime.beginRequest()
                         val selected = selectCompute(file, requested, minOf(requested.contextSize,
-                            trained ?: ModelContextLimits.FALLBACK_CONTEXT_SIZE), attempts, cancellation)
+                            trained ?: ModelContextLimits.FALLBACK_CONTEXT_SIZE), attempts, cancellation, onStage)
                         try {
                             if (loadedConfiguration != null) releaseModel()
                             if (runtime is RemoteLlamaRuntime) runtime.awaitRelease()
@@ -153,9 +157,10 @@ class LlamatikEngine internal constructor(
                             checkCancellation(cancellation)
                             val effective = selected.boundedForRuntime(trained, loadedMemoryLimit)
                             applyRuntimeParams(effective)
-                            val loaded = runtime.load(file.path)
+                            val loaded = runtime.loadWithProgress(file.path, onStage)
                             request.ensureActive()
                             checkCancellation(cancellation)
+                            if (selected.inferenceBackend == InferenceBackend.CPU) onStage?.invoke(ModelLoadStage.VERIFYING)
                             check(loaded) { "Не удалось загрузить модель" }
                             check(!closed) { "Движок закрыт" }
                             loadedConfiguration = NativeConfiguration(effective, processorCount)
@@ -750,7 +755,7 @@ class LlamatikEngine internal constructor(
     }
 
     private fun selectCompute(file: File, requested: GenerationParams, minimum: Int, attempts: ComputeAttempts,
-        cancellation: Long): GenerationParams {
+        cancellation: Long, onStage: ((ModelLoadStage) -> Unit)? = null): GenerationParams {
         val resident = appliedParams
         if (allocationReady() && loadedModel == ModelFileStamp(file) && resident?.computeMode == requested.computeMode &&
             resident.preferredGpu == requested.preferredGpu &&
@@ -760,6 +765,7 @@ class LlamatikEngine internal constructor(
         while (attempts.next != InferenceBackend.CPU) {
             checkCancellation(cancellation)
             val backend = attempts.next
+            onStage?.invoke(ModelLoadStage.PREPARING_GPU)
             val device = try {
                 runtime.gpuDevice(file.path, backend)
             } catch (failure: GpuExecutionException) {
@@ -787,6 +793,7 @@ class LlamatikEngine internal constructor(
                 else "Недостаточно памяти для слоёв и контекста модели")
         }
         checkCancellation(cancellation)
+        onStage?.invoke(ModelLoadStage.INITIALIZING)
         runtime.recordFallback(attempts.reason)
         return requested.copy(gpuLayers = 0, inferenceBackend = InferenceBackend.CPU)
     }

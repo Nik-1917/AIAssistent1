@@ -75,6 +75,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        // MIUI can reclaim :llm between this callback and ON_STOP.
+        if (!isChangingConfigurations && !isInMultiWindowMode) chatViewModel.onAppLeaving()
+    }
+
+    override fun onPause() {
+        // Closing the task can skip onUserLeaveHint. An ordinary pause can still be visible.
+        if (isFinishing && !isChangingConfigurations) chatViewModel.onAppLeaving()
+        super.onPause()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

@@ -112,6 +112,7 @@ class DataStoreSettingsRepository(
     private val benchmarkKey = stringPreferencesKey("first_launch_performance")
     private fun fingerprintKey(name: String) = stringPreferencesKey("model_fingerprint/$name")
     private fun reportKey(hash: String) = stringPreferencesKey("model_benchmark/$hash")
+    private fun startedKey(hash: String) = booleanPreferencesKey("model_started/$hash")
     private fun modeKey(hash: String) = stringPreferencesKey("model_compute_mode/$hash")
 
     private fun Preferences.modelHash(name: String) = this[fingerprintKey(name)]?.substringAfterLast(':')
@@ -676,6 +677,18 @@ class DataStoreSettingsRepository(
             }
         }
         return result
+    }
+
+    override suspend fun hasStartedModel(modelSha256: String): Boolean {
+        if (modelSha256.isBlank()) return false
+        val preferences = dataStore.data.first()
+        // Existing installations could confirm a benchmark only after a successful startup.
+        return preferences[startedKey(modelSha256)] == true || preferences.savedReport(modelSha256) != null
+    }
+
+    override suspend fun markModelStarted(modelSha256: String) {
+        require(modelSha256.isNotBlank())
+        dataStore.edit { it[startedKey(modelSha256)] = true }
     }
 
     override suspend fun confirmPerformanceBenchmark(report: PerformanceBenchmark) {

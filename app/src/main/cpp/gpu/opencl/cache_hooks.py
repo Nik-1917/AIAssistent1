@@ -9,7 +9,27 @@ def replace_once(text, before, after):
     return text.replace(before, after)
 
 
+def remove_unused_adreno_reservations(source):
+    # This GGML revision never reads either weight scratch buffer. Keep the
+    # activation buffer and fail the build if an update adds a new use.
+    for field, size, capacity in (("prealloc_quant_trans", "A_q_d", 311164928),
+                                  ("prealloc_scales_trans", "A_s_d", 38895616)):
+        if source.count(field) != 2 or f"ggml_cl_buffer {field};" not in source:
+            raise ValueError(f"Review OpenCL buffer usage before skipping {field}")
+        source = replace_once(source, f"    size_t required_{size}_bytes = {capacity};\n", "")
+        source = replace_once(source,
+            f"    size_t max_{size}_bytes = MIN(required_{size}_bytes, backend_ctx->max_alloc_size);\n", "")
+        source = replace_once(source, f"""    if (required_{size}_bytes > backend_ctx->max_alloc_size) {{
+        GGML_LOG_WARN("ggml_opencl: {size} buffer size reduced from %zu to %zu due to device limitations.\\n",
+                      required_{size}_bytes, max_{size}_bytes);
+    }}
+""", "")
+        source = replace_once(source, f"    backend_ctx->{field}.allocate(context, max_{size}_bytes);\n", "")
+    return source
+
+
 def integrate(source):
+    source = remove_unused_adreno_reservations(source)
     signature = "static cl_program build_program_from_source("
     source = replace_once(source, signature, '#include "startup_cache.h"\n\n' + signature)
     start = source.index(signature)

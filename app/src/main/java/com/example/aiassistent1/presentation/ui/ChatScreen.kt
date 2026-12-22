@@ -2327,7 +2327,6 @@ fun ModelSettingsDialog(
                                 (editingProfile == ModelProfile.CHAT && actual.task !=
                                     com.example.aiassistent1.domain.model.GenerationTask.CALENDAR)
                         }
-                        LastModelRequestBlock(lastRequest)
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 text = when {
@@ -2348,6 +2347,7 @@ fun ModelSettingsDialog(
                                 )
                             }
                         }
+                        LastModelRequestBlock(lastRequest)
                         if (editingProfile == ModelProfile.CALENDAR || modelParams.automaticMemory) {
                             val description = if (editingProfile == ModelProfile.CALENDAR) {
                                 "Приложение измеряет полный запрос и подбирает контекст с учётом предела модели и доступной памяти. " +

@@ -1,5 +1,6 @@
 package com.example.aiassistent1
 
+import android.accessibilityservice.AccessibilityService
 import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.pm.PackageManager
@@ -20,6 +21,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleCallback
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import com.example.aiassistent1.data.engine.LlamaWorkerService
@@ -159,6 +161,11 @@ class CalendarNavigationInstrumentedTest {
         var sawWaitingDialog = false
         await("загрузка выбранной модели", 600_000) {
             val startup = vm.uiState.value.modelStartup
+            if (sawWaitingDialog) {
+                // Polling the ViewModel alone doesn't advance Compose's test clock.
+                compose.mainClock.advanceTimeBy(100)
+                assertNotEquals("Ожидание запуска отменено", ModelStartup.Idle, startup)
+            }
             if (!sawWaitingDialog && startup is ModelStartup.Loading && startup.waitingForWorker &&
                 visible("Ожидание запуска ИИ…") && visible("Отменить")) {
                 sawWaitingDialog = true
@@ -258,6 +265,41 @@ class CalendarNavigationInstrumentedTest {
     private fun workerDetached() = app.getSystemService(ActivityManager::class.java).getRunningServices(Int.MAX_VALUE)
         .none { it.service.className.endsWith(".LlamaWorkerService") }
 
+    // Moving a task programmatically can skip the user-leaving signal.
+    private fun pressHome() {
+        assertTrue(instrumentation.uiAutomation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME))
+    }
+
+    @Test fun repeatedHomeReleasesReadyModelBeforeStopAndAllowsRestart() {
+        val page = AppNavigationState(AppDestination.CALENDAR, isCalendarMode = true)
+        openPage(page)
+        startModel()
+        var stateAtPause: ModelStartup? = null
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) stateAtPause = vm.uiState.value.modelStartup
+        }
+        instrumentation.runOnMainSync { activity.lifecycle.addObserver(observer) }
+        try {
+            repeat(5) { index ->
+                val pid = workerPid()
+                instrumentation.runOnMainSync { stateAtPause = null }
+                pressHome()
+                await("выгрузка модели после нажатия Домой") {
+                    activity.lifecycle.currentState == Lifecycle.State.CREATED && workerDetached()
+                }
+                instrumentation.runOnMainSync { assertEquals(ModelStartup.Idle, stateAtPause) }
+                launchApp()
+                await("возврат в календарь") { resumedActivity() === activity && visible("Запустить") }
+                assertEquals(page, vm.uiState.value.navigationState)
+                assertEquals(ModelStartup.Idle, vm.uiState.value.modelStartup)
+                startModel()
+                Log.i("ModelStartupTest", "Home ${index + 1}: idle at pause, detached, ready again. PID $pid -> ${workerPid()}")
+            }
+        } finally {
+            instrumentation.runOnMainSync { activity.lifecycle.removeObserver(observer) }
+        }
+    }
+
     @Test fun backgroundReleasesReadyModelAndReturnAllowsManualStart() {
         openPage(AppNavigationState(AppDestination.CALENDAR, isCalendarMode = true))
         startModel()
@@ -271,8 +313,19 @@ class CalendarNavigationInstrumentedTest {
         assertEquals(AppDestination.CALENDAR, vm.uiState.value.navigationState?.destination)
         assertEquals(ModelStartup.Idle, vm.uiState.value.modelStartup)
         startModel()
-        instrumentation.runOnMainSync { activity.finishAndRemoveTask() }
-        await("освобождение сервиса после удаления задачи") { activity.isDestroyed && workerDetached() }
+        val monitor = ActivityLifecycleMonitorRegistry.getInstance()
+        var finishingAtPause: ModelStartup? = null
+        val callback = ActivityLifecycleCallback { screen, stage ->
+            if (screen === activity && stage == Stage.PAUSED) finishingAtPause = vm.uiState.value.modelStartup
+        }
+        monitor.addLifecycleCallback(callback)
+        try {
+            instrumentation.runOnMainSync { activity.finishAndRemoveTask() }
+            await("освобождение сервиса после удаления задачи") { activity.isDestroyed && workerDetached() }
+            instrumentation.runOnMainSync { assertEquals(ModelStartup.Idle, finishingAtPause) }
+        } finally {
+            monitor.removeLifecycleCallback(callback)
+        }
         openPage(AppNavigationState(AppDestination.CALENDAR, isCalendarMode = true))
         assertEquals(ModelStartup.Idle, vm.uiState.value.modelStartup)
     }
@@ -343,7 +396,7 @@ class CalendarNavigationInstrumentedTest {
             vm.uiState.first { it.modelState == ModelState.Loading || it.modelStartup !is ModelStartup.Loading }
         } }
         assertEquals(ModelState.Loading, loading.modelState)
-        instrumentation.runOnMainSync { assertTrue(activity.moveTaskToBack(true)) }
+        pressHome()
         await("остановка экрана и отключение службы") {
             activity.lifecycle.currentState == Lifecycle.State.CREATED && workerDetached()
         }

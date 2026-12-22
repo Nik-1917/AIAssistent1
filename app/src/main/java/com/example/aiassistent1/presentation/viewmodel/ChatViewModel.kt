@@ -17,6 +17,7 @@ import com.example.aiassistent1.calendar.core.domain.CalendarCommandResult
 import com.example.aiassistent1.data.model.ModelFileCatalog
 import com.example.aiassistent1.data.model.ModelFingerprint
 import com.example.aiassistent1.domain.model.InferenceBackend
+import com.example.aiassistent1.domain.model.ModelLoadStage
 import com.example.aiassistent1.domain.model.PerformanceBenchmark
 import com.example.aiassistent1.domain.usecase.runPerformanceTest
 import com.example.aiassistent1.domain.mapper.CalendarCommandMapper
@@ -350,6 +351,7 @@ class ChatViewModel(
                 if (model == null) return@collectLatest
                 mutableUiState.update { it.copy(
                     selectedModel = model,
+                    modelStartedBefore = false,
                     modelAvailability = ModelAvailability.Checking,
                     modelProfiles = ModelParameterProfiles(),
                     areModelParamsLoaded = false,
@@ -531,7 +533,8 @@ class ChatViewModel(
         modelStartup.start(ModelStartup.Loading(state.selectedModel, runBenchmark), only)
     }
 
-    private suspend fun loadModelOnce(name: String, runBenchmark: Boolean, only: InferenceBackend?) {
+    private suspend fun loadModelOnce(name: String, runBenchmark: Boolean, only: InferenceBackend?,
+        onStage: (ModelLoadStage) -> Unit) {
         val session = GenerationForegroundService.acquire(context, GenerationForegroundService.Kind.Generation)
         try {
             session.awaitReady()
@@ -549,8 +552,18 @@ class ChatViewModel(
                     maxTokens = AutomaticContextPolicy.MINIMUM_ANSWER,
                     batchSizeAuto = false, batchSize = AutomaticContextPolicy.MINIMUM_BATCH,
                 ))
-                llmEngine.ensureLoaded().getOrThrow()
+                llmEngine.ensureLoaded(onStage).getOrThrow()
                 check(llmEngine.isModelReady) { "Рабочий процесс модели завершился. Повторите запуск." }
+                val hash = state.performanceBenchmark?.takeIf { it.modelName == name }?.modelSha256
+                if (!state.modelStartedBefore && !hash.isNullOrBlank()) {
+                    try {
+                        settingsRepository.markModelStarted(hash)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        Log.w(TAG, "Не удалось сохранить отметку о запуске модели", failure)
+                    }
+                }
             }
         } finally {
             session.close()
@@ -562,12 +575,14 @@ class ChatViewModel(
         try {
             val saved = settingsRepository.openPerformanceBenchmark()
                 ?.takeIf { model.isNotBlank() && it.modelName == model }
+            val startedBefore = saved != null && settingsRepository.hasStartedModel(saved.modelSha256)
             if (settingsRepository.selectedModel.value != model) return
             val available = compatibleBackends
             val report = if (saved != null && saved.priority == null && available != null)
                 saved.forAvailableBackends(available) else saved
             mutableUiState.update { it.copy(
                 benchmarkResolved = true, performanceBenchmark = report,
+                modelStartedBefore = startedBefore,
                 benchmarkDraft = null, manualBenchmarkChoice = null,
                 showPerformanceBenchmark = report != null && report.priority == null,
                 startupDialogDismissedAfterBenchmark = false,
@@ -1536,6 +1551,8 @@ class ChatViewModel(
             }
         }
     }
+
+    internal fun onAppLeaving() = modelStartup.onAppLeaving()
 
     fun onAppBackgrounded(isChangingConfigurations: Boolean) {
         if (!isChangingConfigurations) {

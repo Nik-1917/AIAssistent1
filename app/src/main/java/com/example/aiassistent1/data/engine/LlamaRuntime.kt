@@ -9,6 +9,7 @@ import com.llamatik.library.platform.GenStream
 import com.example.aiassistent1.domain.model.GpuDevice
 import com.example.aiassistent1.domain.model.InferenceExecution
 import com.example.aiassistent1.domain.model.InferenceBackend
+import com.example.aiassistent1.domain.model.ModelLoadStage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
@@ -18,6 +19,7 @@ import java.io.File
 internal interface LlamaRuntime {
     fun updateParams(params: GenerationParams, threads: Int, batchSize: Int)
     fun load(path: String): Boolean
+    fun loadWithProgress(path: String, onStage: ((ModelLoadStage) -> Unit)?): Boolean = load(path)
     fun generateStream(prompt: String, stream: GenStream)
     fun cancel()
     fun shutdown()
@@ -55,15 +57,20 @@ internal object NativeLlamaRuntime : LlamaRuntime {
     override fun prepareTokenizer(path: String) { AutomaticLlamaBridge.prepare(path.toByteArray(Charsets.UTF_8)) }
     override fun countTokens(prompt: String): Int = AutomaticLlamaBridge.count(prompt.toByteArray(Charsets.UTF_8))
     override fun load(path: String): Boolean = load(path, null)
+    override fun loadWithProgress(path: String, onStage: ((ModelLoadStage) -> Unit)?) =
+        load(path, null, progress = onStage?.let { listener ->
+            AutomaticLlamaBridge.LoadCallback { code -> modelLoadStage(code)?.let(listener) }
+        })
 
-    fun load(path: String, startupCache: File?, cacheAttempt: String? = null, cacheEnabled: Boolean = true): Boolean {
+    fun load(path: String, startupCache: File?, cacheAttempt: String? = null, cacheEnabled: Boolean = true,
+        progress: AutomaticLlamaBridge.LoadCallback? = null): Boolean {
         lastTimings = null
         return nativeInference {
             AutomaticLlamaBridge.load(path.toByteArray(Charsets.UTF_8), params.contextSize, batch, threads,
                 params.gpuLayers, params.inferenceBackend.nativeId,
                 startupCache?.absolutePath?.toByteArray(Charsets.UTF_8),
                 startupCache?.let { "${BuildConfig.GPU_RUNTIME_REVISION}|${Build.FINGERPRINT}".toByteArray(Charsets.UTF_8) },
-                cacheAttempt?.toByteArray(Charsets.UTF_8), cacheEnabled
+                cacheAttempt?.toByteArray(Charsets.UTF_8), cacheEnabled, progress
             ) >= params.contextSize
         }
     }

@@ -31,6 +31,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
@@ -41,6 +42,26 @@ import java.io.File
 class DataStoreSettingsRepositoryTest {
     @get:Rule
     val temporaryFolder = TemporaryFolder()
+
+    @Test fun startupHistoryFollowsTheModelContentsWithoutRequiringABenchmark() = runTest {
+        val dir = temporaryFolder.newFolder()
+        val store = TestPreferencesDataStore()
+        fun settings() = DataStoreSettingsRepository(store, backgroundScope, modelsDirectory = { dir })
+        val repo = settings()
+        val file = File(dir, "first.gguf").apply { writeText("first") }
+        repo.setSelectedModel(file.name)
+        val hash = requireNotNull(repo.openPerformanceBenchmark()).modelSha256
+        assertFalse(repo.hasStartedModel(hash))
+        repo.markModelStarted(hash)
+        val reopened = settings()
+        val copy = file.copyTo(File(dir, "renamed.gguf"))
+        reopened.setSelectedModel(copy.name)
+        val report = requireNotNull(reopened.openPerformanceBenchmark())
+        assertNull(report.priority)
+        assertTrue(reopened.hasStartedModel(report.modelSha256))
+        copy.writeText("replacement")
+        assertFalse(reopened.hasStartedModel(requireNotNull(reopened.openPerformanceBenchmark()).modelSha256))
+    }
 
     @Test fun `only Done commits the priority and manual mode follows its own model across restarts`() = runTest {
         val existing = DataStoreSettingsRepository(TestPreferencesDataStore(), backgroundScope, hadChatDatabaseAtStartup = true)
@@ -58,6 +79,7 @@ class DataStoreSettingsRepositoryTest {
         assertNull(repo.openPerformanceBenchmark()?.priority)
         assertEquals(ComputeMode.AUTO, repo.getParamsForModel(a.name, ModelProfile.CHAT).first().computeMode)
         repo.confirmPerformanceBenchmark(first.copy(priority = InferenceBackend.CPU))
+        assertTrue(repo.hasStartedModel(first.modelSha256))
         repo.setSelectedModel(b.name)
         val second = requireNotNull(repo.openPerformanceBenchmark()).withCandidates(InferenceBackend.entries)
         assertNull(second.priority)

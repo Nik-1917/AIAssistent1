@@ -1,5 +1,6 @@
 #define CL_TARGET_OPENCL_VERSION GGML_OPENCL_TARGET_VERSION
 #include "startup_cache.h"
+#include "../startup_progress.h"
 #include "ggml.h"
 #define XXH_INLINE_ALL
 #include "xxhash.h"
@@ -55,6 +56,7 @@ bool directory(const std::string & path) {
 struct Session {
     int lock = -1;
     bool (*cancelled)() = nullptr;
+    StartupProgress progress;
     bool writable = true;
     std::string root, pending, environment, model;
     cl_device_id device = nullptr;
@@ -71,6 +73,7 @@ struct Session {
         // also serializes cleanup of an interrupted worker's staging directory.
         std::unique_ptr<DIR, decltype(&closedir)> dir(opendir(pending.c_str()), closedir);
         if (!dir) return;
+        if (publish && active() && !completed.empty()) progress(StartupStage::saving_cache);
         while (const auto * e = readdir(dir.get())) {
             const char * name = e->d_name;
             if (strlen(name) != 34 || (name[0] != 'p' && name[0] != 'w') || name[1] != '-' ||
@@ -133,6 +136,8 @@ public:
                 !S_ISREG(info.st_mode) || header.version != format || !same(header.identity, key.identity) ||
                 !header.bytes || header.bytes > maximum || (expected && expected != header.bytes) ||
                 uint64_t(info.st_size) != sizeof(header) + header.bytes) return reject();
+        // A stale revision can invalidate hundreds of headers. Only announce payload reads.
+        session.progress(StartupStage::loading_cache);
         return true;
     }
     bool create(Key key, size_t length) {
@@ -140,6 +145,7 @@ public:
         path = session.pending + "/" + filename(key);
         file.reset(fopen(path.c_str(), "wb"));
         if (!file) { session.writable = false; return false; }
+        session.progress(StartupStage::creating_cache);
         staging = true;
         header = {format, length, key.identity, {}};
         return fwrite(&header, sizeof(header), 1, file.get()) == 1;
@@ -292,7 +298,7 @@ void save_weight(Key k, cl_command_queue q, cl_mem d, size_t ds, cl_mem v, size_
 using namespace startup_cache;
 #define CACHE_EXPORT extern "C" __attribute__((visibility("default")))
 CACHE_EXPORT void assistant_opencl_cache_begin(const char * root, const char * model, const char * env,
-                                              bool (*cancelled)()) noexcept {
+                                              bool (*cancelled)(), StartupProgress progress) noexcept {
     try {
         std::lock_guard<std::mutex> held(guard);
         auto s = std::make_unique<Session>();
@@ -307,6 +313,7 @@ CACHE_EXPORT void assistant_opencl_cache_begin(const char * root, const char * m
         s->model = model;
         s->environment = env;
         s->cancelled = cancelled;
+        s->progress = progress;
         current = std::move(s);
     } catch (...) { /* A cache directory is optional. */ }
 }

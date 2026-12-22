@@ -255,7 +255,12 @@ class AutomaticComputeTest {
     @Test fun `explicit loading also recovers from a GPU allocation failure`() = runBlocking {
         fixture { engine, runtime, _ ->
             runtime.failLoad = true
-            assertTrue(engine.ensureLoaded().isSuccess)
+            val stages = mutableListOf<ModelLoadStage>()
+            engine.ensureLoaded { stages.add(it) }.getOrThrow()
+            assertEquals(ModelLoadStage.PREPARING_GPU, stages.first())
+            assertTrue(ModelLoadStage.LOADING_CACHE in stages)
+            assertEquals(listOf(ModelLoadStage.INITIALIZING, ModelLoadStage.LOADING_MODEL,
+                ModelLoadStage.VERIFYING), stages.takeLast(3))
             assertTrue(runtime.loadedLayers.first() > 0)
             assertEquals(0, runtime.loadedLayers.last())
             assertNotNull(runtime.fallback)
@@ -409,6 +414,11 @@ class AutomaticComputeTest {
         override fun updateParams(params: GenerationParams, threads: Int, batchSize: Int) { this.params = params }
         override fun prepareTokenizer(path: String) = Unit
         override fun countTokens(prompt: String) = 32
+        override fun loadWithProgress(path: String, onStage: ((ModelLoadStage) -> Unit)?): Boolean {
+            onStage?.invoke(ModelLoadStage.LOADING_MODEL)
+            if (params.gpuLayers > 0) onStage?.invoke(ModelLoadStage.LOADING_CACHE)
+            return load(path)
+        }
         override fun load(path: String): Boolean {
             loadedLayers += params.gpuLayers
             loadedBackends += params.inferenceBackend

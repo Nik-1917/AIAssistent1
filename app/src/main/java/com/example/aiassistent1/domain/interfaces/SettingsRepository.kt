@@ -87,6 +87,8 @@ interface SettingsRepository {
     suspend fun setFirstRunCompleted()
     suspend fun openPerformanceBenchmark(): PerformanceBenchmark?
     suspend fun confirmPerformanceBenchmark(report: PerformanceBenchmark)
+    suspend fun hasStartedModel(modelSha256: String): Boolean
+    suspend fun markModelStarted(modelSha256: String)
 
     /** Retired owner verification. Legacy callers always observe false and cannot enable it. */
     val voiceIdEnabled: StateFlow<Boolean>

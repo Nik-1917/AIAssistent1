@@ -17,8 +17,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextAlign
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.aiassistent1.domain.model.StoredModel
+import com.example.aiassistent1.domain.model.ModelLoadStage
 import com.example.aiassistent1.presentation.viewmodel.ChatUiState
 import com.example.aiassistent1.presentation.viewmodel.ModelAvailability
 import com.example.aiassistent1.presentation.viewmodel.ModelStartup
@@ -30,6 +32,51 @@ import org.junit.Test
 
 class ModelStartupDialogTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun liveStagesReplaceOneAnotherAndDoNotReopenADismissedDialog() {
+        val request = ModelStartup.Loading("model.gguf")
+        val state = mutableStateOf(ChatUiState(selectedModel = request.fileName, modelStartup = request,
+            modelAvailability = ModelAvailability.Available))
+        compose.setContent {
+            MaterialTheme {
+                ModelStartupDialog(state.value, onStart = {}, onSelect = {}, onDelete = {}, onImport = {})
+            }
+        }
+        fun show(stage: ModelLoadStage) {
+            compose.runOnIdle { state.value = state.value.copy(modelStartup = request.copy(stage = stage)) }
+        }
+        val hint = compose.onNodeWithText("Первый запуск может занять до минуты.")
+        val initial = compose.onNodeWithText("Инициализация ИИ…")
+        val hintBounds = hint.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val line = initial.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue(hintBounds.bottom <= line.top)
+        val bounds = compose.onNode(isDialog()).fetchSemanticsNode().boundsInRoot
+        for ((stage, label) in listOf(
+            ModelLoadStage.PREPARING_GPU to "Подготовка графического процессора…",
+            ModelLoadStage.LOADING_MODEL to "Загрузка модели…",
+            ModelLoadStage.CREATING_CACHE to "Создание кэша…",
+            ModelLoadStage.PREPARING_CONTEXT to "Подготовка контекста…",
+            ModelLoadStage.VERIFYING to "Проверка готовности ИИ…",
+            ModelLoadStage.SAVING_CACHE to "Сохранение кэша…",
+        )) {
+            show(stage)
+            compose.onNodeWithText(label).assertIsDisplayed()
+            initial.assertDoesNotExist()
+            assertEquals(bounds, compose.onNode(isDialog()).fetchSemanticsNode().boundsInRoot)
+        }
+        compose.runOnIdle { state.value = state.value.copy(modelStartedBefore = true, modelStartup = ModelStartup.Idle) }
+        hint.assertDoesNotExist()
+        compose.onNodeWithText("Запустить").assertIsDisplayed()
+        show(ModelLoadStage.LOADING_CACHE)
+        hint.assertDoesNotExist()
+        compose.onNodeWithText("Загрузка кэша…").assertIsDisplayed()
+        show(ModelLoadStage.CREATING_CACHE)
+        compose.onNodeWithText("Загрузка кэша…").assertDoesNotExist()
+        compose.onNodeWithText("Создание кэша…").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Закрыть окно запуска ИИ").performClick()
+        show(ModelLoadStage.VERIFYING)
+        compose.onAllNodes(isDialog()).assertCountEquals(0)
+    }
 
     @Test fun systemRefusalOffersCancellationThenManualRetry() {
         val state = mutableStateOf(ChatUiState(selectedModel = "model.gguf", modelAvailability = ModelAvailability.Available,
@@ -145,14 +192,25 @@ class ModelStartupDialogTest {
         }
         startButton.performClick()
         compose.onNodeWithText(other.displayName).performClick()
-        compose.onNodeWithText("Выбрана модель - $otherLabel").assertIsDisplayed()
+        compose.onNodeWithText("Выбрана модель:\n$otherLabel").assertIsDisplayed()
         chooseButton.performClick()
         compose.onNodeWithText(model.displayName).performClick()
-        val selected = compose.onNodeWithText("Выбрана модель - $modelLabel").assertIsDisplayed()
+        val selected = compose.onNodeWithText("Выбрана модель:\n$modelLabel").assertIsDisplayed()
+        val memory = compose.onNodeWithText("Доступно оперативной памяти:\n", substring = true).assertIsDisplayed()
+        for (node in listOf(selected, memory)) {
+            val layouts = mutableListOf<TextLayoutResult>()
+            node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { assertTrue(it(layouts)) }
+            val layout = layouts.single()
+            assertEquals(TextAlign.Center, layout.layoutInput.style.textAlign)
+            assertTrue(layout.layoutInput.text.text.substringAfter('\n').isNotBlank())
+        }
         val hintBounds = hint.fetchSemanticsNode().boundsInRoot
         val title = compose.onNodeWithText("ИИ не запущен")
         val titleBounds = title.fetchSemanticsNode().boundsInRoot
         val selectedBounds = selected.fetchSemanticsNode().boundsInRoot
+        val memoryBounds = memory.fetchSemanticsNode().boundsInRoot
+        assertEquals(memoryBounds.center.x, selectedBounds.center.x, 1f)
+        assertTrue(selectedBounds.bottom <= memoryBounds.top)
         val buttonBounds = startButton.fetchSemanticsNode().boundsInRoot
         val dialogBounds = compose.onNode(isDialog()).fetchSemanticsNode().boundsInRoot
         assertTrue(titleBounds.bottom <= hintBounds.top)
@@ -184,7 +242,7 @@ class ModelStartupDialogTest {
         compose.runOnIdle { state.value = state.value.copy(modelStartup = ModelStartup.Failed("Ошибка чтения GGUF")) }
         compose.onNodeWithText("Ошибка чтения GGUF").assertIsDisplayed()
         startButton.performClick()
-        compose.onNodeWithText("Выбрана модель - $otherLabel").assertIsDisplayed()
+        compose.onNodeWithText("Выбрана модель:\n$otherLabel").assertIsDisplayed()
         progress.assertIsDisplayed()
         compose.runOnIdle {
             assertEquals(2, starts)

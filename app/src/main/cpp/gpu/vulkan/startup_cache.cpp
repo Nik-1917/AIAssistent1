@@ -21,6 +21,7 @@
 #include <sys/stat.h>
 #include <sys/statvfs.h>
 #include <unistd.h>
+#include <utility>
 #include <vector>
 
 namespace assistant_vulkan_cache {
@@ -96,6 +97,7 @@ struct Session {
     File owner;
     std::string root, revision, attempt;
     bool (*cancelled)() = nullptr;
+    StartupProgress progress;
     bool writable = true;
     bool active() const { return !cancelled || !cancelled(); }
     std::string path(const std::string & name) const { return root + "/" + name; }
@@ -195,6 +197,7 @@ std::vector<unsigned char> read_snapshot(Runtime & r, Device & d) {
     auto & s = *r.session;
     File file(open(s.path(d.name).c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW));
     if (file.fd < 0) return {};
+    s.progress(StartupStage::loading_cache);
     auto reject = [&]() { ++r.stats[1]; unlink(s.path(d.name).c_str()); return std::vector<unsigned char>{}; };
     std::array<unsigned char, header_size> header{};
     struct stat info{};
@@ -233,13 +236,14 @@ Device & initialize(Runtime & r, VkPhysicalDevice physical, VkDevice device) {
         }
     }
     if (!d->cache) {
+        r.session->progress(StartupStage::creating_cache);
         info.initialDataSize = 0; info.pInitialData = nullptr;
         if (vkCreatePipelineCache(device, &info, nullptr, &d->cache) != VK_SUCCESS) d->cache = VK_NULL_HANDLE;
     }
     r.stats[4] += elapsed(started);
     return *r.devices.emplace(device, std::move(d)).first->second;
 }
-void publish(Runtime & r, Device & d) {
+void publish(Runtime & r, Device & d, StartupProgress progress) {
     auto & s = *r.session;
     if (!d.cache || !d.dirty || d.bypass || !s.writable || !s.active()) return;
     const auto started = Clock::now();
@@ -275,6 +279,7 @@ void publish(Runtime & r, Device & d) {
     s.unmark(d);
     File file(open(pending.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600));
     if (file.fd < 0) { s.writable = false; return; }
+    progress(StartupStage::saving_cache);
     if (transfer(file.fd, header.data(), header.size(), true) && transfer(file.fd, bytes.data(), bytes.size(), true) &&
         fsync(file.fd) == 0 && s.active() && rename(pending.c_str(), destination.c_str()) == 0) {
         sync_directory(s.root);
@@ -333,7 +338,7 @@ void destroy_device(VkDevice device) noexcept {
 
 using namespace assistant_vulkan_cache;
 ASSISTANT_VK_EXPORT void assistant_vulkan_cache_begin(const char * root, const char * revision,
-    const char * attempt, bool enabled, bool (*cancelled)()) noexcept {
+    const char * attempt, bool enabled, bool (*cancelled)(), StartupProgress progress) noexcept {
     auto & r = runtime();
     std::unique_lock<std::shared_mutex> lock(r.guard);
     try {
@@ -343,6 +348,7 @@ ASSISTANT_VK_EXPORT void assistant_vulkan_cache_begin(const char * root, const c
         if (!root || root[0] != '/' || !revision) return;
         auto s = std::make_unique<Session>();
         s->root = root; s->revision = revision; s->cancelled = cancelled;
+        s->progress = progress;
         s->attempt = attempt ? attempt : "";
         if (!hex32(s->attempt)) {
             char token[33];
@@ -369,8 +375,10 @@ ASSISTANT_VK_EXPORT void assistant_vulkan_cache_checkpoint(bool success) noexcep
     auto & r = runtime();
     std::unique_lock<std::shared_mutex> lock(r.guard);
     if (!r.session) return;
+    // The session can survive into generation. Never retain the load's JNI observer.
+    const auto progress = std::exchange(r.session->progress, StartupProgress{});
     try {
-        if (success && r.session->active()) for (auto & entry : r.devices) publish(r, *entry.second);
+        if (success && r.session->active()) for (auto & entry : r.devices) publish(r, *entry.second, progress);
         const bool cancelled = !r.session->active();
         // Failure markers survive until the controller retries in a fresh worker.
         // Cancellation is not evidence of a bad cache and must not cause a retry.

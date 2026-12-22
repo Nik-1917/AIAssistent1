@@ -6,6 +6,7 @@ import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.aiassistent1.BuildConfig
+import com.example.aiassistent1.domain.model.ModelLoadStage
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.RandomAccessFile
@@ -76,20 +77,35 @@ class OpenClStartupCacheInstrumentedTest {
             }
         } else null
         try {
+            val stages = mutableListOf<ModelLoadStage>()
             val started = SystemClock.elapsedRealtime()
             var loadError: IllegalStateException? = null
             val context = try {
                 val revision = "${BuildConfig.GPU_RUNTIME_REVISION}|${android.os.Build.FINGERPRINT}" +
                     if (stage == "revision") "|test-revision-change" else ""
-                bridge.load(model.path.toByteArray(), 512, 64, 4, 29, 2, dir.path.toByteArray(), revision.toByteArray())
+                bridge.load(model.path.toByteArray(), 512, 64, 4, 29, 2, dir.path.toByteArray(), revision.toByteArray(),
+                    progress = { code -> modelLoadStage(code)?.let(stages::add) })
             } catch (e: IllegalStateException) { loadError = e; 0 }
             val millis = SystemClock.elapsedRealtime() - started
             if (stage == "cancel") {
                 assertTrue("Cancellation occurred during staging", observedStaging.get())
+                assertFalse(ModelLoadStage.SAVING_CACHE in stages)
                 assertTrue(files("p-").isEmpty() && files("w-").isEmpty())
             } else {
                 loadError?.let { throw it }
                 assertEquals(512, context)
+                val noCache = listOf(ModelLoadStage.LOADING_MODEL, ModelLoadStage.PREPARING_CONTEXT, ModelLoadStage.VERIFYING)
+                assertEquals(noCache, stages.filter { it in noCache })
+                assertTrue(stages.zipWithNext().all { (a, b) -> a != b })
+                when (stage) {
+                    "unavailable" -> assertEquals(noCache, stages)
+                    "restore" -> assertEquals(listOf(ModelLoadStage.LOADING_CACHE), stages.filterNot { it in noCache })
+                    else -> {
+                        assertTrue(ModelLoadStage.CREATING_CACHE in stages)
+                        assertEquals(ModelLoadStage.SAVING_CACHE, stages.last())
+                        if (stage == "damage") assertTrue(ModelLoadStage.LOADING_CACHE in stages)
+                    }
+                }
                 val backend = bridge.backendInfo()
                 assertEquals("OPENCL", backend[0])
                 assertEquals("29", backend[2])
@@ -107,6 +123,7 @@ class OpenClStartupCacheInstrumentedTest {
                     RandomAccessFile(file, "r").use { it.seek(it.length() - 1); assertEquals(originalByte, it.readUnsignedByte()) }
                 }
                 val report = JSONObject().put("stage", stage).put("pid", Process.myPid()).put("backend", backend[0])
+                    .put("loadStages", stages.joinToString())
                     .put("layers", backend[2].toInt()).put("nativeMs", backend[4].toLong()).put("wallMs", millis)
                     .put("answer", answer).put("programFiles", files("p-").size).put("weightFiles", files("w-").size)
                 instrumentation.addResults(Bundle().apply { putString("openClCache", report.toString()) })

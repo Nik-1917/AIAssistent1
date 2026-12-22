@@ -10,6 +10,7 @@ import com.example.aiassistent1.domain.model.ModelProfile
 import com.example.aiassistent1.domain.model.ModelParameterProfiles
 import com.example.aiassistent1.domain.model.FloatingControlPositions
 import com.example.aiassistent1.domain.model.ModelState
+import com.example.aiassistent1.domain.model.ModelLoadStage
 import com.example.aiassistent1.domain.model.SpeechRate
 import com.example.aiassistent1.domain.model.ScreenPreferences
 import com.example.aiassistent1.domain.model.StoredModel
@@ -28,6 +29,7 @@ sealed interface ModelStartup {
         val forBenchmark: Boolean = false,
         val waitingForWorker: Boolean = false,
         val retryAtElapsedMillis: Long? = null,
+        val stage: ModelLoadStage = ModelLoadStage.INITIALIZING,
     ) : ModelStartup
     data object StartDeclined : ModelStartup
     data class Failed(val message: String) : ModelStartup
@@ -46,6 +48,7 @@ data class ChatUiState(
     val isFloatingControlPositionsLoaded: Boolean = false,
     val modelState: ModelState = ModelState.Unloaded,
     val modelStartup: ModelStartup = ModelStartup.Idle,
+    val modelStartedBefore: Boolean = false,
     val modelStartupDialogRequestId: Long = 0L,
     val benchmarkResolved: Boolean = false,
     val performanceBenchmark: PerformanceBenchmark? = null,

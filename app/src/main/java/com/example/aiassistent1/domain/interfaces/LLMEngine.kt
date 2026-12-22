@@ -2,6 +2,7 @@ package com.example.aiassistent1.domain.interfaces
 
 import com.example.aiassistent1.domain.model.ChatMessage
 import com.example.aiassistent1.domain.model.ModelState
+import com.example.aiassistent1.domain.model.ModelLoadStage
 import com.example.aiassistent1.domain.model.AutomaticGenerationState
 import com.example.aiassistent1.domain.model.GenerationTask
 import kotlinx.coroutines.flow.Flow
@@ -30,6 +31,7 @@ interface LLMEngine : AutoCloseable {
     val executionState: StateFlow<InferenceExecution> get() = emptyExecutionState
 
     suspend fun ensureLoaded(): Result<Unit>
+    suspend fun ensureLoaded(onStage: (ModelLoadStage) -> Unit): Result<Unit> = ensureLoaded()
     suspend fun availableBenchmarkBackends(): List<InferenceBackend> = emptyList()
     suspend fun benchmarkPerformance(previous: PerformanceBenchmark, onProgress: suspend (PerformanceBenchmark) -> Unit):
         PerformanceBenchmark = error("Движок не поддерживает тест производительности")

@@ -45,7 +45,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -60,6 +62,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.aiassistent1.domain.model.ModelState
+import com.example.aiassistent1.domain.model.ModelLoadStage
 import com.example.aiassistent1.domain.model.StoredModel
 import com.example.aiassistent1.presentation.viewmodel.ChatUiState
 import com.example.aiassistent1.presentation.viewmodel.ModelAvailability
@@ -84,7 +87,9 @@ internal fun ModelStartupDialog(
     val loading = startup as? ModelStartup.Loading
     val waiting = loading?.waitingForWorker == true && state.modelState != ModelState.Loading
     val retryAt = loading?.retryAtElapsedMillis
-    val dialogState = loading?.copy(waitingForWorker = false, retryAtElapsedMillis = null) ?: startup
+    // A progress event must not reopen a dialog closed by the user.
+    val dialogState = loading?.copy(waitingForWorker = false, retryAtElapsedMillis = null,
+        stage = ModelLoadStage.INITIALIZING) ?: startup
     var dismissed by rememberSaveable(dialogState, state.selectedModel, state.modelStartupDialogRequestId) {
         mutableStateOf(false)
     }
@@ -108,7 +113,7 @@ internal fun ModelStartupDialog(
         text = {
             val width = Modifier.fillMaxWidth()
             Column(
-                modifier = if (retryAt == null) width else width.verticalScroll(rememberScrollState()),
+                modifier = width.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 when {
@@ -124,14 +129,16 @@ internal fun ModelStartupDialog(
                                     ModelRetryCountdown(retryAt, elapsedMillis)
                                 }
                             }
-                            loading?.waitingForWorker == true -> Text("Пробуем запустить ИИ…")
+                            waiting && loading.stage == ModelLoadStage.INITIALIZING -> Text("Пробуем запустить ИИ…")
                             startup == ModelStartup.StartDeclined -> Text("Android временно ограничил запуск модели. Попробуйте позже.")
-                            else -> Text("Первый запуск может занять до минуты.")
+                            else -> ModelLoadStatus(state.modelStartedBefore, loading?.stage)
                         }
                         if (modelLabel.isNotBlank()) {
                             Text(
-                                "Выбрана модель - $modelLabel",
+                                text = "Выбрана модель:\n$modelLabel",
+                                modifier = Modifier.fillMaxWidth(),
                                 style = MaterialTheme.typography.bodySmall,
+                                textAlign = TextAlign.Center,
                             )
                             ModelStartupMemoryStatus()
                         }
@@ -198,6 +205,33 @@ internal fun ModelStartupDialog(
 }
 
 @Composable
+private fun ModelLoadStatus(startedBefore: Boolean, stage: ModelLoadStage?) {
+    val style = MaterialTheme.typography.bodyMedium
+    // Reserve one line so replacing the buttons with progress doesn't move the model label.
+    val lineHeight = with(LocalDensity.current) { style.lineHeight.toDp() }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (!startedBefore) Text("Первый запуск может занять до минуты.")
+        Box(Modifier.fillMaxWidth().heightIn(min = lineHeight)) {
+            if (stage != null) Text(
+                text = when (stage) {
+                    ModelLoadStage.INITIALIZING -> "Инициализация ИИ…"
+                    ModelLoadStage.PREPARING_GPU -> "Подготовка графического процессора…"
+                    ModelLoadStage.LOADING_MODEL -> "Загрузка модели…"
+                    ModelLoadStage.PREPARING_CONTEXT -> "Подготовка контекста…"
+                    ModelLoadStage.VERIFYING -> "Проверка готовности ИИ…"
+                    ModelLoadStage.LOADING_CACHE -> "Загрузка кэша…"
+                    ModelLoadStage.CREATING_CACHE -> "Создание кэша…"
+                    ModelLoadStage.SAVING_CACHE -> "Сохранение кэша…"
+                },
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                style = style, color = MaterialTheme.colorScheme.primary,
+                maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp),
+            )
+        }
+    }
+}
+
+@Composable
 private fun ModelStartupMemoryStatus() {
     val context = LocalContext.current.applicationContext
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -210,7 +244,7 @@ private fun ModelStartupMemoryStatus() {
                         val info = ActivityManager.MemoryInfo()
                         manager?.getMemoryInfo(info)
                         if (info.totalMem > 0 && info.availMem in 0..info.totalMem) {
-                            String.format(Locale.ROOT, "%.1f ГБ из %.1f ГБ",
+                            String.format(Locale.ROOT, "%.1f\u00a0ГБ\u00a0из\u00a0%.1f\u00a0ГБ",
                                 info.availMem / 1_000_000_000.0, info.totalMem / 1_000_000_000.0)
                         } else null
                     } catch (_: RuntimeException) {
@@ -222,7 +256,7 @@ private fun ModelStartupMemoryStatus() {
         }
     }
     Text(
-        text = "Доступно оперативной памяти: ${memoryText ?: "нет данных"}",
+        text = "Доступно оперативной памяти:\n${memoryText ?: "нет данных"}",
         modifier = Modifier.fillMaxWidth(),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

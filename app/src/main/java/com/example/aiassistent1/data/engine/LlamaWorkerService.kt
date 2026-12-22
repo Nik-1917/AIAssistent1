@@ -116,7 +116,7 @@ class LlamaWorkerService : Service() {
                             InferenceBackend.CPU -> null
                         }
                         reply.putBoolean("loaded", NativeLlamaRuntime.load(requireNotNull(args.getString("path")), cache,
-                            cacheAttempt, cacheEnabled))
+                            cacheAttempt, cacheEnabled, stream?.let { AutomaticLlamaBridge.LoadCallback(it::onLoadStage) }))
                     }
                     "resize" -> reply.putBoolean("loaded", NativeLlamaRuntime.resizeContext(params.contextSize, batch, threads))
                     else -> {

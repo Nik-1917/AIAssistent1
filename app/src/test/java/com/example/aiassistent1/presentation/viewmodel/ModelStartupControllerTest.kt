@@ -2,6 +2,8 @@ package com.example.aiassistent1.presentation.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
 import com.example.aiassistent1.domain.interfaces.ModelWorkerStartDeclined
+import com.example.aiassistent1.domain.model.ModelLoadStage
+import com.example.aiassistent1.domain.model.ModelState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
@@ -26,13 +28,89 @@ class ModelStartupControllerTest {
         var releases = 0
         var load: suspend () -> Unit = {}
         var release: suspend () -> Unit = {}
-        val controller = ModelStartupController(scope, ui, saved, { name, _, _ ->
+        lateinit var progress: (ModelLoadStage) -> Unit
+        val controller = ModelStartupController(scope, ui, saved, { name, _, _, onStage ->
             assertEquals("a.gguf", name)
+            progress = onStage
             attempts++
             load()
         }, { releases++; release() }, {}, { scope.testScheduler.currentTime })
         val status get() = ui.value.modelStartup
         fun start() = controller.start(ModelStartup.Loading("a.gguf"))
+    }
+
+    @Test fun stagesBelongOnlyToTheActiveLoadAndResumeStartsFresh() = runTest {
+        val f = Fixture(this)
+        val done = CompletableDeferred<Unit>()
+        f.load = { done.await() }
+        f.start(); runCurrent()
+        val previous = f.progress
+        previous(ModelLoadStage.LOADING_CACHE)
+        assertEquals(ModelLoadStage.LOADING_CACHE, (f.status as ModelStartup.Loading).stage)
+        f.controller.onBackgrounded(); runCurrent()
+        f.controller.onForegrounded(); runCurrent()
+        previous(ModelLoadStage.SAVING_CACHE)
+        assertEquals(ModelLoadStage.INITIALIZING, (f.status as ModelStartup.Loading).stage)
+        f.progress(ModelLoadStage.CREATING_CACHE)
+        assertEquals(ModelLoadStage.CREATING_CACHE, (f.status as ModelStartup.Loading).stage)
+        assertFalse(f.ui.value.modelStartedBefore)
+        done.complete(Unit); runCurrent()
+        f.progress(ModelLoadStage.SAVING_CACHE)
+        assertEquals(ModelStartup.Ready, f.status)
+        assertTrue(f.ui.value.modelStartedBefore)
+    }
+
+    @Test fun leaveHintReleasesOnceBeforeStopAndReturnKeepsManualStart() = runTest {
+        val f = Fixture(this)
+        repeat(5) {
+            f.start(); runCurrent()
+            assertEquals(ModelStartup.Ready, f.status)
+            f.controller.onAppLeaving(); runCurrent()
+            assertEquals(ModelStartup.Idle, f.status)
+            assertEquals(it + 1, f.releases)
+            f.controller.onBackgrounded(); runCurrent()
+            f.controller.onForegrounded(); runCurrent()
+            assertEquals(it + 1, f.releases)
+            assertEquals(it + 1, f.attempts)
+            assertEquals(ModelStartup.Idle, f.status)
+        }
+    }
+
+    @Test fun leaveHintDuringLoadResumesOnceEvenWithoutStop() = runTest {
+        val f = Fixture(this)
+        val cleanup = CompletableDeferred<Unit>()
+        f.release = { cleanup.await() }
+        f.load = { if (f.attempts == 1) awaitCancellation() }
+        f.start(); runCurrent()
+        f.controller.onAppLeaving(); runCurrent()
+        f.controller.onForegrounded(); runCurrent()
+        assertEquals(1, f.releases)
+        assertEquals(1, f.attempts)
+        cleanup.complete(Unit); runCurrent()
+        assertEquals(2, f.attempts)
+        assertEquals(ModelStartup.Ready, f.status)
+    }
+
+    @Test fun leaveHintDoesNotInterruptActiveWorkOrStartWaitingForIt() = runTest {
+        val f = Fixture(this)
+        val ready = f.ui.value.copy(modelStartup = ModelStartup.Ready)
+        for (state in listOf(
+            ready.copy(isProcessing = true),
+            ready.copy(isStopping = true),
+            ready.copy(isVoiceMode = true),
+            ready.copy(voiceDraft = VoiceDraftState(isRecording = true)),
+            ready.copy(modelState = ModelState.Importing(0.5f)),
+            ready.copy(modelStartup = ModelStartup.Loading("a.gguf", forBenchmark = true)),
+            ready.copy(modelStartup = ModelStartup.Loading("a.gguf"), isVoiceMode = true),
+        )) {
+            f.ui.value = state
+            f.controller.onAppLeaving(); runCurrent()
+            assertFalse(f.controller.backgrounded)
+            assertEquals(state, f.ui.value)
+            f.ui.value = ready
+            runCurrent()
+            assertEquals(0, f.releases)
+        }
     }
 
     @Test fun readyInBackgroundReturnsToManualStartAndWaitsForCleanup() = runTest {
@@ -105,6 +183,7 @@ class ModelStartupControllerTest {
         f.start(); advanceUntilIdle()
         assertEquals(11, f.attempts)
         assertEquals(ModelStartup.Failed("Ошибка чтения GGUF"), f.status)
+        assertFalse(f.ui.value.modelStartedBefore)
     }
 
     @Test fun cancellingTheWaitAlsoForgetsRestoration() = runTest {
@@ -125,7 +204,10 @@ class ModelStartupControllerTest {
         f.load = { if (f.attempts == 1) throw ModelWorkerStartDeclined() }
         f.start(); runCurrent()
         advanceTimeBy(500)
+        f.controller.onAppLeaving(); runCurrent()
+        assertEquals(1, f.releases)
         f.controller.onBackgrounded(); runCurrent()
+        assertEquals(1, f.releases)
         advanceTimeBy(300)
         f.controller.onForegrounded(); runCurrent()
         assertEquals(1, f.attempts)

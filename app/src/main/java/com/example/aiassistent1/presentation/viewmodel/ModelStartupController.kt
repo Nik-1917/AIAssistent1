@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.lifecycle.SavedStateHandle
 import com.example.aiassistent1.domain.interfaces.ModelWorkerStartDeclined
 import com.example.aiassistent1.domain.model.InferenceBackend
+import com.example.aiassistent1.domain.model.ModelLoadStage
 import com.example.aiassistent1.domain.model.ModelState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -23,7 +24,7 @@ internal class ModelStartupController(
     private val scope: CoroutineScope,
     private val state: MutableStateFlow<ChatUiState>,
     private val savedState: SavedStateHandle,
-    private val load: suspend (String, Boolean, InferenceBackend?) -> Unit,
+    private val load: suspend (String, Boolean, InferenceBackend?, (ModelLoadStage) -> Unit) -> Unit,
     private val release: suspend () -> Unit,
     private val onFinished: () -> Unit,
     private val elapsedMillis: () -> Long = SystemClock::elapsedRealtime,
@@ -68,7 +69,14 @@ internal class ModelStartupController(
                             val retrying = request.copy(waitingForWorker = true, retryAtElapsedMillis = null)
                             state.update { it.copy(modelStartup = retrying) }
                         }
-                        load(request.fileName, request.forBenchmark, only)
+                        load(request.fileName, request.forBenchmark, only) { stage ->
+                            state.update { ui ->
+                                val active = ui.modelStartup as? ModelStartup.Loading
+                                if (!isActive || active?.fileName != request.fileName || active.retryAtElapsedMillis != null ||
+                                    ui.selectedModel != request.fileName || active.stage == stage) ui
+                                else ui.copy(modelStartup = active.copy(stage = stage))
+                            }
+                        }
                         currentCoroutineContext().ensureActive()
                         publish(ModelStartup.Ready)
                         return@launch
@@ -100,16 +108,25 @@ internal class ModelStartupController(
         }
     }
 
+    // A hint can precede a brief interruption. Leave busy sessions to the normal ON_STOP path.
+    fun onAppLeaving() {
+        val current = state.value
+        if (current.modelStartup != ModelStartup.Ready && current.modelStartup !is ModelStartup.Loading) return
+        if (current.isVoiceMode || current.voiceDraft.isRecording || !canRelease(current)) return
+        onBackgrounded()
+    }
+
+    private fun canRelease(current: ChatUiState): Boolean {
+        val loading = current.modelStartup as? ModelStartup.Loading
+        return !current.isProcessing && !current.isStopping && current.modelState !is ModelState.Importing &&
+            (loading?.let { !it.forBenchmark } ?: !current.isVoiceMode)
+    }
+
     fun onBackgrounded() {
         if (backgrounded) return
         backgrounded = true
         waitForIdle = scope.launch {
-            // Generation, microphone sessions and explicit performance trials own their foreground work.
-            val current = state.first {
-                val loading = it.modelStartup as? ModelStartup.Loading
-                return@first !it.isProcessing && !it.isStopping && it.modelState !is ModelState.Importing &&
-                    (loading?.let { request -> !request.forBenchmark } ?: !it.isVoiceMode)
-            }
+            val current = state.first(::canRelease)
             if (!backgrounded) return@launch
             val previousStart = startJob
             interrupted = current.modelStartup as? ModelStartup.Loading
@@ -136,7 +153,7 @@ internal class ModelStartupController(
         waitForIdle?.cancel()
         val request = interrupted ?: return
         interrupted = null
-        launchStart(request.copy(waitingForWorker = false), null)
+        launchStart(request.copy(waitingForWorker = false, stage = ModelLoadStage.INITIALIZING), null)
     }
 
     fun cancelWait() {
@@ -158,7 +175,8 @@ internal class ModelStartupController(
     private fun publish(startup: ModelStartup) {
         if (startup is ModelStartup.Loading && !startup.forBenchmark) savedState[PENDING_MODEL] = startup.fileName
         else savedState.remove<String>(PENDING_MODEL)
-        state.update { it.copy(modelStartup = startup) }
+        state.update { it.copy(modelStartup = startup, modelStartedBefore = it.modelStartedBefore ||
+            (startup == ModelStartup.Ready && it.selectedModel == (it.modelStartup as? ModelStartup.Loading)?.fileName)) }
     }
 
     suspend fun awaitRelease() { releaseJob?.join() }

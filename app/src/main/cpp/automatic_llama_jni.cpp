@@ -15,6 +15,7 @@
 #include <sys/stat.h>
 #include <android/log.h>
 #include "gpu/driver_info.h"
+#include "gpu/startup_progress.h"
 #include "third_party/llama_api/llama.h"
 
 static std::atomic<int> actual_gpu_layers{0};
@@ -213,12 +214,13 @@ static void fail(JNIEnv * env, const char * message) {
     }
 }
 
-static void prepare(const std::string & path, bool vocab_only, int gpu, GpuPlugin * plugin) {
+static void prepare(const std::string & path, bool vocab_only, int gpu, GpuPlugin * plugin, StartupProgress progress = {}) {
     struct stat file{};
     if (stat(path.c_str(), &file) != 0) throw std::runtime_error("Model file is unavailable");
     const auto stamp = path + ":" + std::to_string(file.st_ino) + ":" + std::to_string(file.st_size)
         + ":" + std::to_string(file.st_mtime) + ":" + std::to_string(file.st_mtim.tv_nsec);
     if (model && model_stamp == stamp && (vocab_only || (!vocabulary_only && loaded_gpu_layers == gpu && loaded_plugin == plugin))) return;
+    progress(StartupStage::model);
     reset();
     auto params = api().llama_model_default_params();
     params.vocab_only = vocab_only;
@@ -298,13 +300,17 @@ static bool decode(const std::vector<llama_token> & tokens, int start_position) 
     return true;
 }
 
-static void verify_gpu_model(bool force = false) {
+static void verify_gpu_model(bool force, StartupProgress progress) {
     if (!loaded_plugin) return;
+    progress(StartupStage::verifying);
     if (actual_gpu_layers.load() == 0) throw std::runtime_error("No model layers were offloaded to GPU");
     const auto key = model_stamp + "|" + loaded_plugin->wire_name + "|" + loaded_plugin->identity + "|" + std::to_string(loaded_gpu_layers);
     if (!force && verified_gpu_models.count(key)) return;
     auto tokens = tokenize("Hello");
     if (tokens.empty() || !decode(tokens, 0)) throw std::runtime_error("GPU prefill verification failed");
+    // The first decode can lazily import or initialize the Vulkan cache.
+    // Resume the verification label while testing one-token generation.
+    progress(StartupStage::verifying);
     using SamplerPtr = std::unique_ptr<llama_sampler, decltype(&llama_sampler_free)>;
     SamplerPtr probe(api().llama_sampler_init_greedy(), api().llama_sampler_free);
     if (!probe) throw std::runtime_error("GPU probe sampler allocation failed");
@@ -426,13 +432,56 @@ Java_com_example_aiassistent1_data_engine_AutomaticLlamaBridge_count(JNIEnv * en
     catch (const std::exception & e) { fail(env, e.what()); return -1; }
 }
 
+// Pipeline compilation may run on a GGML thread with no JNIEnv. The cache plugins
+// release this non-owning callback under their locks before load() returns.
+class LoadObserver {
+    JNIEnv * owner;
+    JavaVM * vm = nullptr;
+    jobject receiver = nullptr;
+    jmethodID method = nullptr;
+    std::mutex guard;
+    StartupStage last{};
+
+    void report(StartupStage stage) noexcept {
+        std::lock_guard<std::mutex> lock(guard);
+        if (last == stage || cancelled.load()) return;
+        JNIEnv * env = nullptr;
+        const int status = vm->GetEnv(reinterpret_cast<void **>(&env), JNI_VERSION_1_6);
+        if (status == JNI_EDETACHED) {
+            if (vm->AttachCurrentThread(&env, nullptr) != JNI_OK) return;
+        } else if (status != JNI_OK) return;
+        last = stage;
+        env->CallVoidMethod(receiver, method, static_cast<jint>(stage));
+        // A disconnected UI must not turn a valid load into a GPU failure.
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        if (status == JNI_EDETACHED) vm->DetachCurrentThread();
+    }
+public:
+    LoadObserver(JNIEnv * env, jobject callback) : owner(env) {
+        if (!callback || env->GetJavaVM(&vm) != JNI_OK) return;
+        auto type = env->GetObjectClass(callback);
+        if (!type) return;
+        method = env->GetMethodID(type, "onLoadStage", "(I)V");
+        env->DeleteLocalRef(type);
+        if (method) receiver = env->NewGlobalRef(callback);
+    }
+    ~LoadObserver() { if (receiver) owner->DeleteGlobalRef(receiver); }
+    StartupProgress progress() {
+        if (!receiver) return {};
+        return {this, [](void * user, StartupStage stage) noexcept {
+            static_cast<LoadObserver *>(user)->report(stage);
+        }};
+    }
+};
+
 // Optional OpenCL extension. Keep cache I/O and OpenCL symbols out of the CPU/Vulkan bridge.
 struct OpenClLoadCache {
-    using Begin = void (*)(const char *, const char *, const char *, bool (*)());
+    using Begin = void (*)(const char *, const char *, const char *, bool (*)(), StartupProgress);
     unsigned (*state)() = nullptr;
     void (*finish)(bool, bool) = nullptr;
 
-    void open(GpuPlugin & plugin, const std::string & dir, const std::string & path, const std::string & revision) {
+    void open(GpuPlugin & plugin, const std::string & dir, const std::string & path, const std::string & revision,
+              StartupProgress progress) {
         plugin.inspect();
         if (!plugin.handle || !plugin.error.empty()) return;
         auto begin = reinterpret_cast<Begin>(dlsym(plugin.handle, "assistant_opencl_cache_begin"));
@@ -440,7 +489,7 @@ struct OpenClLoadCache {
         auto end = reinterpret_cast<decltype(finish)>(dlsym(plugin.handle, "assistant_opencl_cache_end"));
         if (begin && state && end) {
             finish = end;
-            begin(dir.c_str(), path.c_str(), revision.c_str(), [] { return cancelled.load(); });
+            begin(dir.c_str(), path.c_str(), revision.c_str(), [] { return cancelled.load(); }, progress);
         }
     }
     unsigned flags() const { return finish ? state() : 0; }
@@ -462,14 +511,15 @@ struct VulkanCacheOperation {
         finish = reinterpret_cast<decltype(finish)>(dlsym(plugin.handle, "assistant_vulkan_cache_checkpoint"));
     }
     void configure(GpuPlugin & plugin, const std::string & dir, const std::string & revision,
-                   const std::string & attempt, bool enabled) {
+                   const std::string & attempt, bool enabled, StartupProgress progress) {
         plugin.inspect();
         if (!plugin.handle || !plugin.error.empty()) return;
-        using Begin = void (*)(const char *, const char *, const char *, bool, bool (*)());
+        using Begin = void (*)(const char *, const char *, const char *, bool, bool (*)(), StartupProgress);
         auto begin = reinterpret_cast<Begin>(dlsym(plugin.handle, "assistant_vulkan_cache_begin"));
         if (!begin) return;
         bind(plugin);
-        begin(dir.c_str(), revision.c_str(), attempt.c_str(), enabled, [] { return cancelled.load(); });
+        if (!finish) return;
+        begin(dir.c_str(), revision.c_str(), attempt.c_str(), enabled, [] { return cancelled.load(); }, progress);
     }
     void start() {
         if (!loaded_plugin || loaded_plugin != &gpu_plugin(1)) return;
@@ -505,7 +555,7 @@ Java_com_example_aiassistent1_data_engine_AutomaticLlamaBridge_vulkanCacheStats(
 extern "C" JNIEXPORT jint JNICALL
 Java_com_example_aiassistent1_data_engine_AutomaticLlamaBridge_load(JNIEnv * env, jobject, jbyteArray path, jint size,
         jint batch, jint threads, jint gpu, jint backend, jbyteArray cache_directory, jbyteArray cache_revision,
-        jbyteArray cache_attempt, jboolean cache_enabled) {
+        jbyteArray cache_attempt, jboolean cache_enabled, jobject callback) {
     std::lock_guard<std::mutex> lock(operation_mutex);
     try {
         const auto started = InferenceClock::now();
@@ -513,20 +563,24 @@ Java_com_example_aiassistent1_data_engine_AutomaticLlamaBridge_load(JNIEnv * env
         if ((gpu == 0) != (backend == 0)) throw std::invalid_argument("GPU layer count and backend disagree");
         const auto file = bytes(env, path);
         auto plugin = gpu ? &gpu_plugin(backend) : nullptr;
+        LoadObserver observer(env, callback);
+        if (env->ExceptionCheck()) return 0;
+        const auto progress = observer.progress();
         OpenClLoadCache cache;
         VulkanCacheOperation vulkan_cache;
         if (backend == 2 && cache_directory && cache_revision)
-            cache.open(*plugin, bytes(env, cache_directory), file, bytes(env, cache_revision));
+            cache.open(*plugin, bytes(env, cache_directory), file, bytes(env, cache_revision), progress);
         if (backend == 1) {
             vulkan_cache.configure(*plugin, cache_directory ? bytes(env, cache_directory) : "",
-                cache_revision ? bytes(env, cache_revision) : "", cache_attempt ? bytes(env, cache_attempt) : "", cache_enabled);
+                cache_revision ? bytes(env, cache_revision) : "", cache_attempt ? bytes(env, cache_attempt) : "", cache_enabled, progress);
         } else VulkanCacheOperation::shutdown();
         int64_t weights_ns = 0, context_ns = 0, verification_ns = 0;
         auto initialize = [&](bool retry) {
             auto phase = InferenceClock::now();
-            prepare(file, false, gpu, plugin);
+            prepare(file, false, gpu, plugin, progress);
             weights_ns = elapsed_nanos(phase);
             free_sampler(); history.clear(); needs_replay = false;
+            progress(StartupStage::context);
             phase = InferenceClock::now();
             if (!allocate_context(size, batch, threads)) {
                 if (gpu != 0) throw std::runtime_error(native_failure("GPU context allocation failed"));
@@ -534,7 +588,7 @@ Java_com_example_aiassistent1_data_engine_AutomaticLlamaBridge_load(JNIEnv * env
             }
             context_ns = elapsed_nanos(phase);
             phase = InferenceClock::now();
-            verify_gpu_model(retry || cache.flags() != 0 || vulkan_cache.flags() != 0);
+            verify_gpu_model(retry || cache.flags() != 0 || vulkan_cache.flags() != 0, progress);
             verification_ns = elapsed_nanos(phase);
             return true;
         };

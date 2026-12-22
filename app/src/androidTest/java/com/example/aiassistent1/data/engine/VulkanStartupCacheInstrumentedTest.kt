@@ -7,6 +7,7 @@ import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.aiassistent1.BuildConfig
+import com.example.aiassistent1.domain.model.ModelLoadStage
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.RandomAccessFile
@@ -55,14 +56,26 @@ class VulkanStartupCacheInstrumentedTest {
             if (stage == "revision") "|simulated-update" else ""
         bridge.begin()
         try {
+            val stages = mutableListOf<ModelLoadStage>()
             val start = SystemClock.elapsedRealtime()
             assertEquals(512, bridge.load(model.path.toByteArray(), 512, 64, 4, expectedLayers, 1,
-                if (stage == "disabled") null else dir.path.toByteArray(), revision.toByteArray()))
+                if (stage == "disabled") null else dir.path.toByteArray(), revision.toByteArray(),
+                progress = { code -> modelLoadStage(code)?.let(stages::add) }))
             val loadWallMs = SystemClock.elapsedRealtime() - start
             val backend = bridge.backendInfo()
             assertEquals("VULKAN", backend[0])
             assertEquals(expectedLayers, backend[2].toInt())
             val atLoad = bridge.vulkanCacheStats()
+            val loadStages = stages.toList()
+            val noCache = listOf(ModelLoadStage.LOADING_MODEL, ModelLoadStage.PREPARING_CONTEXT, ModelLoadStage.VERIFYING)
+            assertEquals(noCache, stages.filter { it in noCache }.distinct())
+            assertTrue(stages.zipWithNext().all { (a, b) -> a != b })
+            if (stage == "disabled" || stage == "unavailable") assertEquals(noCache, stages)
+            if (atLoad[0] > 0) assertTrue(ModelLoadStage.LOADING_CACHE in stages)
+            if (atLoad[1] > 0) assertTrue(stages.indexOf(ModelLoadStage.LOADING_CACHE) in
+                0 until stages.indexOf(ModelLoadStage.CREATING_CACHE))
+            if (atLoad[6] > 0 && atLoad[0] == 0L) assertTrue(ModelLoadStage.CREATING_CACHE in stages)
+            assertEquals(atLoad[6] > 0, ModelLoadStage.SAVING_CACHE in stages)
             val answers = JSONArray()
             val generations = JSONArray()
             for (prefix in listOf("", "Example text. ".repeat(36))) {
@@ -82,6 +95,7 @@ class VulkanStartupCacheInstrumentedTest {
                 control.writeText(answers.toString())
             } else assertEquals("Greedy output changed", control.readText(), answers.toString())
             val final = bridge.vulkanCacheStats()
+            assertEquals("Generation must not retain the startup listener", loadStages, stages)
             when (stage) {
                 "warm" -> assertTrue("No validated snapshot was imported", final[0] > 0)
                 "create", "revision", "damage" -> {
@@ -93,6 +107,7 @@ class VulkanStartupCacheInstrumentedTest {
             }
             assertFalse(dir.list().orEmpty().any { it.startsWith("pending-") || it.startsWith("inflight-") })
             val report = JSONObject().put("stage", stage).put("pid", Process.myPid()).put("backend", backend[0])
+                .put("loadStages", JSONArray(stages.map { it.name }))
                 .put("device", backend[1]).put("layers", expectedLayers).put("loadWallMs", loadWallMs)
                 .put("nativeMs", backend[4].toLong()).put("loadPipelineMs", atLoad[3] / 1e6)
                 .put("totalPipelineMs", final[3] / 1e6).put("pipelineCalls", final[2]).put("importMs", final[4] / 1e6)

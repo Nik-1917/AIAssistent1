@@ -23,6 +23,7 @@ import com.example.aiassistent1.domain.model.GenerationStopReason
 import com.example.aiassistent1.domain.model.GpuDevice
 import com.example.aiassistent1.domain.model.InferenceBackend
 import com.example.aiassistent1.domain.model.InferenceExecution
+import com.example.aiassistent1.domain.model.ModelLoadStage
 import com.llamatik.library.platform.GenStream
 import java.io.File
 import java.security.MessageDigest
@@ -134,14 +135,16 @@ internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
 
     override fun countTokens(prompt: String): Int = withInput(prompt) { execute("count", it).getInt("count") }
 
-    override fun load(path: String): Boolean {
+    override fun load(path: String): Boolean = loadWithProgress(path, null)
+
+    override fun loadWithProgress(path: String, onStage: ((ModelLoadStage) -> Unit)?): Boolean {
         this.path = path
         loaded = false
         lastGeneration = null
         mutableExecution.value = InferenceExecution(requestedMode = params.computeMode,
             modelName = File(path).name, checkingGpu = params.gpuLayers != 0,
             fallbackReason = mutableExecution.value.fallbackReason)
-        val reply = executeInference("load", arguments().apply { putString("path", path) })
+        val reply = executeInference("load", arguments().apply { putString("path", path) }, onStage = onStage)
         loaded = reply.getBoolean("loaded")
         if (loaded && (mutableExecution.value.backend != params.inferenceBackend ||
                 (params.gpuLayers != 0 && mutableExecution.value.offloadedLayers == 0))) {
@@ -176,22 +179,24 @@ internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
         stream.onComplete()
     }
 
-    private fun executeInference(operation: String, args: Bundle, stream: GenStream? = null): Bundle {
+    private fun executeInference(operation: String, args: Bundle, stream: GenStream? = null,
+        onStage: ((ModelLoadStage) -> Unit)? = null): Bundle {
         try {
             val reply = if (operation == "load" && params.inferenceBackend == InferenceBackend.VULKAN) {
                 VulkanCacheRecovery(File(context.cacheDir, "llama-vulkan")).load(
                     cancelled = { cancelledAt != 0L || releasingForBackground },
                     restartWorker = {
                         android.util.Log.w("AssistantVulkanCache", "Retrying Vulkan startup in a fresh worker without disk cache")
+                        onStage?.invoke(ModelLoadStage.INITIALIZING)
                         discardGpuWorker()
                     },
                 ) { attempt, enabled ->
                     execute(operation, Bundle(args).apply {
                         putString("vulkanCacheAttempt", attempt)
                         putBoolean("disableVulkanCache", !enabled)
-                    }, stream)
+                    }, stream, onStage)
                 }
-            } else execute(operation, args, stream)
+            } else execute(operation, args, stream, onStage)
             return reply.also(::publish)
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -322,7 +327,8 @@ internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
 
     fun awaitRelease() = awaitCleanup()
 
-    private fun execute(operation: String, arguments: Bundle = Bundle(), stream: GenStream? = null): Bundle {
+    private fun execute(operation: String, arguments: Bundle = Bundle(), stream: GenStream? = null,
+        onStage: ((ModelLoadStage) -> Unit)? = null): Bundle {
         check(Looper.myLooper() != Looper.getMainLooper()) { "Native inference must run off the main thread" }
         check(!closed) { "Движок закрыт" }
         awaitCleanup()
@@ -340,11 +346,15 @@ internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
                 else gpuOperation && now - heartbeat.get() > TimeUnit.MINUTES.toNanos(5)
             if (expired) try { remote.abort(sessionOwner) } catch (_: RemoteException) { }
         }, 1, 1, TimeUnit.SECONDS)
-        val callback = stream?.let {
+        val callback = if (stream == null && onStage == null) null else {
             object : ILlamaStream.Stub() {
                 override fun onDelta(text: String) {
                     heartbeat.set(System.nanoTime())
-                    it.onDelta(text)
+                    stream?.onDelta(text)
+                }
+                override fun onLoadStage(code: Int) {
+                    if (onStage != null && cancelledAt == 0L && !releasingForBackground && owner == sessionOwner)
+                        modelLoadStage(code)?.let(onStage)
                 }
             }
         }
