@@ -52,7 +52,7 @@ static std::string native_failure(const char * message) {
     F(llama_model_free) F(llama_model_get_vocab) F(llama_context_default_params) \
     F(llama_init_from_model) F(llama_free) F(llama_n_ctx) F(llama_n_batch) \
     F(llama_get_memory) F(llama_memory_clear) F(llama_tokenize) F(llama_token_to_piece) \
-    F(llama_vocab_is_eog) F(llama_batch_init) F(llama_batch_free) F(llama_decode) \
+    F(llama_vocab_is_eog) F(llama_batch_init) F(llama_batch_free) F(llama_decode) F(llama_synchronize) \
     F(llama_sampler_chain_default_params) F(llama_sampler_chain_init) F(llama_sampler_chain_add) \
     F(llama_sampler_init_penalties) F(llama_sampler_init_top_k) F(llama_sampler_init_top_p) \
     F(llama_sampler_init_temp) F(llama_sampler_init_dist) F(llama_sampler_sample) F(llama_sampler_free) \
@@ -172,8 +172,8 @@ static std::string pending_output;
 static constexpr int SAFETY = 16;
 using InferenceClock = std::chrono::steady_clock;
 static int64_t initialization_millis = 0;
-static int64_t prefill_nanos = 0, decode_nanos = 0, first_token_nanos = -1;
-static int64_t decode_steps = 0, prefill_tokens = 0;
+static int64_t prefill_nanos = 0, prefill_tokens = 0;
+static int64_t first_token_nanos = -1, last_token_nanos = -1;
 static InferenceClock::time_point generation_started;
 static std::set<std::string> verified_gpu_models;
 static int64_t elapsed_nanos(InferenceClock::time_point start) {
@@ -636,8 +636,8 @@ Java_com_example_aiassistent1_data_engine_AutomaticLlamaBridge_generate(
         const int capacity = static_cast<int>(api().llama_n_ctx(context));
         if (!continuation) {
             generation_started = InferenceClock::now();
-            prefill_nanos = decode_nanos = decode_steps = prefill_tokens = 0;
-            first_token_nanos = -1;
+            prefill_nanos = prefill_tokens = 0;
+            first_token_nanos = last_token_nanos = -1;
             history = tokenize(bytes(env, prompt));
             pending_output.clear();
             pending_token = LLAMA_TOKEN_NULL;
@@ -659,9 +659,14 @@ Java_com_example_aiassistent1_data_engine_AutomaticLlamaBridge_generate(
             if (static_cast<int>(history.size()) + SAFETY >= capacity) throw std::runtime_error("Continuation exceeds context");
             api().llama_memory_clear(api().llama_get_memory(context), true);
             const auto started = InferenceClock::now();
-            if (!decode(history, 0) && !cancelled.load()) throw std::runtime_error("Prompt decode failed");
-            prefill_nanos += elapsed_nanos(started);
-            prefill_tokens += static_cast<int64_t>(history.size());
+            if (decode(history, 0)) {
+                // The last batch may still be running on the GPU. Sampling would wait for it anyway.
+                api().llama_synchronize(context);
+                prefill_nanos += elapsed_nanos(started);
+                prefill_tokens += static_cast<int64_t>(history.size());
+            } else if (!cancelled.load()) {
+                throw std::runtime_error("Prompt decode failed");
+            }
             needs_replay = false;
         }
         auto callback_class = env->GetObjectClass(callback);
@@ -688,23 +693,23 @@ Java_com_example_aiassistent1_data_engine_AutomaticLlamaBridge_generate(
                 length = api().llama_token_to_piece(vocab, token, piece.data(), static_cast<int>(piece.size()), 0, true);
             }
             if (length < 0) throw std::runtime_error("Token decoding failed");
-            const auto started = InferenceClock::now();
             if (!decode(std::vector<llama_token>{token}, static_cast<int>(history.size()))) {
                 if (cancelled.load()) { reason = 2; break; }
                 throw std::runtime_error("Generation decode failed");
             }
-            decode_nanos += elapsed_nanos(started);
-            ++decode_steps;
-            if (first_token_nanos < 0) first_token_nanos = elapsed_nanos(generation_started);
             history.push_back(token); ++generated_count;
             pending_output.append(piece.data(), length);
+            // Sample-to-sample waits on asynchronous backends occur outside llama_decode().
+            // Keep the same clock across context growth and count tokens even when UTF-8 spans pieces.
+            last_token_nanos = elapsed_nanos(generation_started);
+            if (first_token_nanos < 0) first_token_nanos = last_token_nanos;
             if (!emit(env, callback, delta, pending_output, false)) return nullptr;
         }
         if (cancelled.load()) reason = 2;
         if (reason != 1 && !emit(env, callback, delta, pending_output, true)) return nullptr;
         if (reason != 1) free_sampler();
         const jlong values[] = {reason, prompt_count, generated_count, capacity,
-            prefill_nanos, decode_nanos, first_token_nanos, decode_steps, prefill_tokens};
+            prefill_nanos, last_token_nanos - first_token_nanos, first_token_nanos, generated_count, prefill_tokens};
         auto result = env->NewLongArray(9);
         if (result) env->SetLongArrayRegion(result, 0, 9, values);
         if (result && !env->ExceptionCheck()) vulkan_cache.close(!cancelled.load());

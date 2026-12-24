@@ -42,6 +42,10 @@ import kotlinx.coroutines.sync.Mutex
 internal class GpuExecutionException(message: String, cause: Throwable? = null) : IllegalStateException(message, cause)
 private class NativeWorkerException(message: String, cause: Throwable) : IllegalStateException(message, cause)
 
+/** The first output token starts the clock. N tokens span N - 1 intervals. */
+internal fun decodeTokensPerSecond(generatedTokens: Long, firstToLastNanos: Long): Double? =
+    if (generatedTokens > 1 && firstToLastNanos > 0) (generatedTokens - 1) * 1e9 / firstToLastNanos else null
+
 /** Native calls run on the engine executor. Synchronous callbacks bound the output queue. */
 internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
     private val context = context.applicationContext
@@ -247,7 +251,7 @@ internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
         val generation = reply.getLongArray("generation")
         val offloaded = info[2].toIntOrNull() ?: 0
         val prefillNanos = timing?.getOrNull(0) ?: 0L
-        val decodeNanos = timing?.getOrNull(1) ?: 0L
+        val firstToLastNanos = timing?.getOrNull(1) ?: 0L
         val inputTokens = timing?.getOrNull(4) ?: generation?.getOrNull(1) ?: 0L
         val outputTokens = timing?.getOrNull(3) ?: 0L
         mutableExecution.value = mutableExecution.value.copy(
@@ -258,7 +262,7 @@ internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
             initializationMillis = info[4].toLongOrNull(),
             timeToFirstTokenMillis = timing?.getOrNull(2)?.takeIf { it >= 0 }?.div(1_000_000),
             prefillTokensPerSecond = if (prefillNanos > 0) inputTokens * 1e9 / prefillNanos else null,
-            decodeTokensPerSecond = if (decodeNanos > 0) outputTokens * 1e9 / decodeNanos else null,
+            decodeTokensPerSecond = decodeTokensPerSecond(outputTokens, firstToLastNanos),
             generatedTokens = generation?.getOrNull(2)?.toInt() ?: 0, checkingGpu = false,
         )
     }
