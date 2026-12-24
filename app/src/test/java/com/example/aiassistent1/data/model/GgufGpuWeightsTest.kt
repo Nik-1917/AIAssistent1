@@ -16,12 +16,13 @@ class GgufGpuWeightsTest {
         val metadata = fixture.bytes()
         ByteBuffer.wrap(metadata).order(ByteOrder.LITTLE_ENDIAN).putLong(8, 3)
         fun tensor(name: String, offset: Long) = fixture.string(name) + fixture.int(1) +
-            fixture.long(8) + fixture.int(0) + fixture.long(offset)
+            fixture.long(if (offset == 0L) 32 else 8) + fixture.int(if (offset == 0L) 8 else 0) + fixture.long(offset)
         val header = metadata + tensor("blk.0.weight", 0) + tensor("blk.1.weight", 64) + tensor("output.weight", 96)
         val padding = ByteArray((32 - header.size % 32) % 32)
         val file = folder.newFile().also { it.writeBytes(header + padding + ByteArray(128)) }
         val memory = requireNotNull(GgufMetadataReader.readMetadata(file)?.memory)
         assertEquals(listOf(64L, 32L), memory.gpuLayerBytes)
+        assertEquals(mapOf(8 to 1, 0 to 2), memory.tensorTypeCounts)
         assertEquals(32L, memory.gpuSharedBytes)
         assertEquals(32L, ModelMemoryCalculator.gpuWeights(memory, 1))
         assertEquals(64L, ModelMemoryCalculator.gpuWeights(memory, 2))

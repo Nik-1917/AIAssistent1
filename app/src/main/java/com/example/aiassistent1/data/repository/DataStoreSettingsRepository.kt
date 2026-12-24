@@ -12,6 +12,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.example.aiassistent1.domain.interfaces.SettingsRepository
 import com.example.aiassistent1.data.model.GgufMetadataReader
 import com.example.aiassistent1.data.model.ModelFingerprint
+import com.example.aiassistent1.data.model.ModelFileStamp
 import com.example.aiassistent1.data.local.ChatDatabase
 import com.example.aiassistent1.domain.model.PerformanceBenchmark
 import com.example.aiassistent1.domain.model.benchmarkMode
@@ -631,6 +632,7 @@ class DataStoreSettingsRepository(
             val hash = importedHash ?: cached?.takeIf { it.startsWith("$size:$modified:") }
                 ?.substringAfterLast(':') ?: ModelFingerprint().read(file)
             check(file.length() == size && file.lastModified() == modified) { "Файл модели изменился" }
+            ModelFingerprint.remember(ModelFileStamp(file.path, size, modified), hash)
             PerformanceBenchmark(name, size, modified, modelSha256 = hash)
         }
 

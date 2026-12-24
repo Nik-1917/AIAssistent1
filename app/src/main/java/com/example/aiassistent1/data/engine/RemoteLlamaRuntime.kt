@@ -15,6 +15,7 @@ import android.os.RemoteException
 import android.os.SharedMemory
 import android.system.OsConstants
 import com.example.aiassistent1.BuildConfig
+import com.example.aiassistent1.data.model.ModelMemoryProfiles
 import com.example.aiassistent1.domain.interfaces.ModelWorkerStartDeclined
 import com.example.aiassistent1.domain.model.ComputeMode
 import com.example.aiassistent1.domain.model.GenerationParams
@@ -24,6 +25,9 @@ import com.example.aiassistent1.domain.model.GpuDevice
 import com.example.aiassistent1.domain.model.InferenceBackend
 import com.example.aiassistent1.domain.model.InferenceExecution
 import com.example.aiassistent1.domain.model.ModelLoadStage
+import com.example.aiassistent1.domain.model.ModelAllocationException
+import com.example.aiassistent1.domain.model.ModelAllocationFailure
+import com.example.aiassistent1.domain.model.ModelMemoryPeaks
 import com.llamatik.library.platform.GenStream
 import java.io.File
 import java.security.MessageDigest
@@ -54,6 +58,8 @@ internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
     @Suppress("DEPRECATION")
     private val appRevision = this.context.packageManager.getPackageInfo(this.context.packageName, 0).lastUpdateTime
     private val preferences = this.context.getSharedPreferences("llm_gpu_compatibility", Context.MODE_PRIVATE)
+    private val memoryProfiles = ModelMemoryProfiles(this.context)
+    private var pendingLoad: String? = null
     private val driverCompatibility = GpuDriverCompatibility(preferences,
         "${Build.FINGERPRINT}|${BuildConfig.GPU_RUNTIME_REVISION}|${Process.is64Bit()}|${this.context.applicationInfo.targetSdkVersion}")
     override val executionState = MutableStateFlow(InferenceExecution())
@@ -185,6 +191,9 @@ internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
 
     private fun executeInference(operation: String, args: Bundle, stream: GenStream? = null,
         onStage: ((ModelLoadStage) -> Unit)? = null): Bundle {
+        val key = memoryProfiles.key(File(path), params.inferenceBackend, args.getInt("gpuLayers"),
+            args.getInt("context"), args.getInt("batch"), args.getInt("threads"))
+        if (operation == "load" || operation == "resize") pendingLoad = null
         try {
             val reply = if (operation == "load" && params.inferenceBackend == InferenceBackend.VULKAN) {
                 VulkanCacheRecovery(File(context.cacheDir, "llama-vulkan")).load(
@@ -201,12 +210,16 @@ internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
                     }, stream, onStage)
                 }
             } else execute(operation, args, stream, onStage)
-            return reply.also(::publish)
+            publish(reply)
+            if (key != null) recordMemory(key, operation, reply)
+            return reply
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (declined: ModelWorkerStartDeclined) {
             throw declined
         } catch (failure: IllegalStateException) {
+            if (key != null) revokeMemoryProfile(key)
+            if (failure is ModelAllocationException) throw failure
             if (params.gpuLayers == 0) throw failure
             val reason = failure.message ?: "Ошибка GPU"
             // A lost process or allocation failure alone does not establish model incompatibility.
@@ -219,6 +232,35 @@ internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
             discardGpuWorker()
             throw GpuExecutionException(reason, failure)
         }
+    }
+
+    private fun revokeMemoryProfile(key: String) {
+        pendingLoad = null
+        memoryProfiles.read(key)?.let { memoryProfiles.save(key, it.interrupted()) }
+    }
+
+    private fun recordMemory(key: String, operation: String, reply: Bundle) {
+        val backend = reply.getStringArray("backend")
+        val loading = operation == "load" || operation == "resize"
+        val pss = reply.getLong("peakPssBytes")
+        if (backend?.getOrNull(5) != "1" || backend[0] != params.inferenceBackend.name ||
+            backend[2].toIntOrNull() != params.gpuLayers || (loading && !reply.getBoolean("loaded")) || pss <= 0) {
+            revokeMemoryProfile(key)
+            return
+        }
+        val result = reply.getLongArray("generation")
+        val completed = result != null && result.size == 4 && result[2] > 0 &&
+            (result[0] == GenerationStopReason.EOS.ordinal.toLong() ||
+                result[0] == GenerationStopReason.OUTPUT_LIMIT.ordinal.toLong())
+        // A long conversation in an already resident model counts as just one load.
+        if (operation == "load") pendingLoad = key
+        val countLoad = completed && pendingLoad == key
+        if (countLoad) pendingLoad = null
+        val previous = memoryProfiles.read(key) ?: ModelMemoryPeaks()
+        memoryProfiles.save(key, previous.observed(loading, pss, reply.getLong("peakGraphicsBytes"),
+            reply.getLong("availableDropBytes"),
+            if (completed) (result[1] + result[2]).coerceIn(0, Int.MAX_VALUE.toLong()).toInt() else 0,
+            countLoad))
     }
 
     /** A failed driver can leave backend globals half initialized; model_free is insufficient. */
@@ -367,6 +409,9 @@ internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
             workerPid = reply.getInt("pid")
             residentPrivateBytes.set(reply.getLong("privateDirtyBytes"))
             if (cancelledAt != 0L) throw CancellationException("Генерация остановлена")
+            if (reply.getBoolean("memoryPressure")) {
+                throw ModelAllocationException(ModelAllocationFailure.LOW_MEMORY, arguments.getInt("context"))
+            }
             reply.getString("error")?.let { throw IllegalStateException(it) }
             return reply
         } catch (failure: RemoteException) {

@@ -1,0 +1,791 @@
+{
+  "model": "calendar-assistant-v12.67-Qwen3-0.6B-Q8_0.gguf",
+  "fileBytes": 639442784,
+  "sha256": "88be4f9bf9aef9eef7c4eb785c388997affcd5f65388161869a70addb1eaf0be",
+  "ggmlTypeCounts": {
+    "0": 113,
+    "8": 197
+  },
+  "batch": 64,
+  "threads": 4,
+  "outputLimit": 32,
+  "runs": [
+    {
+      "id": "old-veux-CPU-512",
+      "phone": "Redmi Note 11E Pro",
+      "android": 13,
+      "backend": "CPU",
+      "context": 512,
+      "totalMiB": 7432.14,
+      "androidThresholdMiB": 1080.0,
+      "reserveMiB": 1742.43,
+      "samples": 96,
+      "medianSampleSpanMs": 207.0,
+      "lowMemorySamples": 0,
+      "beforePssMiB": 48.06,
+      "workerVmHwmMiB": 859.23,
+      "cycles": [
+        {
+          "gpuLayers": 0,
+          "initialAvailableMiB": 3998.38,
+          "estimatedCostMiB": 958.91,
+          "loadMs": 580,
+          "loadThroughReadyPssMiB": 746.54,
+          "readyPssMiB": 746.54,
+          "shortTokens": [
+            25,
+            32
+          ],
+          "shortPrefillPssMiB": 749.77,
+          "shortDecodePssMiB": 751.52,
+          "fullTokens": [
+            464,
+            32
+          ],
+          "fullPrefillPssMiB": 753.05,
+          "fullDecodePssMiB": 751.84,
+          "workerPeakPssMiB": 753.05,
+          "graphicsPeakMiB": 0.0,
+          "combinedPeakPssMiB": 1233.91,
+          "minAvailableMiB": 3935.98,
+          "idlePssMiB": 50.22
+        },
+        {
+          "gpuLayers": 0,
+          "initialAvailableMiB": 4036.76,
+          "estimatedCostMiB": 958.91,
+          "loadMs": 559,
+          "loadThroughReadyPssMiB": 746.92,
+          "readyPssMiB": 746.92,
+          "shortTokens": [
+            25,
+            32
+          ],
+          "shortPrefillPssMiB": 749.28,
+          "shortDecodePssMiB": 751.12,
+          "workerPeakPssMiB": 751.12,
+          "graphicsPeakMiB": 0.0,
+          "combinedPeakPssMiB": 1229.98,
+          "minAvailableMiB": 3937.66,
+          "idlePssMiB": 50.75
+        }
+      ]
+    },
+    {
+      "id": "old-fire-CPU-512",
+      "phone": "Redmi 12",
+      "android": 15,
+      "backend": "CPU",
+      "context": 512,
+      "totalMiB": 7685.37,
+      "androidThresholdMiB": 216.0,
+      "reserveMiB": 1793.07,
+      "samples": 144,
+      "medianSampleSpanMs": 262.0,
+      "lowMemorySamples": 0,
+      "beforePssMiB": 25.01,
+      "workerVmHwmMiB": 835.09,
+      "cycles": [
+        {
+          "gpuLayers": 0,
+          "initialAvailableMiB": 3124.49,
+          "estimatedCostMiB": 958.91,
+          "loadMs": 1212,
+          "loadThroughReadyPssMiB": 737.06,
+          "readyPssMiB": 737.06,
+          "shortTokens": [
+            25,
+            32
+          ],
+          "shortPrefillPssMiB": 733.25,
+          "shortDecodePssMiB": 735.11,
+          "fullTokens": [
+            464,
+            32
+          ],
+          "fullPrefillPssMiB": 736.53,
+          "fullDecodePssMiB": 736.6,
+          "workerPeakPssMiB": 737.06,
+          "graphicsPeakMiB": 0.0,
+          "combinedPeakPssMiB": 1195.25,
+          "minAvailableMiB": 3014.08,
+          "idlePssMiB": 34.74
+        },
+        {
+          "gpuLayers": 0,
+          "initialAvailableMiB": 3125.29,
+          "estimatedCostMiB": 958.91,
+          "loadMs": 1283,
+          "loadThroughReadyPssMiB": 738.97,
+          "readyPssMiB": 738.97,
+          "shortTokens": [
+            25,
+            32
+          ],
+          "shortPrefillPssMiB": 741.32,
+          "shortDecodePssMiB": 743.16,
+          "workerPeakPssMiB": 743.16,
+          "graphicsPeakMiB": 0.0,
+          "combinedPeakPssMiB": 1171.51,
+          "minAvailableMiB": 3026.98,
+          "idlePssMiB": 34.73
+        }
+      ]
+    },
+    {
+      "id": "old-veux-OPENCL-512",
+      "phone": "Redmi Note 11E Pro",
+      "android": 13,
+      "backend": "OPENCL",
+      "context": 512,
+      "totalMiB": 7432.14,
+      "androidThresholdMiB": 1080.0,
+      "reserveMiB": 1742.43,
+      "samples": 674,
+      "medianSampleSpanMs": 127.0,
+      "lowMemorySamples": 0,
+      "beforePssMiB": 48.53,
+      "workerVmHwmMiB": 1522.12,
+      "cycles": [
+        {
+          "gpuLayers": 29,
+          "initialAvailableMiB": 3925.28,
+          "estimatedCostMiB": 1563.06,
+          "loadMs": 59703,
+          "loadThroughReadyPssMiB": 1568.45,
+          "readyPssMiB": 1006.51,
+          "shortTokens": [
+            25,
+            32
+          ],
+          "shortPrefillPssMiB": 1004.38,
+          "shortDecodePssMiB": 1004.83,
+          "fullTokens": [
+            464,
+            32
+          ],
+          "fullPrefillPssMiB": 1004.97,
+          "fullDecodePssMiB": 1005.16,
+          "workerPeakPssMiB": 1568.45,
+          "graphicsPeakMiB": 807.95,
+          "combinedPeakPssMiB": 2050.26,
+          "minAvailableMiB": 3241.12,
+          "idlePssMiB": 145.58
+        },
+        {
+          "gpuLayers": 29,
+          "initialAvailableMiB": 3614.7,
+          "estimatedCostMiB": 1563.06,
+          "loadMs": 2646,
+          "loadThroughReadyPssMiB": 1401.96,
+          "readyPssMiB": 1007.05,
+          "shortTokens": [
+            25,
+            32
+          ],
+          "shortPrefillPssMiB": 1004.76,
+          "shortDecodePssMiB": 1004.88,
+          "workerPeakPssMiB": 1401.96,
+          "graphicsPeakMiB": 717.0,
+          "combinedPeakPssMiB": 1884.46,
+          "minAvailableMiB": 3555.04,
+          "idlePssMiB": 145.63
+        }
+      ]
+    },
+    {
+      "id": "old-fire-VULKAN-512",
+      "phone": "Redmi 12",
+      "android": 15,
+      "backend": "VULKAN",
+      "context": 512,
+      "totalMiB": 7685.37,
+      "androidThresholdMiB": 216.0,
+      "reserveMiB": 1793.07,
+      "samples": 1024,
+      "medianSampleSpanMs": 200.0,
+      "lowMemorySamples": 0,
+      "beforePssMiB": 46.28,
+      "workerVmHwmMiB": 1611.44,
+      "cycles": [
+        {
+          "gpuLayers": 29,
+          "initialAvailableMiB": 3441.86,
+          "estimatedCostMiB": 1563.06,
+          "loadMs": 9569,
+          "loadThroughReadyPssMiB": 1473.49,
+          "readyPssMiB": 1096.61,
+          "shortTokens": [
+            25,
+            32
+          ],
+          "shortPrefillPssMiB": 1110.41,
+          "shortDecodePssMiB": 1110.52,
+          "fullTokens": [
+            464,
+            32
+          ],
+          "fullPrefillPssMiB": 1123.62,
+          "fullDecodePssMiB": 1121.4,
+          "workerPeakPssMiB": 1473.49,
+          "graphicsPeakMiB": 848.84,
+          "combinedPeakPssMiB": 1915.95,
+          "minAvailableMiB": 2574.59,
+          "idlePssMiB": 236.21
+        }
+      ],
+      "blockedReload": {
+        "initialAvailableMiB": 2831.63,
+        "estimatedCostMiB": 1563.06,
+        "gpuLayers": 29
+      }
+    },
+    {
+      "id": "new-veux-CPU-512",
+      "phone": "Redmi Note 11E Pro",
+      "android": 13,
+      "backend": "CPU",
+      "context": 512,
+      "totalMiB": 7432.14,
+      "androidThresholdMiB": 1080.0,
+      "reserveMiB": 1742.43,
+      "samples": 120,
+      "medianSampleSpanMs": 208.5,
+      "lowMemorySamples": 0,
+      "beforePssMiB": 52.78,
+      "workerVmHwmMiB": 865.28,
+      "cycles": [
+        {
+          "gpuLayers": 0,
+          "initialAvailableMiB": 4155.55,
+          "estimatedCostMiB": 958.91,
+          "loadMs": 627,
+          "loadThroughReadyPssMiB": 754.67,
+          "readyPssMiB": 754.67,
+          "shortTokens": [
+            25,
+            32
+          ],
+          "shortPrefillPssMiB": 757.94,
+          "shortDecodePssMiB": 760.31,
+          "fullTokens": [
+            464,
+            32
+          ],
+          "fullPrefillPssMiB": 761.77,
+          "fullDecodePssMiB": 751.01,
+          "workerPeakPssMiB": 761.77,
+          "graphicsPeakMiB": 0.0,
+          "combinedPeakPssMiB": 1291.39,
+          "minAvailableMiB": 3930.38,
+          "idlePssMiB": 50.11,
+          "profile": {
+            "loadPssMiB": 754.55,
+            "inferencePssMiB": 761.77,
+            "graphicsMiB": 0.0,
+            "availableDropMiB": 129.54,
+            "loads": 1,
+            "tokens": 496
+          }
+        },
+        {
+          "gpuLayers": 0,
+          "initialAvailableMiB": 4062.46,
+          "estimatedCostMiB": 958.91,
+          "loadMs": 598,
+          "loadThroughReadyPssMiB": 746.87,
+          "readyPssMiB": 746.87,
+          "shortTokens": [
+            25,
+            32
+          ],
+          "shortPrefillPssMiB": 749.17,
+          "shortDecodePssMiB": 750.99,
+          "workerPeakPssMiB": 750.99,
+          "graphicsPeakMiB": 0.0,
+          "combinedPeakPssMiB": 1242.56,
+          "minAvailableMiB": 3989.4,
+          "idlePssMiB": 50.3,
+          "profile": {
+            "loadPssMiB": 754.55,
+            "inferencePssMiB": 761.77,
+            "graphicsMiB": 0.0,
+            "availableDropMiB": 129.54,
+            "loads": 2,
+            "tokens": 496
+          }
+        },
+        {
+          "gpuLayers": 0,
+          "initialAvailableMiB": 4083.79,
+          "estimatedCostMiB": 958.91,
+          "loadMs": 579,
+          "loadThroughReadyPssMiB": 746.77,
+          "readyPssMiB": 746.77,
+          "shortTokens": [
+            25,
+            32
+          ],
+          "shortPrefillPssMiB": 749.07,
+          "shortDecodePssMiB": 750.92,
+          "workerPeakPssMiB": 750.92,
+          "graphicsPeakMiB": 0.0,
+          "combinedPeakPssMiB": 1243.88,
+          "minAvailableMiB": 3986.46,
+          "idlePssMiB": 50.38,
+          "profile": {
+            "loadPssMiB": 754.55,
+            "inferencePssMiB": 761.77,
+            "graphicsMiB": 0.0,
+            "availableDropMiB": 129.54,
+            "loads": 3,
+            "tokens": 496
+          }
+        }
+      ]
+    },
+    {
+      "id": "new-veux-OPENCL-512",
+      "phone": "Redmi Note 11E Pro",
+      "android": 13,
+      "backend": "OPENCL",
+      "context": 512,
+      "totalMiB": 7432.14,
+      "androidThresholdMiB": 1080.0,
+      "reserveMiB": 1742.43,
+      "samples": 318,
+      "medianSampleSpanMs": 133.0,
+      "lowMemorySamples": 0,
+      "beforePssMiB": 47.59,
+      "workerVmHwmMiB": 1488.26,
+      "cycles": [
+        {
+          "gpuLayers": 29,
+          "initialAvailableMiB": 4124.56,
+          "estimatedCostMiB": 1563.06,
+          "loadMs": 4687,
+          "loadThroughReadyPssMiB": 1374.61,
+          "readyPssMiB": 991.31,
+          "shortTokens": [
+            25,
+            32
+          ],
+          "shortPrefillPssMiB": 988.42,
+          "shortDecodePssMiB": 988.45,
+          "fullTokens": [
+            464,
+            32
+          ],
+          "fullPrefillPssMiB": 987.34,
+          "fullDecodePssMiB": 987.0,
+          "workerPeakPssMiB": 1374.61,
+          "graphicsPeakMiB": 714.0,
+          "combinedPeakPssMiB": 1857.96,
+          "minAvailableMiB": 3526.02,
+          "idlePssMiB": 127.26,
+          "profile": {
+            "loadPssMiB": 1374.11,
+            "inferencePssMiB": 988.45,
+            "graphicsMiB": 714.0,
+            "availableDropMiB": 677.47,
+            "loads": 1,
+            "tokens": 496
+          }
+        },
+        {
+          "gpuLayers": 29,
+          "initialAvailableMiB": 3957.53,
+          "estimatedCostMiB": 1563.06,
+          "loadMs": 2640,
+          "loadThroughReadyPssMiB": 1384.0,
+          "readyPssMiB": 993.05,
+          "shortTokens": [
+            25,
+            32
+          ],
+          "shortPrefillPssMiB": 993.06,
+          "shortDecodePssMiB": 993.07,
+          "workerPeakPssMiB": 1384.0,
+          "graphicsPeakMiB": 714.0,
+          "combinedPeakPssMiB": 1870.07,
+          "minAvailableMiB": 3902.09,
+          "idlePssMiB": 127.25,
+          "profile": {
+            "loadPssMiB": 1383.86,
+            "inferencePssMiB": 993.07,
+            "graphicsMiB": 714.0,
+            "availableDropMiB": 677.47,
+            "loads": 2,
+            "tokens": 496
+          }
+        }
+      ]
+    },
+    {
+      "id": "new-fire-VULKAN-512",
+      "phone": "Redmi 12",
+      "android": 15,
+      "backend": "VULKAN",
+      "context": 512,
+      "totalMiB": 7685.37,
+      "androidThresholdMiB": 216.0,
+      "reserveMiB": 1793.07,
+      "samples": 860,
+      "medianSampleSpanMs": 209.0,
+      "lowMemorySamples": 0,
+      "beforePssMiB": 43.66,
+      "workerVmHwmMiB": 1611.82,
+      "cycles": [
+        {
+          "gpuLayers": 28,
+          "initialAvailableMiB": 3347.23,
+          "estimatedCostMiB": 1547.12,
+          "loadMs": 6368,
+          "loadThroughReadyPssMiB": 1475.75,
+          "readyPssMiB": 1107.38,
+          "shortTokens": [
+            25,
+            32
+          ],
+          "shortPrefillPssMiB": 1121.99,
+          "shortDecodePssMiB": 1122.24,
+          "fullTokens": [
+            464,
+            32
+          ],
+          "fullPrefillPssMiB": 1178.18,
+          "fullDecodePssMiB": 1161.04,
+          "workerPeakPssMiB": 1475.75,
+          "graphicsPeakMiB": 854.92,
+          "combinedPeakPssMiB": 1948.15,
+          "minAvailableMiB": 2497.22,
+          "idlePssMiB": 234.87,
+          "profile": {
+            "loadPssMiB": 1475.75,
+            "inferencePssMiB": 1178.18,
+            "graphicsMiB": 854.92,
+            "availableDropMiB": 724.77,
+            "loads": 1,
+            "tokens": 496
+          }
+        }
+      ],
+      "blockedReload": {
+        "initialAvailableMiB": 2804.65,
+        "estimatedCostMiB": 1116.57,
+        "gpuLayers": 1
+      }
+    },
+    {
+      "id": "warm-fire-VULKAN-512",
+      "phone": "Redmi 12",
+      "android": 15,
+      "backend": "VULKAN",
+      "context": 512,
+      "totalMiB": 7685.37,
+      "androidThresholdMiB": 216.0,
+      "reserveMiB": 1793.07,
+      "samples": 227,
+      "medianSampleSpanMs": 213,
+      "lowMemorySamples": 0,
+      "beforePssMiB": 45.96,
+      "workerVmHwmMiB": 1627.29,
+      "cycles": [
+        {
+          "gpuLayers": 29,
+          "initialAvailableMiB": 3480.66,
+          "estimatedCostMiB": 1563.06,
+          "loadMs": 6103,
+          "loadThroughReadyPssMiB": 1491.69,
+          "readyPssMiB": 1104.97,
+          "shortTokens": [
+            25,
+            32
+          ],
+          "shortPrefillPssMiB": 1118.77,
+          "shortDecodePssMiB": 1119.01,
+          "workerPeakPssMiB": 1491.69,
+          "graphicsPeakMiB": 848.84,
+          "combinedPeakPssMiB": 1987.59,
+          "minAvailableMiB": 2641.3,
+          "idlePssMiB": 234.67,
+          "profile": {
+            "loadPssMiB": 1491.69,
+            "inferencePssMiB": 1119.35,
+            "graphicsMiB": 848.84,
+            "availableDropMiB": 787.82,
+            "loads": 1,
+            "tokens": 57
+          }
+        },
+        {
+          "gpuLayers": 2,
+          "initialAvailableMiB": 2935.75,
+          "estimatedCostMiB": 1132.51,
+          "loadMs": 3125,
+          "loadThroughReadyPssMiB": 1103.26,
+          "readyPssMiB": 1103.06,
+          "shortTokens": [
+            25,
+            32
+          ],
+          "shortPrefillPssMiB": 1104.12,
+          "shortDecodePssMiB": 1104.85,
+          "workerPeakPssMiB": 1104.85,
+          "graphicsPeakMiB": 348.88,
+          "combinedPeakPssMiB": 1577.37,
+          "minAvailableMiB": 2817.82,
+          "idlePssMiB": 235.12,
+          "profile": {
+            "loadPssMiB": 1103.26,
+            "inferencePssMiB": 1105.19,
+            "graphicsMiB": 348.88,
+            "availableDropMiB": 108.18,
+            "loads": 1,
+            "tokens": 57
+          }
+        }
+      ]
+    },
+    {
+      "id": "new-veux-CPU-2048",
+      "phone": "Redmi Note 11E Pro",
+      "android": 13,
+      "backend": "CPU",
+      "context": 2048,
+      "totalMiB": 7432.14,
+      "androidThresholdMiB": 1080.0,
+      "reserveMiB": 1742.43,
+      "samples": 321,
+      "medianSampleSpanMs": 213,
+      "lowMemorySamples": 0,
+      "beforePssMiB": 44.29,
+      "workerVmHwmMiB": 1027.26,
+      "cycles": [
+        {
+          "gpuLayers": 0,
+          "initialAvailableMiB": 4169.66,
+          "estimatedCostMiB": 1300.91,
+          "loadMs": 817,
+          "loadThroughReadyPssMiB": 914.07,
+          "readyPssMiB": 914.07,
+          "shortTokens": [
+            25,
+            32
+          ],
+          "shortPrefillPssMiB": 917.4,
+          "shortDecodePssMiB": 919.38,
+          "fullTokens": [
+            2000,
+            32
+          ],
+          "fullPrefillPssMiB": 921.66,
+          "fullDecodePssMiB": 919.92,
+          "workerPeakPssMiB": 921.66,
+          "graphicsPeakMiB": 0.0,
+          "combinedPeakPssMiB": 1405.61,
+          "minAvailableMiB": 3957.16,
+          "idlePssMiB": 50.35,
+          "profile": {
+            "loadPssMiB": 914.18,
+            "inferencePssMiB": 921.66,
+            "graphicsMiB": 0.0,
+            "availableDropMiB": 180.21,
+            "loads": 1,
+            "tokens": 2032
+          }
+        }
+      ]
+    },
+    {
+      "id": "final-fire-CPU-512",
+      "phone": "Redmi 12",
+      "android": 15,
+      "backend": "CPU",
+      "context": 512,
+      "totalMiB": 7685.37,
+      "androidThresholdMiB": 216.0,
+      "reserveMiB": 1793.07,
+      "samples": 160,
+      "medianSampleSpanMs": 267.5,
+      "lowMemorySamples": 0,
+      "beforePssMiB": 45.79,
+      "workerVmHwmMiB": 893.2,
+      "cycles": [
+        {
+          "gpuLayers": 0,
+          "initialAvailableMiB": 3492.97,
+          "estimatedCostMiB": 958.91,
+          "loadMs": 1343,
+          "loadThroughReadyPssMiB": 755.33,
+          "readyPssMiB": 755.33,
+          "shortTokens": [
+            25,
+            32
+          ],
+          "shortPrefillPssMiB": 751.96,
+          "shortDecodePssMiB": 753.82,
+          "fullTokens": [
+            464,
+            32
+          ],
+          "fullPrefillPssMiB": 755.04,
+          "fullDecodePssMiB": 755.25,
+          "workerPeakPssMiB": 755.33,
+          "graphicsPeakMiB": 0.0,
+          "combinedPeakPssMiB": 1214.14,
+          "minAvailableMiB": 3388.26,
+          "idlePssMiB": 53.3,
+          "profile": {
+            "loadPssMiB": 755.33,
+            "inferencePssMiB": 755.33,
+            "graphicsMiB": 0.0,
+            "availableDropMiB": 102.45,
+            "loads": 1,
+            "tokens": 496
+          }
+        },
+        {
+          "gpuLayers": 0,
+          "initialAvailableMiB": 3489.41,
+          "estimatedCostMiB": 958.91,
+          "loadMs": 1345,
+          "loadThroughReadyPssMiB": 758.08,
+          "readyPssMiB": 758.08,
+          "shortTokens": [
+            25,
+            32
+          ],
+          "shortPrefillPssMiB": 760.33,
+          "shortDecodePssMiB": 762.17,
+          "workerPeakPssMiB": 762.17,
+          "graphicsPeakMiB": 0.0,
+          "combinedPeakPssMiB": 1222.7,
+          "minAvailableMiB": 3382.23,
+          "idlePssMiB": 53.16,
+          "profile": {
+            "loadPssMiB": 758.08,
+            "inferencePssMiB": 762.17,
+            "graphicsMiB": 0.0,
+            "availableDropMiB": 102.66,
+            "loads": 2,
+            "tokens": 496
+          }
+        },
+        {
+          "gpuLayers": 0,
+          "initialAvailableMiB": 3484.41,
+          "estimatedCostMiB": 958.91,
+          "loadMs": 1340,
+          "loadThroughReadyPssMiB": 758.14,
+          "readyPssMiB": 758.14,
+          "shortTokens": [
+            25,
+            32
+          ],
+          "shortPrefillPssMiB": 760.59,
+          "shortDecodePssMiB": 762.44,
+          "workerPeakPssMiB": 762.44,
+          "graphicsPeakMiB": 0.0,
+          "combinedPeakPssMiB": 1224.39,
+          "minAvailableMiB": 3381.62,
+          "idlePssMiB": 53.42,
+          "profile": {
+            "loadPssMiB": 758.14,
+            "inferencePssMiB": 762.44,
+            "graphicsMiB": 0.0,
+            "availableDropMiB": 102.66,
+            "loads": 3,
+            "tokens": 496
+          }
+        }
+      ]
+    }
+  ],
+  "apkSha256ByRunPrefix": {
+    "old": "3029e9aa70e5fb3dce66ff0d8fd5a19d9059479a2e39a7a05c2f55b29beacd82",
+    "new": "0b92b27d9272d0824b9dc7ff29183ddf7bd16fd6f045de81e0fde3a796204e55",
+    "warm": "0b92b27d9272d0824b9dc7ff29183ddf7bd16fd6f045de81e0fde3a796204e55",
+    "final": "88aa3dc2c5235d6d1427940eca1b50a59a026428d338392ca838cfb4cb621478"
+  },
+  "finalNote11EProCumulativeProfilesAfterOpenClThenCpu": [
+    {
+      "backend": "OPENCL",
+      "gpuLayers": 29,
+      "context": 2048,
+      "batch": 64,
+      "threads": 4,
+      "loadPssMiB": 1171.34,
+      "inferencePssMiB": 1171.38,
+      "graphicsMiB": 882.18,
+      "availableDropMiB": 108.79,
+      "completedLoads": 1,
+      "mostTokensUsed": 82
+    },
+    {
+      "backend": "CPU",
+      "gpuLayers": 0,
+      "context": 1024,
+      "batch": 64,
+      "threads": 4,
+      "loadPssMiB": 940.46,
+      "inferencePssMiB": 944.15,
+      "graphicsMiB": 50.53,
+      "availableDropMiB": 111.34,
+      "completedLoads": 1,
+      "mostTokensUsed": 315
+    },
+    {
+      "backend": "CPU",
+      "gpuLayers": 0,
+      "context": 2048,
+      "batch": 64,
+      "threads": 4,
+      "loadPssMiB": 1165.55,
+      "inferencePssMiB": 1168.8,
+      "graphicsMiB": 50.53,
+      "availableDropMiB": 207.2,
+      "completedLoads": 2,
+      "mostTokensUsed": 2032
+    },
+    {
+      "backend": "OPENCL",
+      "gpuLayers": 29,
+      "context": 1024,
+      "batch": 64,
+      "threads": 4,
+      "loadPssMiB": 1057.01,
+      "inferencePssMiB": 1060.08,
+      "graphicsMiB": 770.06,
+      "availableDropMiB": 191.38,
+      "completedLoads": 1,
+      "mostTokensUsed": 315
+    },
+    {
+      "backend": "OPENCL",
+      "gpuLayers": 29,
+      "context": 512,
+      "batch": 64,
+      "threads": 4,
+      "loadPssMiB": 1383.86,
+      "inferencePssMiB": 993.07,
+      "graphicsMiB": 714.0,
+      "availableDropMiB": 677.47,
+      "completedLoads": 2,
+      "mostTokensUsed": 496
+    },
+    {
+      "backend": "CPU",
+      "gpuLayers": 0,
+      "context": 512,
+      "batch": 64,
+      "threads": 4,
+      "loadPssMiB": 828.58,
+      "inferencePssMiB": 761.77,
+      "graphicsMiB": 50.53,
+      "availableDropMiB": 129.54,
+      "completedLoads": 3,
+      "mostTokensUsed": 496
+    }
+  ]
+}

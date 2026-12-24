@@ -25,9 +25,11 @@ interface ModelMemoryGuard {
 }
 
 /** Shared by settings and the engine. All sampling/file access is performed off the UI thread. */
-class DeviceModelMemoryGuard(
+class DeviceModelMemoryGuard private constructor(
+    private val profiles: ModelMemoryProfiles?,
     private val snapshot: () -> DeviceMemorySnapshot?,
 ) : ModelMemoryGuard {
+    constructor(snapshot: () -> DeviceMemorySnapshot?) : this(null, snapshot)
     private data class Loaded(val privateDirtyBefore: Long, val maximumPrivateBytes: Long)
     private val revision = MutableStateFlow(0L)
     override val changes = revision.asStateFlow()
@@ -42,7 +44,9 @@ class DeviceModelMemoryGuard(
             (memory.processPrivateDirtyBytes - allocation.privateDirtyBefore)
                 .coerceIn(0, allocation.maximumPrivateBytes)
         } else 0L
-        return ModelMemoryCalculator.calculate(metadata, params.memoryRuntimeSettings(), memory, credit)
+        val peaks = if (metadata?.tensorTypeCounts != null) profiles?.lookup(file, params) else null
+        return ModelMemoryCalculator.calculate(metadata, params.memoryRuntimeSettings(), memory, credit,
+            params.contextSize, peaks)
     }
 
     override fun beforeLoad(): DeviceMemorySnapshot? = snapshot()
@@ -69,14 +73,16 @@ class DeviceModelMemoryGuard(
     companion object {
         fun forAndroid(context: Context, inferencePrivateBytes: (() -> Long)? = null): DeviceModelMemoryGuard {
             val manager = context.applicationContext.getSystemService(ActivityManager::class.java)
-            return DeviceModelMemoryGuard {
+            return DeviceModelMemoryGuard(ModelMemoryProfiles(context)) {
                 try {
                     val info = ActivityManager.MemoryInfo()
-                    val process = Debug.MemoryInfo()
                     manager.getMemoryInfo(info)
-                    Debug.getMemoryInfo(process)
+                    val privateBytes = inferencePrivateBytes?.invoke() ?: Debug.MemoryInfo().let {
+                        Debug.getMemoryInfo(it)
+                        it.totalPrivateDirty.toLong() * 1024
+                    }
                     DeviceMemorySnapshot(info.totalMem, info.availMem, info.threshold, info.lowMemory,
-                        inferencePrivateBytes?.invoke() ?: (process.totalPrivateDirty.toLong() * 1024), Process.is64Bit())
+                        privateBytes, Process.is64Bit())
                 } catch (_: RuntimeException) {
                     null
                 }

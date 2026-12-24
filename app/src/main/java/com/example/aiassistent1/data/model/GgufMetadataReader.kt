@@ -160,24 +160,28 @@ object GgufMetadataReader {
             gpuSharedBytes = tensorBytes?.shared,
             largestLayerTensorBytes = tensorBytes?.largestLayerTensors,
             largestSharedTensorBytes = tensorBytes?.largestSharedTensor,
+            tensorTypeCounts = tensorBytes?.typeCounts,
         )
         Metadata(contexts["$arch.context_length"], memory)
     }
 
     private data class TensorBytes(val layers: List<Long>, val shared: Long,
-        val largestLayerTensors: List<Long>, val largestSharedTensor: Long)
+        val largestLayerTensors: List<Long>, val largestSharedTensor: Long, val typeCounts: Map<Int, Int>)
 
     /** Tensor descriptors/offsets only. Unknown layouts retain the conservative full-copy estimate. */
     private fun readTensorBytes(reader: MetadataInput, count: Long, blocks: Int?, alignment: Long,
         fileBytes: Long): TensorBytes? = try {
         require(count in 1..100_000 && blocks != null && blocks in 1..4096)
         val tensors = ArrayList<Pair<String, Long>>(count.toInt())
+        val typeCounts = mutableMapOf<Int, Int>()
         repeat(count.toInt()) {
             val name = reader.string(1024)
             val dimensions = reader.unsignedInt()
             require(dimensions in 1..4)
             repeat(dimensions.toInt()) { require(reader.unsignedLong() > 0) }
-            reader.unsignedInt() // GGML type; extents are bounded by the following data offset.
+            val type = Math.toIntExact(reader.unsignedInt())
+            require(typeCounts.size < 256 || type in typeCounts)
+            typeCounts[type] = (typeCounts[type] ?: 0) + 1
             val offset = reader.unsignedLong()
             require(offset % alignment == 0L)
             tensors += name to offset
@@ -204,7 +208,7 @@ object GgufMetadataReader {
             }
         }
         require(layers.all { it > 0 })
-        TensorBytes(layers, shared, largest, largestShared)
+        TensorBytes(layers, shared, largest, largestShared, typeCounts)
     } catch (_: IllegalArgumentException) {
         null
     } catch (_: IOException) {

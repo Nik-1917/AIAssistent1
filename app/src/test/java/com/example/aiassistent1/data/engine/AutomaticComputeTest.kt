@@ -27,6 +27,17 @@ import org.junit.rules.TemporaryFolder
 class AutomaticComputeTest {
     @get:Rule val folder = TemporaryFolder()
 
+    @Test fun systemPressureReleasesTheModelWithoutStartingAnotherBackend() = runBlocking {
+        fixture { engine, runtime, _ ->
+            runtime.beforeGenerate = { throw ModelAllocationException(ModelAllocationFailure.LOW_MEMORY, 512) }
+            val failure = runCatching { engine.generateEventsForTask(emptyList(), GenerationTask.CHAT).toList() }
+                .exceptionOrNull()
+            assertEquals(ModelAllocationFailure.LOW_MEMORY, (failure as ModelAllocationException).reason)
+            assertEquals(listOf(InferenceBackend.VULKAN), runtime.loadedBackends)
+            assertFalse(engine.isModelReady)
+        }
+    }
+
     @Test fun `discovery needs no model and filters devices independently`() = runBlocking {
         val runtime = Runtime().apply { unavailable = InferenceBackend.VULKAN }
         val provider = object : ModelProvider { override suspend fun getModelPath(): Result<String> = error("No GGUF selected") }
@@ -381,9 +392,21 @@ class AutomaticComputeTest {
         }
     }
 
+    @Test fun partialOffloadUsesTheSelectedBackendForEveryMemoryAssessment() = runBlocking {
+        fixture { engine, runtime, guard ->
+            guard.maximumGpuLayers = 2
+            runtime.unavailable = InferenceBackend.VULKAN
+            runtime.openClDevice = GpuDevice("Adreno", "test", null, 0L)
+            engine.generateEventsForTask(emptyList(), GenerationTask.CALENDAR).toList()
+            assertEquals(listOf(2), runtime.loadedLayers)
+            assertEquals(listOf(InferenceBackend.OPENCL), runtime.loadedBackends)
+            assertEquals(setOf(InferenceBackend.OPENCL), guard.gpuAssessments)
+        }
+    }
+
     @Test fun `GPU memory rejection can still load the full request on CPU`() = runBlocking {
         fixture { engine, runtime, guard ->
-            guard.rejectGpu = true
+            guard.maximumGpuLayers = 0
             val output = engine.generateEventsForTask(emptyList(), GenerationTask.SUMMARY).toList()
             assertEquals(listOf(0), runtime.loadedLayers)
             assertEquals("cpu complete", (output.last() as GenerationEvent.Delta).text)
@@ -414,10 +437,13 @@ class AutomaticComputeTest {
 
     private class Guard : ModelMemoryGuard {
         override val changes = MutableStateFlow(0L)
-        var rejectGpu = false
-        override fun assess(file: File, params: GenerationParams) =
-            if (rejectGpu && params.gpuLayers != 0) DeviceContextLimit(0, MemoryLimitStatus.INSUFFICIENT_MEMORY)
+        var maximumGpuLayers = Int.MAX_VALUE
+        val gpuAssessments = mutableSetOf<InferenceBackend>()
+        override fun assess(file: File, params: GenerationParams): DeviceContextLimit {
+            if (params.gpuLayers > 0) gpuAssessments += params.inferenceBackend
+            return if (params.gpuLayers > maximumGpuLayers) DeviceContextLimit(0, MemoryLimitStatus.INSUFFICIENT_MEMORY)
             else DeviceContextLimit(8192, MemoryLimitStatus.ESTIMATED)
+        }
         override fun beforeLoad(): DeviceMemorySnapshot? = null
         override fun loaded(file: File, params: GenerationParams, before: DeviceMemorySnapshot?) = Unit
         override fun unloaded() = Unit

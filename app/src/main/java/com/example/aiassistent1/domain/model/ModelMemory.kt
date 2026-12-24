@@ -27,6 +27,8 @@ data class ModelMemoryMetadata(
     val gpuSharedBytes: Long? = null,
     val largestLayerTensorBytes: List<Long>? = null,
     val largestSharedTensorBytes: Long? = null,
+    /** GGML type id to number of tensor descriptors, including mixed quantizations. */
+    val tensorTypeCounts: Map<Int, Int>? = null,
 )
 
 data class HybridMemoryMetadata(
@@ -71,6 +73,8 @@ data class DeviceContextLimit(
     /** Fresh inputs for the settings description; never persisted or used as a loading authority. */
     val modelFileBudget: ModelFileBudget? = null,
     val estimateProfile: MemoryEstimateProfile? = null,
+    val reserveReductionBytes: Long = 0,
+    val observedOverheadBytes: Long = 0,
 ) {
     val canLoad: Boolean get() = status == MemoryLimitStatus.ESTIMATED && maximumContext >= 2
 
@@ -114,6 +118,8 @@ object ModelMemoryCalculator {
         settings: MemoryRuntimeSettings,
         memory: DeviceMemorySnapshot?,
         loadedPrivateBytes: Long = 0,
+        measuredContext: Int = 0,
+        peaks: ModelMemoryPeaks? = null,
     ): DeviceContextLimit {
         if (memory == null || memory.totalBytes <= 0 || memory.availableBytes !in 0..memory.totalBytes ||
             memory.lowMemoryThresholdBytes !in 0..memory.totalBytes || memory.processPrivateDirtyBytes < 0) {
@@ -134,8 +140,30 @@ object ModelMemoryCalculator {
         // Only measured resident private-dirty allocations can be reclaimed by unloading our model.
         // File-backed clean mmap pages are already reclaimable in Android's available-memory figure.
         val credit = loadedPrivateBytes.coerceIn(0, memory.processPrivateDirtyBytes.coerceAtLeast(0))
-        val capacity = (memory.availableBytes + credit.coerceAtMost(memory.totalBytes - memory.availableBytes) - reserve)
+        val available = memory.availableBytes + credit.coerceAtMost(memory.totalBytes - memory.availableBytes)
+        val measuredCost = if (peaks != null && !settings.automaticBatch &&
+            measuredContext >= GenerationParams.MIN_CONTEXT_SIZE && measuredContext % GenerationParams.CONTEXT_STEP == 0)
+            cost(metadata, settings, measuredContext) else null
+        // A higher observed worker footprint can tighten admission on ANY backend. Do not charge
+        // unrelated changes in system availability or add Graphics to an already inclusive PSS.
+        val overhead = if (peaks != null && measuredCost != null) {
+            val peak = maxOf(peaks.loadPssBytes, peaks.inferencePssBytes).coerceIn(0, memory.totalBytes)
+            (peak - measuredCost.totalBytes).coerceAtLeast(0)
+        } else 0L
+        val capacity = ((available - reserve).coerceAtLeast(0) - overhead)
             .coerceAtLeast(0).let { if (memory.is64Bit) it else minOf(it, 768 * MIB) }
+        // An exact CPU allocation may qualify when the original budget narrowly misses it.
+        // Neither a different context nor the hypothetical file size in Settings gets this credit.
+        if (peaks != null && measuredCost != null && settings.gpuLayers == 0 && overhead == 0L &&
+            measuredCost.totalBytes > capacity && measuredCost.totalBytes <= available) {
+            val allowed = peaks.reserveReduction(measuredContext, measuredCost, memory, reserve)
+            val needed = reserve - (available - measuredCost.totalBytes)
+            if (needed in 1..allowed) {
+                return result(measuredContext, MemoryLimitStatus.ESTIMATED).copy(
+                    reserveBytes = reserve - needed, reserveReductionBytes = needed,
+                    modelFileBudget = ModelFileBudget(capacity, metadata), estimateProfile = measuredCost.profile)
+            }
+        }
         var lower = 0
         var upper = (if (minimumCost.profile == MemoryEstimateProfile.CONSERVATIVE_FALLBACK)
             FALLBACK_MAX_CONTEXT else Int.MAX_VALUE) / GenerationParams.CONTEXT_STEP
@@ -146,7 +174,8 @@ object ModelMemoryCalculator {
         }
         return result(lower * GenerationParams.CONTEXT_STEP,
             if (lower > 0) MemoryLimitStatus.ESTIMATED else MemoryLimitStatus.INSUFFICIENT_MEMORY)
-            .copy(modelFileBudget = ModelFileBudget(capacity, metadata), estimateProfile = minimumCost.profile)
+            .copy(modelFileBudget = ModelFileBudget(capacity, metadata), estimateProfile = minimumCost.profile,
+                observedOverheadBytes = overhead)
     }
 
     /** Inverts the same weight cost at a fixed context, keeping the selected model's dimensions. */

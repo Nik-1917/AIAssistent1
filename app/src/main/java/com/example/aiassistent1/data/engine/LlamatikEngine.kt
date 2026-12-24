@@ -194,7 +194,7 @@ class LlamatikEngine internal constructor(
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (failure: Exception) {
-                            if (closed || failure is ModelWorkerStartDeclined ||
+                            if (closed || failure is ModelWorkerStartDeclined || failure.isSystemMemoryPressure() ||
                                 selected.inferenceBackend == InferenceBackend.CPU) throw failure
                             request.ensureActive()
                             checkCancellation(cancellation)
@@ -350,7 +350,8 @@ class LlamatikEngine internal constructor(
         if (allocationReady() && loadedModel == ModelFileStamp(file) && current != null &&
             (settings.computeMode == ComputeMode.AUTO || current.gpuLayers == 0) &&
             current.effectiveCpuThreads(processorCount) == settings.effectiveCpuThreads(processorCount)) return
-        val assessment = memoryGuard?.assess(file, settings.copy(batchSizeAuto = false, batchSize = 64))
+        val assessment = memoryGuard?.assess(file, settings.copy(contextSize = GenerationParams.MIN_CONTEXT_SIZE,
+            batchSizeAuto = false, batchSize = AutomaticContextPolicy.MINIMUM_BATCH))
         // No input was tokenized, so its required context is deliberately unknown.
         checkAllocationAssessment(assessment, null)
     }
@@ -392,9 +393,9 @@ class LlamatikEngine internal constructor(
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (failure: Exception) {
-                    val retry = attempts.selected != InferenceBackend.CPU && (failure is GpuExecutionException ||
-                        failure is ModelAllocationException || (failure is PromptCapacityException &&
-                        failure.reason == ContextCapacityReason.MEMORY))
+                    val retry = !failure.isSystemMemoryPressure() && attempts.selected != InferenceBackend.CPU &&
+                        (failure is GpuExecutionException || failure is ModelAllocationException ||
+                            (failure is PromptCapacityException && failure.reason == ContextCapacityReason.MEMORY))
                     if (!retry) throw failure
                     currentCoroutineContext().ensureActive()
                     checkCancellation(cancellation)
@@ -512,7 +513,7 @@ class LlamatikEngine internal constructor(
                 throw cancelled
             } catch (failure: Exception) {
                 synchronized(lifecycleLock) {
-                    if (!closed && state.value is ModelState.Loading) {
+                    if (!closed && shouldReleaseAfterFailure(failure)) {
                         releaseModel()
                         mutableState.value = ModelState.Error(failure.toUserMessage())
                     }
@@ -595,6 +596,8 @@ class LlamatikEngine internal constructor(
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (failure: GpuExecutionException) {
+                        throw failure
+                    } catch (failure: ModelAllocationException) {
                         throw failure
                     } catch (error: IllegalStateException) {
                         nativeFailure = error
@@ -714,7 +717,7 @@ class LlamatikEngine internal constructor(
         } catch (error: Exception) {
             if (error !is PromptCapacityException) synchronized(lifecycleLock) {
                 // A failed native allocation cannot remain advertised as a ready context.
-                if (!closed && state.value is ModelState.Loading) {
+                if (!closed && shouldReleaseAfterFailure(error)) {
                     releaseModel()
                     mutableState.value = ModelState.Error(error.toUserMessage())
                 }
@@ -738,6 +741,12 @@ class LlamatikEngine internal constructor(
     }
 
     private fun allocationReady(): Boolean = runtime.allocationValid && state.value is ModelState.Ready
+
+    private fun Throwable.isSystemMemoryPressure() =
+        this is ModelAllocationException && reason == ModelAllocationFailure.LOW_MEMORY
+
+    private fun shouldReleaseAfterFailure(failure: Throwable) = state.value is ModelState.Loading ||
+        (state.value is ModelState.Ready && failure.isSystemMemoryPressure())
 
     private class ComputeAttempts(mode: ComputeMode,
         candidates: List<InferenceBackend>) {
@@ -849,7 +858,7 @@ class LlamatikEngine internal constructor(
         var selected = 0
         while (lower <= upper) {
             val layers = lower + (upper - lower) / 2
-            val candidate = requested.copy(gpuLayers = layers, contextSize = minimum,
+            val candidate = requested.copy(gpuLayers = layers, inferenceBackend = backend, contextSize = minimum,
                 batchSizeAuto = false, batchSize = batch)
             val assessment = memoryGuard?.assess(file, candidate)
             val fits = assessment?.canLoad != false && (assessment == null || assessment.maximumContext >= minimum) &&
@@ -869,7 +878,8 @@ class LlamatikEngine internal constructor(
         val preferred = AutomaticContextPolicy.preferredBatch(promptTokens, task)
         var best: GenerationParams? = null
         for (batch in listOf(512, 256, 128, 64).filter { it <= preferred }) {
-            val request = settings.copy(batchSizeAuto = false, batchSize = batch,
+            val request = settings.copy(contextSize = minOf(maxOf(desired, minimum), trained),
+                batchSizeAuto = false, batchSize = batch,
                 trainedContextLength = trained, contextResponseRatio = ContextResponseRatio.FOUR_TO_ONE)
             val assessment = memoryGuard?.assess(file, request)
             // A rejected/unknown estimate carries its own cause; never invent a 512-token capacity.

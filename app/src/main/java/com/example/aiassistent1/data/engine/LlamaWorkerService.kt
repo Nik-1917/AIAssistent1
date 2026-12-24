@@ -1,5 +1,6 @@
 package com.example.aiassistent1.data.engine
 
+import android.app.ActivityManager
 import android.app.Service
 import android.content.Intent
 import android.os.Bundle
@@ -42,15 +43,23 @@ class LlamaWorkerService : Service() {
                                 nativeService = this@LlamaWorkerService
                                 NativeLlamaRuntime.beginRequest()
                             }
-                            executeNative(operation, arguments, stream, reply)
+                            when (operation) {
+                                "load", "resize", "generate", "continue" ->
+                                    WorkerMemoryMonitor(getSystemService(ActivityManager::class.java)).measure(reply) {
+                                        executeNative(operation, arguments, stream, reply)
+                                    }
+                                else -> executeNative(operation, arguments, stream, reply)
+                            }
                         }
                     }
                 } catch (failure: Exception) {
                     reply.putString("error", failure.message ?: "Native inference failed")
                 }
-                val memory = Debug.MemoryInfo()
-                Debug.getMemoryInfo(memory)
-                reply.putLong("privateDirtyBytes", memory.totalPrivateDirty.toLong() * 1024)
+                if (!reply.containsKey("privateDirtyBytes")) {
+                    val memory = Debug.MemoryInfo()
+                    Debug.getMemoryInfo(memory)
+                    reply.putLong("privateDirtyBytes", memory.totalPrivateDirty.toLong() * 1024)
+                }
                 reply.putInt("pid", Process.myPid())
                 reply
             }
