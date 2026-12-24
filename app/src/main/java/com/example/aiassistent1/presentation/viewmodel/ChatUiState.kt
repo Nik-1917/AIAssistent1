@@ -110,7 +110,7 @@ data class ChatUiState(
     val shouldShowPerformanceBenchmark: Boolean get() =
         !showModelSettings && showPerformanceBenchmark && hasAvailableBenchmarkModel && when (modelStartup) {
             ModelStartup.Ready -> true
-            is ModelStartup.Loading -> modelStartup.forBenchmark && modelStartup.fileName == selectedModel
+            is ModelStartup.Loading -> (modelStartup.forBenchmark || savingBenchmark) && modelStartup.fileName == selectedModel
             else -> false
         }
 

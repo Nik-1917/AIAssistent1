@@ -17,7 +17,9 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import com.example.aiassistent1.di.AppModule
 import com.example.aiassistent1.domain.model.BenchmarkPhase
+import com.example.aiassistent1.domain.model.ComputeMode
 import com.example.aiassistent1.domain.model.InferenceBackend
+import com.example.aiassistent1.domain.model.MessageRole
 import com.example.aiassistent1.presentation.viewmodel.ChatViewModel
 import com.example.aiassistent1.presentation.viewmodel.ModelAvailability
 import com.example.aiassistent1.presentation.viewmodel.ModelStartup
@@ -94,10 +96,38 @@ class ModelBenchmarkSetupInstrumentedTest {
                 compose.waitUntil(60_000) { vm.uiState.value.canTestModel }
                 compose.onNodeWithText("Тест производительности").assertExists()
                 assertTrue(requireNotNull(vm.uiState.value.benchmarkReport).measurements.all { it.phase == BenchmarkPhase.WAITING })
+                compose.onNodeWithContentDescription("Тестировать CPU").performScrollTo().performClick()
+                compose.waitUntil(60_000) {
+                    val state = vm.uiState.value
+                    state.canTestModel && state.benchmarkReport?.measurements?.any {
+                        it.backend == InferenceBackend.CPU && it.phase.finished
+                    } == true
+                }
                 compose.onNodeWithContentDescription("Выбрать мощность CPU").performScrollTo().performClick()
+                val dialogRequest = vm.uiState.value.modelStartupDialogRequestId
                 compose.onNodeWithText("Готово").performClick()
-                compose.waitUntil(10_000) { !vm.uiState.value.showPerformanceBenchmark }
+                compose.waitUntil(60_000) { !vm.uiState.value.showPerformanceBenchmark }
+                assertEquals(ModelStartup.Ready, vm.uiState.value.modelStartup)
+                assertEquals(InferenceBackend.CPU, vm.inferenceExecution.value.backend)
+                assertEquals(ComputeMode.CPU, vm.inferenceExecution.value.requestedMode)
+                compose.onNodeWithText("ИИ не запущен").assertDoesNotExist()
+                val previousIds = vm.uiState.value.messages.map { it.id }.toSet()
+                instrumentation.runOnMainSync {
+                    vm.updateInputText("hello")
+                    vm.sendInputDraft()
+                }
+                compose.waitUntil(60_000) { !vm.uiState.value.isProcessing }
+                val sent = vm.uiState.value.messages.filterNot { it.id in previousIds }
+                assertTrue(sent.any { it.role == MessageRole.USER && it.content == "hello" })
+                assertTrue(vm.inferenceExecution.value.generatedTokens > 0)
+                assertEquals(ModelStartup.Ready, vm.uiState.value.modelStartup)
+                assertEquals(dialogRequest, vm.uiState.value.modelStartupDialogRequestId)
+                compose.onNodeWithText("ИИ не запущен").assertDoesNotExist()
                 assertEquals(InferenceBackend.CPU, runBlocking { settings.openPerformanceBenchmark()?.priority })
+
+                // The missing-file check below opens an empty conversation.
+                val chats = AppModule.provideChatRepository(app)
+                runBlocking { sent.forEach { chats.deleteMessage(it.id) } }
             }
             withApp { vm ->
                 compose.waitUntil(30_000) { vm.uiState.value.canOpenPerformanceBenchmark }

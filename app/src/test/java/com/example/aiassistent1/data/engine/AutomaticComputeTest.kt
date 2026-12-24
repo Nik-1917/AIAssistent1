@@ -140,6 +140,46 @@ class AutomaticComputeTest {
         }
     }
 
+    @Test fun `confirming the actual AUTO backend preserves the live allocation for CPU and both GPUs`() = runBlocking {
+        for (backend in InferenceBackend.entries) fixture { engine, runtime, _ ->
+            runtime.unavailable = InferenceBackend.VULKAN.takeIf { backend == InferenceBackend.OPENCL }
+            runtime.failLoad = backend == InferenceBackend.CPU
+            engine.ensureLoaded().getOrThrow()
+            assertEquals(backend, runtime.loadedBackends.last())
+            val loads = runtime.loadedBackends.toList()
+            val file = runtime.loadedFile
+            val report = PerformanceBenchmark(file.name, file.length(), file.lastModified(), priority = backend)
+            val settings = GenerationParams(computeMode = if (backend == InferenceBackend.CPU) ComputeMode.CPU else ComputeMode.AUTO,
+                preferredGpu = backend.takeUnless { it == InferenceBackend.CPU })
+            engine.updateParams(settings)
+            assertTrue(engine.reuseBenchmarkBackend(report))
+            assertEquals(settings.computeMode, runtime.params.computeMode)
+            assertEquals(settings.preferredGpu, runtime.params.preferredGpu)
+            assertNull(runtime.fallback)
+            engine.ensureLoaded().getOrThrow()
+            assertTrue(engine.isModelReady)
+            assertEquals(loads, runtime.loadedBackends)
+        }
+    }
+
+    @Test fun `confirmation only reuses the selected backend and matching live GGUF`() = runBlocking {
+        fixture { engine, runtime, _ ->
+            engine.ensureLoaded().getOrThrow()
+            val file = runtime.loadedFile
+            val report = PerformanceBenchmark(file.name, file.length(), file.lastModified(), priority = InferenceBackend.VULKAN)
+            assertFalse(engine.reuseBenchmarkBackend(report.copy(modelName = "other.gguf")))
+            assertFalse(engine.reuseBenchmarkBackend(report.copy(fileModified = report.fileModified + 1)))
+            assertFalse(engine.reuseBenchmarkBackend(report.copy(fileSize = report.fileSize + 1)))
+            assertFalse(engine.reuseBenchmarkBackend(report.copy(priority = InferenceBackend.OPENCL)))
+            assertEquals(listOf(InferenceBackend.VULKAN), runtime.loadedBackends)
+            engine.updateParams(GenerationParams(preferredGpu = InferenceBackend.OPENCL))
+            engine.ensureLoaded().getOrThrow()
+            assertEquals(listOf(InferenceBackend.VULKAN, InferenceBackend.OPENCL), runtime.loadedBackends)
+            engine.unload()
+            assertFalse(engine.reuseBenchmarkBackend(report.copy(priority = InferenceBackend.OPENCL)))
+        }
+    }
+
     @Test fun `choosing OpenCL changes resident AUTO order and keeps Vulkan and CPU fallbacks`() = runBlocking {
         fixture { engine, runtime, _ ->
             engine.generateEventsForTask(emptyList(), GenerationTask.CHAT).toList()
@@ -386,6 +426,7 @@ class AutomaticComputeTest {
 
     private class Runtime : LlamaRuntime {
         var params = GenerationParams()
+        lateinit var loadedFile: File
         val loadedLayers = mutableListOf<Int>()
         val loadedBackends = mutableListOf<InferenceBackend>()
         var unavailable: InferenceBackend? = null
@@ -420,6 +461,7 @@ class AutomaticComputeTest {
             return load(path)
         }
         override fun load(path: String): Boolean {
+            loadedFile = File(path)
             loadedLayers += params.gpuLayers
             loadedBackends += params.inferenceBackend
             if (params.gpuLayers > 0 && failLoad) throw GpuExecutionException("GPU allocation failed")

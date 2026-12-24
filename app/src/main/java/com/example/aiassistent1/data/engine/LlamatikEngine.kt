@@ -28,6 +28,7 @@ import com.example.aiassistent1.domain.model.GenerationEvent
 import com.example.aiassistent1.domain.model.InferenceExecution
 import com.example.aiassistent1.domain.model.InferenceBackend
 import com.example.aiassistent1.domain.model.PerformanceBenchmark
+import com.example.aiassistent1.domain.model.benchmarkMode
 import com.example.aiassistent1.domain.model.MessageRole
 import com.example.aiassistent1.domain.model.GpuDevice
 import com.example.aiassistent1.domain.model.ModelMemoryMetadata
@@ -116,6 +117,28 @@ class LlamatikEngine internal constructor(
 
     override suspend fun ensureLoaded() = ensureLoadedInternal(null)
     override suspend fun ensureLoaded(onStage: (ModelLoadStage) -> Unit) = ensureLoadedInternal(onStage)
+
+    override suspend fun reuseBenchmarkBackend(report: PerformanceBenchmark): Boolean = modelMutex.withLock {
+        val selected = report.priority ?: return@withLock false
+        if (closed) return@withLock false
+        withContext(engineDispatcher) {
+            synchronized(lifecycleLock) {
+                val file = loadedModel ?: return@synchronized false
+                val active = appliedParams ?: return@synchronized false
+                if (closed || !allocationReady() || File(file.path).name != report.modelName ||
+                    file.size != report.fileSize || file.modified != report.fileModified ||
+                    active.inferenceBackend != selected) return@synchronized false
+
+                // A change of priority alone must not invalidate the live weights or context.
+                val confirmed = active.copy(computeMode = selected.benchmarkMode(),
+                    preferredGpu = selected.takeUnless { it == InferenceBackend.CPU })
+                runtime.recordFallback(null)
+                applyRuntimeParams(confirmed)
+                loadedConfiguration = NativeConfiguration(confirmed, processorCount)
+                true
+            }
+        }
+    }
 
     private suspend fun ensureLoadedInternal(onStage: ((ModelLoadStage) -> Unit)?): Result<Unit> = modelMutex.withLock {
         if (closed) return Result.failure(IllegalStateException("Движок закрыт"))

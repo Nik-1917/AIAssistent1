@@ -32,6 +32,8 @@ interface LLMEngine : AutoCloseable {
 
     suspend fun ensureLoaded(): Result<Unit>
     suspend fun ensureLoaded(onStage: (ModelLoadStage) -> Unit): Result<Unit> = ensureLoaded()
+    /** Adopt the confirmed policy only if this exact model is already running on the chosen backend. */
+    suspend fun reuseBenchmarkBackend(report: PerformanceBenchmark): Boolean = false
     suspend fun availableBenchmarkBackends(): List<InferenceBackend> = emptyList()
     suspend fun benchmarkPerformance(previous: PerformanceBenchmark, onProgress: suspend (PerformanceBenchmark) -> Unit):
         PerformanceBenchmark = error("Движок не поддерживает тест производительности")

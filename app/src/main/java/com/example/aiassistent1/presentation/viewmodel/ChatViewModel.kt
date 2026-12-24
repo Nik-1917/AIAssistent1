@@ -702,16 +702,30 @@ class ChatViewModel(
         val report = state.benchmarkReport?.copy(priority = selected) ?: return
         mutableUiState.update { it.copy(savingBenchmark = true) }
         viewModelScope.launch {
-            try {
-                modelFilesMutex.withLock {
+            modelFilesMutex.withLock {
+                try {
                     modelParamsWrites.withLock { settingsRepository.confirmPerformanceBenchmark(report) }
-                    mutableUiState.update { it.copy(performanceBenchmark = report, benchmarkDraft = null,
-                        manualBenchmarkChoice = null, showPerformanceBenchmark = false, savingBenchmark = false) }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    mutableUiState.update { it.copy(savingBenchmark = false, error = "Не удалось сохранить выбранную мощность.") }
+                    return@launch
                 }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                mutableUiState.update { it.copy(savingBenchmark = false, error = "Не удалось сохранить выбранную мощность.") }
+
+                // The trial restored the old mode. Apply the first confirmed choice before accepting requests.
+                if (state.needsPerformanceBenchmark && !modelStartup.backgrounded && !llmEngine.reuseBenchmarkBackend(report)) {
+                    modelStartup.start(ModelStartup.Loading(report.modelName))
+                }
+            }
+            // Startup reads the saved settings under modelFilesMutex. Leave worker retries to its usual dialog.
+            uiState.first { current ->
+                val loading = current.modelStartup as? ModelStartup.Loading
+                loading == null || loading.waitingForWorker || loading.fileName != report.modelName
+            }
+            mutableUiState.update {
+                if (it.selectedModel != report.modelName) it.copy(savingBenchmark = false)
+                else it.copy(performanceBenchmark = report, benchmarkDraft = null, manualBenchmarkChoice = null,
+                    showPerformanceBenchmark = false, savingBenchmark = false)
             }
         }
     }

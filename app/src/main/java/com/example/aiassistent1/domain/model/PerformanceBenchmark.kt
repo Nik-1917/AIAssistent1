@@ -1,5 +1,7 @@
 package com.example.aiassistent1.domain.model
 
+internal fun InferenceBackend.benchmarkMode() = if (this == InferenceBackend.CPU) ComputeMode.CPU else ComputeMode.AUTO
+
 enum class BenchmarkPhase(val finished: Boolean = false) {
     WAITING, CHECKING, LOADING, GENERATING,
     ANSWERED(true), SKIPPED(true),

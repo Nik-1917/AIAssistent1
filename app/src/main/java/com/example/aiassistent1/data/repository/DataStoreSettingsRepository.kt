@@ -14,6 +14,7 @@ import com.example.aiassistent1.data.model.GgufMetadataReader
 import com.example.aiassistent1.data.model.ModelFingerprint
 import com.example.aiassistent1.data.local.ChatDatabase
 import com.example.aiassistent1.domain.model.PerformanceBenchmark
+import com.example.aiassistent1.domain.model.benchmarkMode
 import com.example.aiassistent1.data.model.ModelMemoryGuard
 import com.example.aiassistent1.domain.model.DeviceContextLimit
 import com.example.aiassistent1.domain.model.MemoryLimitStatus
@@ -705,8 +706,6 @@ class DataStoreSettingsRepository(
             if (old?.modelName.isNullOrBlank() || old?.modelName == report.modelName) preferences.remove(benchmarkKey)
         }
     }
-
-    private fun InferenceBackend.benchmarkMode() = if (this == InferenceBackend.CPU) ComputeMode.CPU else ComputeMode.AUTO
 
     override suspend fun setCalendarViewState(state: CalendarViewState) {
         dataStore.edit { preferences ->

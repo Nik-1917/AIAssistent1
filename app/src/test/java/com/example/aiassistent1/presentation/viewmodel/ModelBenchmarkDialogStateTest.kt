@@ -22,6 +22,15 @@ class ModelBenchmarkDialogStateTest {
         assertTrue(settings.copy(showModelSettings = false).shouldShowPerformanceBenchmark)
     }
 
+    @Test fun confirmingKeepsTheTestVisibleWhileTheChosenBackendStarts() {
+        val switching = ready.copy(savingBenchmark = true, modelStartup = ModelStartup.Loading(file))
+        assertTrue(switching.shouldShowPerformanceBenchmark)
+        assertFalse(switching.canTestModel)
+        assertFalse(switching.canOpenPerformanceBenchmark)
+        assertFalse(switching.copy(modelStartup = ModelStartup.Loading("other.gguf")).shouldShowPerformanceBenchmark)
+        assertFalse(switching.copy(modelStartup = ModelStartup.Failed("load failed")).shouldShowPerformanceBenchmark)
+    }
+
     @Test fun unavailableFilesAndReportsCannotOpenOrRunTests() {
         for (state in listOf(
             ready.copy(modelAvailability = ModelAvailability.Checking),
