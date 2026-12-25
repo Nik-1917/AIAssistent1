@@ -77,6 +77,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
+        // Android can send this hint when our microphone permission dialog opens.
+        if (chatViewModel.isMicrophonePermissionPending) return
         // MIUI can reclaim :llm between this callback and ON_STOP.
         if (!isChangingConfigurations && !isInMultiWindowMode) chatViewModel.onAppLeaving()
     }

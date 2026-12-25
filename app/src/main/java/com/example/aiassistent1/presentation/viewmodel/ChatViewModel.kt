@@ -190,6 +190,7 @@ class ChatViewModel(
     private var speechPlaybackConversation: ConversationVoiceSession.Ticket? = null
     private var isManualMessagePlayback = false
     private var awaitingInterruptedInput = false
+    internal var isMicrophonePermissionPending = false
     private var manualVoiceInput = false
     private var listenOnVoiceReply = false
     private val mutableAudioActivity = MutableStateFlow(com.example.aiassistent1.domain.model.AudioSessionState.Idle)
@@ -505,6 +506,8 @@ class ChatViewModel(
     }
 
     fun onAppForegrounded() {
+        // A recreated screen may no longer have the original permission callback.
+        isMicrophonePermissionPending = false
         refreshModelStatus()
         modelStartup.onForegrounded()
         if (uiState.value.benchmarkReport?.compatibilityChecked == false) checkBenchmarkCompatibility()

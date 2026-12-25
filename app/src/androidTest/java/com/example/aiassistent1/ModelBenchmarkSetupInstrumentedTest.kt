@@ -1,5 +1,8 @@
 package com.example.aiassistent1
 
+import android.Manifest
+import android.accessibilityservice.AccessibilityService
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.assertCountEquals
@@ -65,6 +68,28 @@ class ModelBenchmarkSetupInstrumentedTest {
         }
     }
 
+    private fun checkFirstMicrophonePrompt(vm: ChatViewModel) {
+        val app = instrumentation.targetContext
+        if (app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) return
+
+        // Exercise the real system dialog without granting access or starting a recording.
+        val automation = instrumentation.uiAutomation
+        compose.onNodeWithContentDescription("Включить голосовой режим").performClick()
+        compose.waitUntil(15_000) {
+            automation.rootInActiveWindow?.packageName?.let { it != app.packageName } == true
+        }
+        try {
+            assertEquals(ModelStartup.Ready, vm.uiState.value.modelStartup)
+        } finally {
+            assertTrue(automation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK))
+        }
+        compose.waitUntil(15_000) {
+            automation.rootInActiveWindow?.packageName == app.packageName && !vm.isMicrophonePermissionPending
+        }
+        assertEquals(ModelStartup.Ready, vm.uiState.value.modelStartup)
+        compose.onNodeWithText("ИИ не запущен").assertDoesNotExist()
+    }
+
     @Test fun firstImportOffersSetupAndConfirmedModelCanRelaunchWithoutIt() {
         val app = instrumentation.targetContext
         val settings = AppModule.provideSettingsRepository(app)
@@ -111,6 +136,7 @@ class ModelBenchmarkSetupInstrumentedTest {
                 assertEquals(InferenceBackend.CPU, vm.inferenceExecution.value.backend)
                 assertEquals(ComputeMode.CPU, vm.inferenceExecution.value.requestedMode)
                 compose.onNodeWithText("ИИ не запущен").assertDoesNotExist()
+                checkFirstMicrophonePrompt(vm)
                 val previousIds = vm.uiState.value.messages.map { it.id }.toSet()
                 instrumentation.runOnMainSync {
                     vm.updateInputText("hello")

@@ -32,6 +32,28 @@ internal enum class MicrophoneAction {
     VOICE_DRAFT,
 }
 
+@Composable
+internal fun rememberConversationMicrophonePermission(
+    viewModel: ChatViewModel,
+    onResult: (Boolean) -> Unit,
+): () -> Unit {
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        viewModel.isMicrophonePermissionPending = false
+        onResult(granted)
+    }
+    return {
+        if (!viewModel.isMicrophonePermissionPending) {
+            viewModel.isMicrophonePermissionPending = true
+            try {
+                launcher.launch(Manifest.permission.RECORD_AUDIO)
+            } catch (error: RuntimeException) {
+                viewModel.isMicrophonePermissionPending = false
+                throw error
+            }
+        }
+    }
+}
+
 /** Both calendar pages use the same microphone actions and conversation-ticket checks. */
 @Composable
 internal fun rememberConversationMicrophoneAction(viewModel: ChatViewModel): (MicrophoneAction) -> Unit {
@@ -39,7 +61,7 @@ internal fun rememberConversationMicrophoneAction(viewModel: ChatViewModel): (Mi
     var pendingAction by remember { mutableStateOf<MicrophoneAction?>(null) }
     var interruptedPlayback by remember { mutableStateOf(false) }
     var pendingConversation by remember { mutableStateOf<ConversationVoiceSession.Ticket?>(null) }
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    val requestPermission = rememberConversationMicrophonePermission(viewModel) { granted ->
         val action = pendingAction
         val forceStart = interruptedPlayback
         val conversation = pendingConversation
@@ -70,7 +92,7 @@ internal fun rememberConversationMicrophoneAction(viewModel: ChatViewModel): (Mi
                 pendingAction = action
                 interruptedPlayback = interrupted
                 pendingConversation = viewModel.voiceInteractionTicket()
-                permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                requestPermission()
             }
         }
     }

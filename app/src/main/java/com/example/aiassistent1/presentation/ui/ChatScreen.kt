@@ -292,7 +292,7 @@ fun ChatScreen(
     ) { uri ->
         uri?.let { viewModel.importModel(it) }
     }
-    val calendarMicrophonePermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    val requestCalendarMicrophonePermission = rememberConversationMicrophonePermission(viewModel) { granted ->
         val target = pendingCalendarMicrophone
         val conversation = pendingCalendarMicrophoneConversation
         pendingCalendarMicrophone = null
@@ -1121,7 +1121,7 @@ fun ChatScreen(
                     } else {
                         pendingCalendarMicrophone = draft.requestId to field
                         pendingCalendarMicrophoneConversation = viewModel.voiceInteractionTicket()
-                        calendarMicrophonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                        requestCalendarMicrophonePermission()
                     }
                 },
                 onCreate = { viewModel.createCalendarDraftEvent(draft.requestId) },
