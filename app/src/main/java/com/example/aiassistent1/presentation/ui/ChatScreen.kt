@@ -782,7 +782,10 @@ fun ChatScreen(
             ) {
                 // Область сообщений
                 Column(
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize().pageSwipe(
+                        onSwipeLeft = if (uiState.isCalendarMode) onOpenCalendar else null,
+                        onSwipeRight = if (uiState.isCalendarMode) null else onOpenCalendar,
+                    ),
                 ) {
                     val pendingDraftCount = uiState.calendarDrafts.drafts.count {
                         it.chatId == uiState.activeChatId && it.savedEventId == null

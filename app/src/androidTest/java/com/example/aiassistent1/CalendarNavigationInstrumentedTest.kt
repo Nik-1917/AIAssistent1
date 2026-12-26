@@ -20,8 +20,11 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModelProvider
@@ -195,10 +198,42 @@ class CalendarNavigationInstrumentedTest {
         openPage(AppNavigationState(AppDestination.CHAT, isCalendarMode = false))
         startModel()
         val pid = workerPid()
+        if (vm.uiState.value.shouldShowPerformanceBenchmark) click("Закрыть окно теста")
         click("Открыть календарь")
         click("Вернуться в чат")
         await("кнопка календаря") { visible("Открыть календарь") }
         assertEquals(pid, workerPid())
+    }
+
+    @Test fun swipesNavigateOnePageAtATimeInBothDirectionsWithoutWrapping() {
+        val calendarChat = AppNavigationState(AppDestination.CHAT, isCalendarMode = true)
+        val calendar = AppNavigationState(AppDestination.CALENDAR)
+        val generalChat = AppNavigationState(AppDestination.CHAT, isCalendarMode = false)
+        openPage(calendarChat)
+        click("Закрыть окно запуска ИИ")
+
+        fun swipeTo(left: Boolean, expected: AppNavigationState) {
+            compose.onRoot().performTouchInput {
+                val start = center.copy(x = width * if (left) 0.8f else 0.2f)
+                swipe(start, start.copy(x = width - start.x))
+            }
+            await("переход на $expected") { vm.uiState.value.navigationState == expected }
+            compose.waitForIdle()
+            if (expected.destination == AppDestination.CALENDAR) {
+                compose.onNodeWithTag("back_to_chat").assertIsDisplayed()
+            } else {
+                compose.onNodeWithTag("chat_profile").assertIsDisplayed()
+                    .assertTextEquals(if (expected.isCalendarMode) "Календарь" else "Чат")
+            }
+            assertEquals(expected, runBlocking { settings.navigationState.first() })
+        }
+
+        swipeTo(left = false, calendarChat)
+        swipeTo(left = true, calendar)
+        swipeTo(left = true, generalChat)
+        swipeTo(left = true, generalChat)
+        swipeTo(left = false, calendar)
+        swipeTo(left = false, calendarChat)
     }
 
     @Test fun generalChatRemainsVisibleWhileCalendarEntersFromLeft() =

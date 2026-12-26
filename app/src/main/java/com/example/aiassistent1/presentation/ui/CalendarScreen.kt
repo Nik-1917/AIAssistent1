@@ -162,7 +162,10 @@ fun CalendarScreen(
         PullToRefreshBox(
             isRefreshing = uiState.isRefreshing,
             onRefresh = viewModel::refreshCalendar,
-            modifier = Modifier.padding(paddingValues),
+            modifier = Modifier.padding(paddingValues).pageSwipe(
+                onSwipeLeft = onOpenChat,
+                onSwipeRight = onNavigateBack,
+            ),
         ) {
             LazyColumn(
                 state = calendarListState,
