@@ -161,6 +161,8 @@ fun AIAssistantApp(
         // Keep dismissal state during the file check on resume. The dialog waits for Available.
         ModelStartupDialog(
             state = uiState, onStart = chatViewModel::startModel, onCancelWait = chatViewModel::cancelModelWait,
+            onCancelComputeMode = chatViewModel::cancelComputeModeChange,
+            execution = chatViewModel.inferenceExecution.collectAsStateWithLifecycle().value,
             onSelect = chatViewModel::selectModel, onDelete = chatViewModel::deleteModel,
             onImport = { modelFilePicker.launch("*/*") },
         )

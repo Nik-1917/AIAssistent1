@@ -43,7 +43,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
 
-internal class GpuExecutionException(message: String, cause: Throwable? = null) : IllegalStateException(message, cause)
+internal class GpuExecutionException(message: String, cause: Throwable? = null, val cpuOnly: Boolean = false) :
+    IllegalStateException(message, cause)
 private class NativeWorkerException(message: String, cause: Throwable) : IllegalStateException(message, cause)
 
 /** The first output token starts the clock. N tokens span N - 1 intervals. */
@@ -146,6 +147,8 @@ internal class RemoteLlamaRuntime(context: Context) : LlamaRuntime {
     override fun countTokens(prompt: String): Int = withInput(prompt) { execute("count", it).getInt("count") }
 
     override fun load(path: String): Boolean = loadWithProgress(path, null)
+
+    override fun gpuOffload() = mutableExecution.value.let { GpuOffload(it.offloadedLayers, it.totalLayers) }
 
     override fun loadWithProgress(path: String, onStage: ((ModelLoadStage) -> Unit)?): Boolean {
         this.path = path

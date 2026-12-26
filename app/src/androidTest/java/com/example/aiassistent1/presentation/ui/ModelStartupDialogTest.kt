@@ -14,6 +14,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
@@ -23,6 +24,11 @@ import com.example.aiassistent1.domain.model.ModelAllocationException
 import com.example.aiassistent1.domain.model.ModelAllocationFailure
 import com.example.aiassistent1.domain.model.StoredModel
 import com.example.aiassistent1.domain.model.ModelLoadStage
+import com.example.aiassistent1.domain.model.InferenceExecution
+import com.example.aiassistent1.domain.model.ComputeMode
+import com.example.aiassistent1.domain.model.GenerationParams
+import com.example.aiassistent1.domain.model.ModelParameterProfiles
+import com.example.aiassistent1.domain.model.ModelState
 import com.example.aiassistent1.presentation.viewmodel.ChatUiState
 import com.example.aiassistent1.presentation.viewmodel.ModelAvailability
 import com.example.aiassistent1.presentation.viewmodel.ModelStartup
@@ -34,6 +40,46 @@ import org.junit.Test
 
 class ModelStartupDialogTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun computeLabelIsCenteredBelowTitleAndFollowsCurrentLoad() {
+        val name = "model.gguf"
+        val state = mutableStateOf(ChatUiState(selectedModel = name, modelAvailability = ModelAvailability.Available,
+            areModelParamsLoaded = true, modelProfiles = ModelParameterProfiles(
+                chat = GenerationParams(computeMode = ComputeMode.CPU))))
+        val execution = mutableStateOf(InferenceExecution())
+        compose.setContent {
+            MaterialTheme {
+                ModelStartupDialog(state.value, onStart = {}, onSelect = {}, onDelete = {}, onImport = {},
+                    execution = execution.value)
+            }
+        }
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Выбран: CPU").fetchSemanticsNodes().isNotEmpty() }
+        val cpu = compose.onNodeWithText("Выбран: CPU").assertIsDisplayed()
+        val bounds = cpu.fetchSemanticsNode().boundsInRoot
+        val title = compose.onNodeWithText("ИИ не запущен").fetchSemanticsNode().boundsInRoot
+        val dialog = compose.onNode(isDialog()).fetchSemanticsNode().boundsInRoot
+        val hint = compose.onNodeWithText("Первый запуск может занять до минуты.").fetchSemanticsNode().boundsInRoot
+        assertTrue(title.bottom <= bounds.top && bounds.bottom <= hint.top)
+        assertEquals(dialog.center.x, bounds.center.x, 1f)
+        val layouts = mutableListOf<TextLayoutResult>()
+        cpu.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { assertTrue(it(layouts)) }
+        assertEquals(TextAlign.Center, layouts.single().layoutInput.style.textAlign)
+        compose.runOnIdle {
+            state.value = state.value.copy(modelStartup = ModelStartup.Loading(name), modelState = ModelState.Loading,
+                modelProfiles = ModelParameterProfiles())
+            execution.value = InferenceExecution(modelName = name, checkingGpu = true)
+        }
+        val gpu = compose.onNodeWithText("Выбран: GPU").assertIsDisplayed()
+        assertEquals(bounds, gpu.fetchSemanticsNode().boundsInRoot)
+        compose.runOnIdle { execution.value = InferenceExecution(modelName = name, checkingGpu = false) }
+        cpu.assertIsDisplayed()
+        compose.runOnIdle {
+            state.value = state.value.copy(modelStartup = ModelStartup.Idle, modelState = ModelState.Importing(0.4f))
+        }
+        compose.onNodeWithText("Импортируем модель").assertIsDisplayed()
+        cpu.assertDoesNotExist()
+        gpu.assertDoesNotExist()
+    }
 
     @Test fun allocationFailureDuringSettingsWaitsUntilDismissalAndAllowsRetry() {
         val message = requireNotNull(ModelAllocationException(ModelAllocationFailure.INSUFFICIENT_MEMORY, null).message)

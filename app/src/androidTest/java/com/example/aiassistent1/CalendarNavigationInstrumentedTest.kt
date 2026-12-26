@@ -11,6 +11,8 @@ import android.util.Log
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -35,6 +37,8 @@ import com.example.aiassistent1.domain.model.AppDestination
 import com.example.aiassistent1.domain.model.AppNavigationState
 import com.example.aiassistent1.domain.model.ChatMessage
 import com.example.aiassistent1.domain.model.ChatScrollPosition
+import com.example.aiassistent1.domain.model.ComputeMode
+import com.example.aiassistent1.domain.model.ModelProfile
 import com.example.aiassistent1.domain.model.MessageRole
 import com.example.aiassistent1.domain.model.ModelState
 import com.example.aiassistent1.presentation.viewmodel.ChatViewModel
@@ -279,6 +283,68 @@ class CalendarNavigationInstrumentedTest {
         }
         compose.onAllNodes(isDialog()).assertCountEquals(1)
         compose.onNodeWithText("ИИ не запущен").assertDoesNotExist()
+    }
+
+    @Test fun computeModeChangesOnlyAfterStartAndCancellationKeepsTheLiveModel() {
+        assumeTrue("Use a temporary startup fixture", fixture != null)
+        val name = requireNotNull(fixture).name
+        fun savedMode() = runBlocking { settings.getParamsForModel(name, ModelProfile.CHAT).first().computeMode }
+        val original = savedMode()
+        fun chip(mode: ComputeMode) = compose.onNode(
+            hasText(if (mode == ComputeMode.AUTO) "Авто" else "CPU") and hasClickAction())
+        fun openComputeSettings(expected: ComputeMode) {
+            click("Настройки модели")
+            click("Вычисления")
+            chip(expected).assertIsSelected()
+        }
+        fun choose(mode: ComputeMode) {
+            chip(mode).performSemanticsAction(SemanticsActions.OnClick)
+            chip(mode).assertIsSelected()
+        }
+        fun request(from: ComputeMode, to: ComputeMode) {
+            openComputeSettings(from)
+            choose(to)
+            pressBack()
+            await("подтверждение режима") { visible("ИИ не запущен") }
+            compose.onNodeWithText(if (to == ComputeMode.CPU) "Выбран: CPU" else "Выбран: Авто").assertIsDisplayed()
+            assertEquals(from, savedMode())
+            assertEquals(ModelStartup.Ready, vm.uiState.value.modelStartup)
+            assertEquals(ModelState.Ready, vm.uiState.value.modelState)
+        }
+        try {
+            openPage(AppNavigationState(AppDestination.CHAT, isCalendarMode = false))
+            startModel()
+            if (vm.uiState.value.shouldShowPerformanceBenchmark) click("Закрыть окно теста")
+            await("параметры модели") { vm.uiState.value.areModelParamsLoaded }
+            val other = if (original == ComputeMode.AUTO) ComputeMode.CPU else ComputeMode.AUTO
+            val pid = workerPid()
+            val execution = vm.inferenceExecution.value
+            for (back in listOf(false, true)) {
+                request(original, other)
+                if (back) pressBack() else click("Закрыть окно запуска ИИ")
+                await("отмена переключения") { vm.uiState.value.pendingComputeMode == null && !visible("ИИ не запущен") }
+                assertEquals(pid, workerPid())
+                assertEquals(execution, vm.inferenceExecution.value)
+                assertEquals(ModelState.Ready, vm.uiState.value.modelState)
+                assertEquals(original, savedMode())
+            }
+            openComputeSettings(original)
+            choose(other)
+            choose(original)
+            pressBack()
+            compose.onNodeWithText("ИИ не запущен").assertDoesNotExist()
+            assertEquals(execution, vm.inferenceExecution.value)
+            for ((from, to) in listOf(original to other, other to original)) {
+                request(from, to)
+                startModel()
+                await("сохранение нового режима") { vm.uiState.value.modelParams.computeMode == to }
+                assertEquals(to, savedMode())
+                assertEquals(to, vm.inferenceExecution.value.requestedMode)
+                assertNull(vm.uiState.value.pendingComputeMode)
+            }
+        } finally {
+            if (savedMode() != original) runBlocking { settings.setComputeMode(original) }
+        }
     }
 
     @Test fun returnKeepsSettingsScrollAndShowsDismissedStartupOnlyAfterBack() {

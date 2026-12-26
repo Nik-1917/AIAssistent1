@@ -17,6 +17,7 @@ import com.example.aiassistent1.calendar.core.domain.CalendarCommandResult
 import com.example.aiassistent1.data.model.ModelFileCatalog
 import com.example.aiassistent1.data.model.ModelFingerprint
 import com.example.aiassistent1.domain.model.InferenceBackend
+import com.example.aiassistent1.domain.model.ComputeMode
 import com.example.aiassistent1.domain.model.ModelLoadStage
 import com.example.aiassistent1.domain.model.PerformanceBenchmark
 import com.example.aiassistent1.domain.usecase.runPerformanceTest
@@ -354,6 +355,7 @@ class ChatViewModel(
                 if (model == null) return@collectLatest
                 mutableUiState.update { it.copy(
                     selectedModel = model,
+                    pendingComputeMode = null,
                     modelStartedBefore = false,
                     modelAvailability = ModelAvailability.Checking,
                     modelProfiles = ModelParameterProfiles(),
@@ -455,9 +457,24 @@ class ChatViewModel(
         }
     }
 
-    fun setComputeMode(mode: com.example.aiassistent1.domain.model.ComputeMode) {
-        viewModelScope.launch {
-            modelParamsWrites.withLock { settingsRepository.setComputeMode(mode) }
+    fun setComputeMode(mode: ComputeMode) {
+        val state = uiState.value
+        if (!state.showModelSettings || !state.areModelParamsLoaded || state.modelStartup is ModelStartup.Loading) return
+        if (state.selectedModel.isBlank() || state.modelAvailability == ModelAvailability.Missing) {
+            // No model to restart and no startup dialog available.
+            viewModelScope.launch { modelParamsWrites.withLock { settingsRepository.setComputeMode(mode) } }
+            return
+        }
+        mutableUiState.update { current ->
+            current.copy(pendingComputeMode = mode.takeUnless { it == current.modelParams.computeMode })
+        }
+    }
+
+    fun cancelComputeModeChange() {
+        mutableUiState.update { state ->
+            if (!state.confirmingComputeMode) state
+            else state.copy(pendingComputeMode = null,
+                modelStartup = if (llmEngine.isModelReady) ModelStartup.Ready else state.modelStartup)
         }
     }
 
@@ -477,9 +494,10 @@ class ChatViewModel(
         val afterReturn = checkStartupAfterSettings
         clearSavedModelSettings()
         mutableUiState.update { state ->
-            if (!afterReturn || state.modelStartup == ModelStartup.Ready || state.modelStartup is ModelStartup.Loading ||
-                state.modelState is ModelState.Importing || state.modelState == ModelState.Loading
-            ) {
+            val needsStartup = afterReturn && state.modelStartup != ModelStartup.Ready &&
+                state.modelStartup !is ModelStartup.Loading && state.modelState !is ModelState.Importing &&
+                state.modelState != ModelState.Loading
+            if (!needsStartup && state.pendingComputeMode == null) {
                 state.copy(showModelSettings = false)
             } else {
                 state.copy(
@@ -562,7 +580,8 @@ class ChatViewModel(
                 refreshModelStatus()
                 return
             }
-        } else if (readyForModelRequest()) return
+        } else if (state.showModelSettings || (readyForModelRequest() && !state.confirmingComputeMode) ||
+            (state.confirmingComputeMode && (state.isStopping || state.modelAvailability != ModelAvailability.Available))) return
         modelStartup.start(ModelStartup.Loading(state.selectedModel, runBenchmark), only)
     }
 
@@ -577,6 +596,12 @@ class ChatViewModel(
                 if (runBenchmark) {
                     check(llmEngine.isModelReady)
                     runBenchmarkTrial(requireNotNull(state.benchmarkReport), only)
+                } else if (state.pendingComputeMode != null) {
+                    // Serialized with model selection and profile saves. Only the first confirmed
+                    // attempt commits the mode, so worker retries never repeat the unload.
+                    modelParamsWrites.withLock { settingsRepository.setComputeMode(state.pendingComputeMode) }
+                    mutableUiState.update { it.copy(pendingComputeMode = null) }
+                    if (llmEngine.isModelReady) llmEngine.unload()
                 }
                 // A trial releases its allocation. Restore the saved mode with a small startup context.
                 val settings = readRequestParams(name, state.modelProfile)
@@ -638,6 +663,7 @@ class ChatViewModel(
         clearSavedModelSettings()
         mutableUiState.update { it.copy(
             showModelSettings = false,
+            pendingComputeMode = null,
             benchmarkDraft = report, manualBenchmarkChoice = null, showPerformanceBenchmark = true,
             startupDialogDismissedAfterBenchmark = false,
             modelStartupDialogRequestId = it.modelStartupDialogRequestId + 1,

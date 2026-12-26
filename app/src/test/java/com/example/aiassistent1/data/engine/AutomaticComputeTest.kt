@@ -392,15 +392,111 @@ class AutomaticComputeTest {
         }
     }
 
-    @Test fun partialOffloadUsesTheSelectedBackendForEveryMemoryAssessment() = runBlocking {
-        fixture { engine, runtime, guard ->
-            guard.maximumGpuLayers = 2
+    @Test fun fullOffloadUsesTheSelectedBackendForEveryMemoryAssessment() = runBlocking {
+        fixture(blocks = 28) { engine, runtime, guard ->
+            guard.maximumGpuLayers = 29
             runtime.unavailable = InferenceBackend.VULKAN
             runtime.openClDevice = GpuDevice("Adreno", "test", null, 0L)
             engine.generateEventsForTask(emptyList(), GenerationTask.CALENDAR).toList()
-            assertEquals(listOf(2), runtime.loadedLayers)
+            assertEquals(listOf(29), runtime.loadedLayers)
             assertEquals(listOf(InferenceBackend.OPENCL), runtime.loadedBackends)
             assertEquals(setOf(InferenceBackend.OPENCL), guard.gpuAssessments)
+        }
+    }
+
+    @Test fun `when only 28 layers fit go directly to CPU and recheck memory on fresh startup`() = runBlocking {
+        fixture(blocks = 28) { engine, runtime, guard ->
+            guard.maximumGpuLayers = 28
+            engine.ensureLoaded().getOrThrow()
+            engine.ensureLoaded().getOrThrow()
+            assertEquals(listOf(InferenceBackend.CPU), runtime.loadedBackends)
+            assertEquals(1, runtime.probes)
+            assertEquals(listOf(29), guard.assessedLayers)
+            assertTrue(requireNotNull(runtime.fallback).contains("Недостаточно памяти"))
+            assertEquals(ComputeMode.AUTO, runtime.params.computeMode)
+            engine.unload()
+            guard.maximumGpuLayers = 29
+            engine.ensureLoaded().getOrThrow()
+            assertEquals(listOf(0, 29), runtime.loadedLayers)
+            assertNull(runtime.fallback)
+        }
+    }
+
+    @Test fun `even fully fitting models below 29 layers skip the GPU driver`() = runBlocking {
+        for (blocks in listOf(24, 27)) fixture(blocks) { engine, runtime, guard ->
+            engine.generateEventsForTask(emptyList(), GenerationTask.SUMMARY).toList()
+            assertEquals(listOf(0), runtime.loadedLayers)
+            assertEquals(0, runtime.probes)
+            assertTrue(guard.assessedLayers.isEmpty())
+            assertTrue(requireNotNull(runtime.fallback).contains("не менее 29"))
+        }
+    }
+
+    @Test fun `29 of 33 is rejected but all 33 can run on GPU`() = runBlocking {
+        fixture(blocks = 32) { engine, runtime, _ ->
+            engine.ensureLoaded().getOrThrow()
+            engine.unload()
+            runtime.reportedLayers = 29
+            engine.ensureLoaded().getOrThrow()
+            assertEquals(listOf(33, 33, 0), runtime.loadedLayers)
+            assertTrue(requireNotNull(runtime.fallback).contains("29 из 33"))
+        }
+    }
+
+    @Test fun `a saved upper bound cannot permit a slow partial load`() = runBlocking {
+        fixture(blocks = 28) { engine, runtime, _ ->
+            engine.updateParams(GenerationParams(gpuLayers = 2, preferredGpu = InferenceBackend.OPENCL))
+            engine.generateEventsForTask(emptyList(), GenerationTask.CALENDAR).toList()
+            assertEquals(listOf(InferenceBackend.CPU), runtime.loadedBackends)
+            assertTrue(requireNotNull(runtime.fallback).contains("OpenCL"))
+            assertTrue(requireNotNull(runtime.fallback).contains("2 из 29"))
+        }
+    }
+
+    @Test fun `actual layer count is checked before startup publishes a ready model`() = runBlocking {
+        fixture(blocks = 28) { engine, runtime, guard ->
+            runtime.reportedLayers = 28
+            engine.ensureLoaded().getOrThrow()
+            assertEquals(listOf(29, 0), runtime.loadedLayers)
+            assertEquals(listOf(InferenceBackend.CPU), guard.readyBackends)
+            assertTrue(requireNotNull(runtime.fallback).contains("28 из 29"))
+            assertTrue(engine.isModelReady)
+        }
+    }
+
+    @Test fun `automatic and manual requests discard short GPU loads before any output`() = runBlocking {
+        for (automatic in listOf(true, false)) fixture(blocks = 28) { engine, runtime, guard ->
+            engine.updateParams(GenerationParams(automaticMemory = automatic, contextSize = 1024,
+                maxTokens = 256, preferredGpu = InferenceBackend.OPENCL))
+            runtime.reportedLayers = 27
+            var starts = 0
+            val events = engine.generateEventsForTask(emptyList(), GenerationTask.CHAT) { starts++ }.toList()
+            assertEquals(listOf(InferenceBackend.OPENCL, InferenceBackend.CPU), runtime.loadedBackends)
+            assertEquals(listOf(InferenceBackend.CPU), guard.readyBackends)
+            assertEquals(listOf(GenerationEvent.Delta("cpu complete")), events)
+            assertEquals(1, starts)
+            assertEquals(1, runtime.shutdowns)
+        }
+    }
+
+    @Test fun `zero layer JNI rejection skips other drivers and releases before CPU`() = runBlocking {
+        fixture { engine, runtime, _ ->
+            runtime.gpuError = "No model layers were offloaded to GPU"
+            engine.ensureLoaded().getOrThrow()
+            assertEquals(listOf(InferenceBackend.VULKAN, InferenceBackend.CPU), runtime.loadedBackends)
+            assertEquals(1, runtime.shutdowns)
+        }
+    }
+
+    @Test fun `benchmark skips GPU below the threshold without timing a CPU substitute`() = runBlocking {
+        fixture(blocks = 28) { engine, runtime, _ ->
+            runtime.reportedLayers = 26
+            val candidates = PerformanceBenchmark().withCandidates(InferenceBackend.entries)
+            val report = engine.benchmarkPerformance(candidates) {}
+            assertEquals(InferenceBackend.entries, runtime.loadedBackends)
+            assertEquals(listOf(BenchmarkPhase.ANSWERED, BenchmarkPhase.SKIPPED, BenchmarkPhase.SKIPPED),
+                report.measurements.map { it.phase })
+            assertEquals(InferenceBackend.CPU, report.winner)
         }
     }
 
@@ -422,11 +518,11 @@ class AutomaticComputeTest {
         }
     }
 
-    private suspend fun fixture(block: suspend (LlamatikEngine, Runtime, Guard) -> Unit) {
-        val file = GgufTestFile().architecture().context(8192).memory().write(folder.newFile())
+    private suspend fun fixture(blocks: Int = 32, block: suspend (LlamatikEngine, Runtime, Guard) -> Unit) {
+        val file = GgufTestFile().architecture().context(8192).memory(layers = blocks).write(folder.newFile())
         val provider = object : ModelProvider { override suspend fun getModelPath() = Result.success(file.path) }
         val executor = Executors.newSingleThreadExecutor()
-        val runtime = Runtime()
+        val runtime = Runtime(blocks + 1)
         val guard = Guard()
         val engine = LlamatikEngine(provider, GenerationParams(), executor, runtime, memoryGuard = guard)
         try { block(engine, runtime, guard) } finally {
@@ -438,20 +534,27 @@ class AutomaticComputeTest {
     private class Guard : ModelMemoryGuard {
         override val changes = MutableStateFlow(0L)
         var maximumGpuLayers = Int.MAX_VALUE
+        val assessedLayers = mutableListOf<Int>()
+        val readyBackends = mutableListOf<InferenceBackend>()
         val gpuAssessments = mutableSetOf<InferenceBackend>()
         override fun assess(file: File, params: GenerationParams): DeviceContextLimit {
+            if (params.gpuLayers > 0) assessedLayers += params.gpuLayers
             if (params.gpuLayers > 0) gpuAssessments += params.inferenceBackend
             return if (params.gpuLayers > maximumGpuLayers) DeviceContextLimit(0, MemoryLimitStatus.INSUFFICIENT_MEMORY)
             else DeviceContextLimit(8192, MemoryLimitStatus.ESTIMATED)
         }
         override fun beforeLoad(): DeviceMemorySnapshot? = null
-        override fun loaded(file: File, params: GenerationParams, before: DeviceMemorySnapshot?) = Unit
+        override fun loaded(file: File, params: GenerationParams, before: DeviceMemorySnapshot?) {
+            readyBackends += params.inferenceBackend
+        }
         override fun unloaded() = Unit
         override fun refresh() = Unit
     }
 
-    private class Runtime : LlamaRuntime {
+    private class Runtime(private val totalLayers: Int = 33) : LlamaRuntime {
         var params = GenerationParams()
+        var reportedLayers: Int? = null
+        override fun gpuOffload() = GpuOffload(reportedLayers ?: params.gpuLayers, totalLayers)
         lateinit var loadedFile: File
         val loadedLayers = mutableListOf<Int>()
         val loadedBackends = mutableListOf<InferenceBackend>()
@@ -461,6 +564,8 @@ class AutomaticComputeTest {
         var probes = 0
         var onProbe: () -> Unit = {}
         var failLoad = false
+        var gpuError: String? = null
+        var shutdowns = 0
         var failGeneration = false
         var cancelGeneration = false
         var fallback: String? = null
@@ -490,6 +595,7 @@ class AutomaticComputeTest {
             loadedFile = File(path)
             loadedLayers += params.gpuLayers
             loadedBackends += params.inferenceBackend
+            if (params.gpuLayers > 0) gpuError?.let { throw GpuExecutionException(it) }
             if (params.gpuLayers > 0 && failLoad) throw GpuExecutionException("GPU allocation failed")
             return true
         }
@@ -513,6 +619,6 @@ class AutomaticComputeTest {
         }
         override fun recordFallback(reason: String?) { fallback = reason }
         override fun cancel() { onCancel?.invoke() }
-        override fun shutdown() = Unit
+        override fun shutdown() { shutdowns++ }
     }
 }

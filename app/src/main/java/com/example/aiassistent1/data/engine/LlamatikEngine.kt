@@ -180,7 +180,7 @@ class LlamatikEngine internal constructor(
                             checkCancellation(cancellation)
                             val effective = selected.boundedForRuntime(trained, loadedMemoryLimit)
                             applyRuntimeParams(effective)
-                            val loaded = runtime.loadWithProgress(file.path, onStage)
+                            val loaded = runtime.loadForInference(file.path, effective, onStage)
                             request.ensureActive()
                             checkCancellation(cancellation)
                             if (selected.inferenceBackend == InferenceBackend.CPU) onStage?.invoke(ModelLoadStage.VERIFYING)
@@ -198,7 +198,8 @@ class LlamatikEngine internal constructor(
                                 selected.inferenceBackend == InferenceBackend.CPU) throw failure
                             request.ensureActive()
                             checkCancellation(cancellation)
-                            attempts.reject(selected.inferenceBackend, failure.toUserMessage())
+                            attempts.reject(selected.inferenceBackend, failure.toUserMessage(),
+                                cpuOnly = failure.requiresCpu())
                             releaseModel()
                         }
                     }
@@ -400,8 +401,10 @@ class LlamatikEngine internal constructor(
                     currentCoroutineContext().ensureActive()
                     checkCancellation(cancellation)
                     val reason = failure.message ?: "Ошибка GPU"
-                    attempts.reject(attempts.selected, reason, emitted)
-                    withContext(engineDispatcher) { synchronized(lifecycleLock) { releaseModel() } }
+                    attempts.reject(attempts.selected, reason, cpuOnly = emitted || failure.requiresCpu())
+                    if (!failure.requiresCpu()) {
+                        withContext(engineDispatcher) { synchronized(lifecycleLock) { releaseModel() } }
+                    }
                     if (emitted) emit(GenerationEvent.Restart(reason))
                 }
             }
@@ -461,7 +464,7 @@ class LlamatikEngine internal constructor(
                         mutableState.value = ModelState.Loading
                         val before = memoryGuard?.beforeLoad()
                         runtime.updateParams(selected, selected.effectiveCpuThreads(processorCount), selected.batchSize)
-                        val loaded = runtime.load(path)
+                        val loaded = runtime.loadForInference(path, selected)
                         if (!loaded) throw ModelAllocationException(ModelAllocationFailure.NATIVE_ALLOCATION_FAILED,
                             selected.contextSize, selected.deviceContextLimit)
                         check(!closed) { "Движок закрыт" }
@@ -512,12 +515,7 @@ class LlamatikEngine internal constructor(
                 }
                 throw cancelled
             } catch (failure: Exception) {
-                synchronized(lifecycleLock) {
-                    if (!closed && shouldReleaseAfterFailure(failure)) {
-                        releaseModel()
-                        mutableState.value = ModelState.Error(failure.toUserMessage())
-                    }
-                }
+                handleGenerationFailure(failure)
                 send(AutomaticEmission.Failed(failure))
             } finally {
                 manualCancelHook?.cancel()
@@ -592,7 +590,7 @@ class LlamatikEngine internal constructor(
                     runtime.updateParams(effective, effective.effectiveCpuThreads(processorCount), effective.batchSize)
                     var nativeFailure: Exception? = null
                     fun load(): Boolean = try {
-                        runtime.load(path)
+                        runtime.loadForInference(path, effective)
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (failure: GpuExecutionException) {
@@ -715,13 +713,7 @@ class LlamatikEngine internal constructor(
             }
             throw cancelled
         } catch (error: Exception) {
-            if (error !is PromptCapacityException) synchronized(lifecycleLock) {
-                // A failed native allocation cannot remain advertised as a ready context.
-                if (!closed && shouldReleaseAfterFailure(error)) {
-                    releaseModel()
-                    mutableState.value = ModelState.Error(error.toUserMessage())
-                }
-            }
+            if (error !is PromptCapacityException) handleGenerationFailure(error)
             // Deliver the failure after all prior deltas, so channel cancellation cannot discard the tail.
             send(AutomaticEmission.Failed(error))
         } finally {
@@ -745,8 +737,16 @@ class LlamatikEngine internal constructor(
     private fun Throwable.isSystemMemoryPressure() =
         this is ModelAllocationException && reason == ModelAllocationFailure.LOW_MEMORY
 
-    private fun shouldReleaseAfterFailure(failure: Throwable) = state.value is ModelState.Loading ||
-        (state.value is ModelState.Ready && failure.isSystemMemoryPressure())
+    private fun Throwable.requiresCpu() = this is GpuExecutionException && cpuOnly
+
+    private fun handleGenerationFailure(failure: Throwable) = synchronized(lifecycleLock) {
+        // Release a rejected placement here even if cancellation prevents delivery to the retry loop.
+        if (!closed && (state.value is ModelState.Loading ||
+                (state.value is ModelState.Ready && failure.isSystemMemoryPressure()))) {
+            releaseModel()
+            if (!failure.requiresCpu()) mutableState.value = ModelState.Error(failure.toUserMessage())
+        }
+    }
 
     private class ComputeAttempts(mode: ComputeMode,
         candidates: List<InferenceBackend>) {
@@ -770,7 +770,7 @@ class LlamatikEngine internal constructor(
                 residentReason = previousReason
             }
         }
-        fun reject(backend: InferenceBackend, reason: String, partialOutput: Boolean = false) {
+        fun reject(backend: InferenceBackend, reason: String, cpuOnly: Boolean = false) {
             reasons[backend] = when {
                 reason.startsWith("GPU Vulkan ") && reason.contains("backend requires Vulkan ") ->
                     "Драйвер предоставляет Vulkan ${reason.substringAfter("GPU Vulkan ").substringBefore(';')}, требуется Vulkan ${reason.substringAfter("backend requires Vulkan ")}"
@@ -780,7 +780,7 @@ class LlamatikEngine internal constructor(
                 reason == "No compatible Vulkan GPU" -> "Совместимый GPU Vulkan не найден"
                 else -> reason.lineSequence().first().take(200)
             }
-            next = if (partialOutput) InferenceBackend.CPU else order.getOrNull(order.indexOf(backend) + 1) ?: InferenceBackend.CPU
+            next = if (cpuOnly) InferenceBackend.CPU else order.getOrNull(order.indexOf(backend) + 1) ?: InferenceBackend.CPU
             selected = InferenceBackend.CPU
             budget = null
         }
@@ -797,6 +797,19 @@ class LlamatikEngine internal constructor(
         while (attempts.next != InferenceBackend.CPU) {
             checkCancellation(cancellation)
             val backend = attempts.next
+            val metadata = GgufMetadataReader.readMetadata(file)?.memory
+            val blocks = metadata?.blockCount
+            if (blocks == null || blocks == Int.MAX_VALUE) {
+                attempts.reject(backend, "Недостаточно сведений о слоях GGUF", cpuOnly = true)
+                continue
+            }
+            val total = blocks + 1
+            val limit = requested.gpuLayers.takeIf { it > 0 } ?: total
+            val plan = GpuOffload(minOf(limit, total), total)
+            if (!plan.accepted) {
+                attempts.reject(backend, plan.rejection(planned = true), cpuOnly = true)
+                continue
+            }
             onStage?.invoke(ModelLoadStage.PREPARING_GPU)
             val device = try {
                 runtime.gpuDevice(file.path, backend)
@@ -808,21 +821,21 @@ class LlamatikEngine internal constructor(
                 attempts.reject(backend, "Совместимое устройство недоступно")
                 continue
             }
-            val metadata = GgufMetadataReader.readMetadata(file)?.memory
             val residentLayers = loadedConfiguration?.takeIf {
                 allocationReady() && loadedModel == ModelFileStamp(file) && it.backend == backend
             }?.gpuLayers ?: 0
-            val budget = metadata?.let { GpuBudget(device, it, residentLayers) }
-            val layers = budget?.let { selectGpuLayers(file, requested, minimum, backend, it) } ?: 0
-            if (layers > 0) {
-                checkCancellation(cancellation)
-                attempts.selected = backend
-                attempts.budget = budget
-                runtime.recordFallback(attempts.reason)
-                return requested.copy(gpuLayers = layers, inferenceBackend = backend)
+            val budget = GpuBudget(device, metadata, residentLayers)
+            val selected = requested.copy(gpuLayers = total, inferenceBackend = backend)
+            if (!fitsFullGpuLoad(file, selected, minimum, budget)) {
+                attempts.reject(backend, "Недостаточно памяти для полной загрузки на GPU ($total из $total) и контекста",
+                    cpuOnly = true)
+                continue
             }
-            attempts.reject(backend, if (metadata?.blockCount == null) "Недостаточно сведений о слоях GGUF"
-                else "Недостаточно памяти для слоёв и контекста модели")
+            checkCancellation(cancellation)
+            attempts.selected = backend
+            attempts.budget = budget
+            runtime.recordFallback(attempts.reason)
+            return selected
         }
         checkCancellation(cancellation)
         onStage?.invoke(ModelLoadStage.INITIALIZING)
@@ -830,7 +843,7 @@ class LlamatikEngine internal constructor(
         return requested.copy(gpuLayers = 0, inferenceBackend = InferenceBackend.CPU)
     }
 
-    private class GpuBudget(private val device: GpuDevice, val metadata: ModelMemoryMetadata,
+    private class GpuBudget(private val device: GpuDevice, private val metadata: ModelMemoryMetadata,
         private val residentLayers: Int) {
         fun fits(layers: Int, batch: Int, context: Int): Boolean {
             val cost = ModelMemoryCalculator.cost(metadata, MemoryRuntimeSettings(false, batch, layers), context) ?: return false
@@ -844,31 +857,16 @@ class LlamatikEngine internal constructor(
         }
     }
 
-    private fun selectGpuLayers(file: File, requested: GenerationParams, minimum: Int, backend: InferenceBackend,
-        budget: GpuBudget): Int {
-        val blocks = budget.metadata.blockCount ?: return 0
-        val maximum = if (requested.gpuLayers > 0) minOf(requested.gpuLayers, blocks + 1) else blocks + 1
+    private fun fitsFullGpuLoad(file: File, selected: GenerationParams, minimum: Int, budget: GpuBudget): Boolean {
         val current = appliedParams
-        val batch = if (requested.automaticMemory) 64 else requested.effectiveBatchSize
-        if (allocationReady() && loadedModel == ModelFileStamp(file) && current?.inferenceBackend == backend &&
-            current.gpuLayers in 1..maximum && (current.contextSize >= minimum ||
-                budget.fits(current.gpuLayers, batch, minimum))) return current.gpuLayers
-        var lower = 1
-        var upper = maximum
-        var selected = 0
-        while (lower <= upper) {
-            val layers = lower + (upper - lower) / 2
-            val candidate = requested.copy(gpuLayers = layers, inferenceBackend = backend, contextSize = minimum,
-                batchSizeAuto = false, batchSize = batch)
-            val assessment = memoryGuard?.assess(file, candidate)
-            val fits = assessment?.canLoad != false && (assessment == null || assessment.maximumContext >= minimum) &&
-                budget.fits(layers, batch, minimum)
-            if (fits) {
-                selected = layers
-                lower = layers + 1
-            } else upper = layers - 1
-        }
-        return selected
+        val batch = if (selected.automaticMemory) AutomaticContextPolicy.MINIMUM_BATCH else selected.effectiveBatchSize
+        if (allocationReady() && loadedModel == ModelFileStamp(file) &&
+            current?.inferenceBackend == selected.inferenceBackend && current.gpuLayers == selected.gpuLayers &&
+            (current.contextSize >= minimum || budget.fits(current.gpuLayers, batch, minimum))) return true
+        val candidate = selected.copy(contextSize = minimum, batchSizeAuto = false, batchSize = batch)
+        val assessment = memoryGuard?.assess(file, candidate)
+        return assessment?.canLoad != false && (assessment == null || assessment.maximumContext >= minimum) &&
+            budget.fits(selected.gpuLayers, batch, minimum)
     }
 
     private fun automaticConfiguration(file: File, settings: GenerationParams, promptTokens: Int,

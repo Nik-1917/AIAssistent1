@@ -56,6 +56,10 @@ class GpuAutomaticInstrumentedTest {
         }
         try {
             session.awaitReady()
+            args.getString("gpuBoundaryBackend")?.let {
+                verifyLayerBoundary(file, InferenceBackend.valueOf(it))
+                return@runBlocking
+            }
             for (mode in listOf(ComputeMode.AUTO, ComputeMode.CPU)) {
                 val runtime = RemoteLlamaRuntime(app)
                 val guard = DeviceModelMemoryGuard.forAndroid(app) { RemoteLlamaRuntime.residentPrivateBytes.get() }
@@ -123,8 +127,10 @@ class GpuAutomaticInstrumentedTest {
                             assertEquals(0, actual.offloadedLayers)
                         } else {
                             expected?.let { assertEquals(actual.toString(), it, actual.backend) }
-                            if (actual.backend != InferenceBackend.CPU) assertTrue(actual.offloadedLayers > 0)
-                            else assertNotNull(actual.fallbackReason)
+                            if (actual.backend != InferenceBackend.CPU) {
+                                assertTrue(actual.totalLayers >= 29)
+                                assertEquals(actual.toString(), actual.totalLayers, actual.offloadedLayers)
+                            } else assertNotNull(actual.fallbackReason)
                         }
                         if (calendar) {
                             val command = parser.parseResult(output.toString()).getOrThrow()
@@ -162,5 +168,39 @@ class GpuAutomaticInstrumentedTest {
             }
             instrumentation.addResults(Bundle().apply { putString("gpuReport", report.toString()) })
         } finally { withContext(Dispatchers.Main) { session.close() } }
+    }
+
+    /** Opt-in with a 29-layer fixture and a compatible device. Only the in-memory layer cap changes. */
+    private suspend fun verifyLayerBoundary(file: File, gpu: InferenceBackend) {
+        require(gpu != InferenceBackend.CPU)
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val app = instrumentation.targetContext
+        val provider = object : ModelProvider { override suspend fun getModelPath() = Result.success(file.path) }
+        val guard = DeviceModelMemoryGuard.forAndroid(app) { RemoteLlamaRuntime.residentPrivateBytes.get() }
+        val settings = GenerationParams(contextSize = 1024, automaticMemory = false, maxTokens = 17,
+            cpuThreadsAuto = false, cpuThreads = 4, batchSizeAuto = false, batchSize = 64,
+            temperature = 0f, topK = 1, topP = 1f, repeatPenalty = 1f, preferredGpu = gpu)
+        val engine = LlamatikEngine(provider, guard, app, settings)
+        try {
+            for (cap in listOf(28, 29)) {
+                engine.updateParams(settings.copy(gpuLayers = cap))
+                engine.ensureLoaded().getOrThrow()
+                val loaded = engine.executionState.value
+                assertEquals(29, loaded.totalLayers)
+                assertEquals(loaded.toString(), if (cap < 29) InferenceBackend.CPU else gpu, loaded.backend)
+                assertEquals(if (cap < 29) 0 else cap, loaded.offloadedLayers)
+                if (cap < 29) assertTrue(loaded.fallbackReason.orEmpty().contains("28 из 29"))
+                fun messages(extra: Int) = listOf(ChatMessage(role = MessageRole.USER,
+                    content = " test" + " test".repeat(extra) + "\nCount from 1 to 20, separated by commas.\n"))
+                val prompt = messages(284 - engine.countTokens(messages(0)))
+                assertEquals(284, engine.countTokens(prompt))
+                assertTrue(engine.generate(prompt).toList().joinToString("").isNotBlank())
+                val result = engine.executionState.value
+                assertEquals(loaded.backend, result.backend)
+                assertNotNull(result.timeToFirstTokenMillis)
+                instrumentation.addResults(Bundle().apply { putString("cap$cap", result.toString()) })
+                engine.unload()
+            }
+        } finally { engine.close() }
     }
 }

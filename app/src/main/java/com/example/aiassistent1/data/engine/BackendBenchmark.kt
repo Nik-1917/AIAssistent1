@@ -48,7 +48,7 @@ internal suspend fun LlamaRuntime.measureBackend(
             val loadStart = monotonicMillis()
             row = row.copy(phase = BenchmarkPhase.LOADING, startedMillis = loadStart)
             onProgress(row)
-            check(load(path))
+            check(loadForInference(path, params))
             val loadedAt = monotonicMillis()
             row = row.copy(phase = BenchmarkPhase.GENERATING, loadMillis = loadedAt - loadStart, startedMillis = monotonicMillis())
             onProgress(row)

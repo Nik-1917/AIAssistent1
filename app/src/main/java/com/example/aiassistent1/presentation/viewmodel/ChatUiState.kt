@@ -1,6 +1,7 @@
 package com.example.aiassistent1.presentation.viewmodel
 
 import com.example.aiassistent1.domain.model.ChatMessage
+import com.example.aiassistent1.domain.model.ComputeMode
 import com.example.aiassistent1.domain.model.AppNavigationState
 import com.example.aiassistent1.domain.model.ChatScrollPosition
 import com.example.aiassistent1.domain.model.GenerationParams
@@ -51,6 +52,8 @@ data class ChatUiState(
     val modelStartedBefore: Boolean = false,
     val modelStartupDialogRequestId: Long = 0L,
     val showModelSettings: Boolean = false,
+    // A settings edit must never change the parameters used by the running model.
+    val pendingComputeMode: ComputeMode? = null,
     val benchmarkResolved: Boolean = false,
     val performanceBenchmark: PerformanceBenchmark? = null,
     val benchmarkDraft: PerformanceBenchmark? = null,
@@ -118,6 +121,9 @@ data class ChatUiState(
         modelStartup == ModelStartup.Ready && !benchmarkReport?.measurements.isNullOrEmpty()
     val modelProfile: ModelProfile get() = ModelProfile.forCalendarMode(isCalendarMode)
     val modelParams: GenerationParams get() = modelProfiles[modelProfile]
+    val settingsComputeMode: ComputeMode get() = pendingComputeMode ?: modelParams.computeMode
+    val confirmingComputeMode: Boolean get() = pendingComputeMode != null && !showModelSettings &&
+        modelStartup !is ModelStartup.Loading && modelState !is ModelState.Importing
     val isGenerating: Boolean get() = isProcessing && !isCheckingRequest
     val calendarEventDraft: CalendarEventDraftUiState? get() = calendarDrafts.selected
 }

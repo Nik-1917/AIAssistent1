@@ -2,6 +2,7 @@ package com.example.aiassistent1.presentation.ui
 
 import android.app.ActivityManager
 import android.content.Context
+import android.os.Process
 import android.os.SystemClock
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
@@ -33,11 +34,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,11 +65,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.aiassistent1.domain.model.ModelState
+import com.example.aiassistent1.domain.model.DeviceMemorySnapshot
+import com.example.aiassistent1.domain.model.ComputeMode
+import com.example.aiassistent1.domain.model.InferenceExecution
 import com.example.aiassistent1.domain.model.ModelLoadStage
 import com.example.aiassistent1.domain.model.StoredModel
 import com.example.aiassistent1.presentation.viewmodel.ChatUiState
 import com.example.aiassistent1.presentation.viewmodel.ModelAvailability
 import com.example.aiassistent1.presentation.viewmodel.ModelStartup
+import com.example.aiassistent1.presentation.viewmodel.startupUsesGpu
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -81,6 +88,8 @@ internal fun ModelStartupDialog(
     onDelete: (String) -> Unit,
     onImport: () -> Unit,
     onCancelWait: () -> Unit = {},
+    onCancelComputeMode: () -> Unit = {},
+    execution: InferenceExecution = InferenceExecution(),
     elapsedMillis: () -> Long = SystemClock::elapsedRealtime,
 ) {
     val startup = state.modelStartup
@@ -93,22 +102,48 @@ internal fun ModelStartupDialog(
     var dismissed by rememberSaveable(dialogState, state.selectedModel, state.modelStartupDialogRequestId) {
         mutableStateOf(false)
     }
-    if (state.showModelSettings || startup == ModelStartup.Ready || state.isProcessing || dismissed ||
+    val confirming = state.confirmingComputeMode
+    if (state.showModelSettings || (startup == ModelStartup.Ready && !confirming) || state.isProcessing || dismissed ||
         state.modelAvailability != ModelAvailability.Available
     ) return
+    val dismiss = {
+        dismissed = true
+        if (confirming) onCancelComputeMode()
+    }
     val importing = state.modelState as? ModelState.Importing
-    val modelLabel = startupModelLabel(LocalContext.current, loading?.fileName ?: state.selectedModel, state.availableModels)
+    val fileName = loading?.fileName ?: state.selectedModel
+    val modelLabel = startupModelLabel(LocalContext.current, fileName, state.availableModels)
+    val isImporting = loading == null && importing != null
+    val status = if (!isImporting && modelLabel.isNotBlank()) key(fileName) { rememberStartupStatus(state) } else null
+    // During a load the worker identifies its target before allocating weights. Ignore old runs.
+    val useGpu = if (status != null && loading != null && state.modelState == ModelState.Loading &&
+        execution.modelName == fileName && execution.backend == null) execution.checkingGpu else status?.useGpu
     var choosing by rememberSaveable { mutableStateOf(false) }
     var actionRowHeightPx by remember { mutableIntStateOf(0) }
     AlertDialog(
-        onDismissRequest = { dismissed = true },
+        onDismissRequest = dismiss,
         properties = DialogProperties(dismissOnClickOutside = false),
         title = {
-            ModelDialogTitle(
-                if (loading == null && importing != null) "Импортируем модель" else "ИИ не запущен",
-                "Закрыть окно запуска ИИ",
-                onClose = { dismissed = true },
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                ModelDialogTitle(
+                    if (isImporting) "Импортируем модель" else "ИИ не запущен",
+                    "Закрыть окно запуска ИИ",
+                    onClose = dismiss,
+                )
+                if (!isImporting && modelLabel.isNotBlank()) Text(
+                    text = when {
+                        confirming && state.pendingComputeMode == ComputeMode.AUTO -> "Выбран: Авто"
+                        confirming -> "Выбран: CPU"
+                        useGpu == true -> "Выбран: GPU"
+                        useGpu == false -> "Выбран: CPU"
+                        else -> "" // Reserve the line while settings and the first RAM sample arrive.
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
         },
         text = {
             val width = Modifier.fillMaxWidth()
@@ -140,7 +175,7 @@ internal fun ModelStartupDialog(
                                 style = MaterialTheme.typography.bodySmall,
                                 textAlign = TextAlign.Center,
                             )
-                            ModelStartupMemoryStatus()
+                            ModelStartupMemoryStatus(status?.memoryText)
                         }
                         if (startup is ModelStartup.Failed) {
                             Text(
@@ -175,7 +210,9 @@ internal fun ModelStartupDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.weight(1.5f, fill = false)) {
+                    if (confirming) {
+                        TextButton(onClick = dismiss) { Text("Отменить") }
+                    } else Box(Modifier.weight(1.5f, fill = false)) {
                         TextButton(
                             onClick = { choosing = true },
                             modifier = Modifier.heightIn(min = 48.dp),
@@ -231,30 +268,46 @@ private fun ModelLoadStatus(startedBefore: Boolean, stage: ModelLoadStage?) {
     }
 }
 
+private data class StartupStatus(val memoryText: String?, val useGpu: Boolean?)
+
 @Composable
-private fun ModelStartupMemoryStatus() {
+private fun rememberStartupStatus(state: ChatUiState): StartupStatus? {
     val context = LocalContext.current.applicationContext
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val memoryText by produceState<String?>(null, context, lifecycle) {
+    val current by rememberUpdatedState(state)
+    val status by produceState<StartupStatus?>(null, context, lifecycle, state.areModelParamsLoaded) {
         val manager = context.getSystemService(ActivityManager::class.java)
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
+                val ui = current
+                // Don't count the model's own allocations against its pre-load estimate.
+                val frozen = value?.useGpu.takeIf { ui.modelStartup is ModelStartup.Loading }
                 value = withContext(Dispatchers.IO) {
-                    try {
+                    val memory = try {
                         val info = ActivityManager.MemoryInfo()
                         manager?.getMemoryInfo(info)
                         if (info.totalMem > 0 && info.availMem in 0..info.totalMem) {
-                            String.format(Locale.ROOT, "%.1f\u00a0ГБ\u00a0из\u00a0%.1f\u00a0ГБ",
-                                info.availMem / 1_000_000_000.0, info.totalMem / 1_000_000_000.0)
+                            DeviceMemorySnapshot(info.totalMem, info.availMem, info.threshold, info.lowMemory,
+                                is64Bit = Process.is64Bit())
                         } else null
                     } catch (_: RuntimeException) {
                         null
                     }
+                    val text = memory?.let {
+                        String.format(Locale.ROOT, "%.1f\u00a0ГБ\u00a0из\u00a0%.1f\u00a0ГБ",
+                            it.availableBytes / 1_000_000_000.0, it.totalBytes / 1_000_000_000.0)
+                    }
+                    StartupStatus(text, frozen ?: ui.startupUsesGpu(memory))
                 }
                 delay(1_000L)
             }
         }
     }
+    return status
+}
+
+@Composable
+private fun ModelStartupMemoryStatus(memoryText: String?) {
     Text(
         text = "Доступно оперативной памяти:\n${memoryText ?: "нет данных"}",
         modifier = Modifier.fillMaxWidth(),

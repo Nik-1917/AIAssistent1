@@ -164,7 +164,9 @@ import com.example.aiassistent1.domain.model.ChatMessage
 import com.example.aiassistent1.domain.model.ScreenOrientation
 import com.example.aiassistent1.domain.model.ScreenPreferences
 import com.example.aiassistent1.domain.model.ChatScrollPosition
+import com.example.aiassistent1.domain.model.ComputeMode
 import com.example.aiassistent1.domain.model.GenerationParams
+import com.example.aiassistent1.presentation.viewmodel.ModelStartup
 import com.example.aiassistent1.domain.model.AutomaticContextPolicy
 import com.example.aiassistent1.domain.model.ContextResponseRatio
 import com.example.aiassistent1.domain.model.ModelContextLimits
@@ -1091,6 +1093,8 @@ fun ChatScreen(
                 onDismiss = viewModel::closeModelSettings,
                 onParamsChange = { profile, params -> viewModel.updateModelParams(settingsModel, profile, params) },
                 onComputeModeChange = viewModel::setComputeMode,
+                settingsComputeMode = uiState.settingsComputeMode,
+                computeModeEnabled = uiState.modelStartup !is ModelStartup.Loading,
                 onSmoothResponseChange = viewModel::setSmoothResponseEnabled,
                 onDialogueModeChange = viewModel::setDialogueModeEnabled,
                 onAutoPlaybackChange = viewModel::setAutoPlaybackEnabled,
@@ -2200,7 +2204,9 @@ fun ModelSettingsDialog(
     onProximityScreenOffChange: (Boolean) -> Unit = {},
     calendarModelReplyEnabled: Boolean = true,
     onCalendarModelReplyChange: (Boolean) -> Unit = {},
-    onComputeModeChange: (com.example.aiassistent1.domain.model.ComputeMode) -> Unit = {},
+    onComputeModeChange: (ComputeMode) -> Unit = {},
+    settingsComputeMode: ComputeMode = profiles.calendar.computeMode,
+    computeModeEnabled: Boolean = true,
 ) {
     val calendarSettings = remember { ModelSettingsState(profiles.calendar) }
     val chatSettings = remember { ModelSettingsState(profiles.chat) }
@@ -2271,9 +2277,9 @@ fun ModelSettingsDialog(
 
                 SettingsSection(title = "Вычисления") {
                     InferenceSettingsControls(
-                        mode = profiles.calendar.computeMode,
+                        mode = settingsComputeMode,
                         onModeChange = onComputeModeChange,
-                        enabled = paramsLoaded,
+                        enabled = paramsLoaded && computeModeEnabled,
                         execution = inferenceExecution,
                         onOpenBenchmark = onOpenPerformanceBenchmark,
                         benchmarkEnabled = benchmarkEnabled,
